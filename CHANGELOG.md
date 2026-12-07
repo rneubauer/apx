@@ -8,6 +8,78 @@ The machine-readable spec (`spec/openapi/apx.yaml`, bundled as
 
 ## [Unreleased]
 
+### The device model (0.18.0, part A)
+
+One `Device` per piece of hardware: what it is, what it can do, how it is
+now, and what it has said about itself. Additive only: the breaking-change
+gate reports nothing, and a 0.17 client reads a `Device` unchanged. Design
+note: `docs/planning/proposals/APX-device-model-2026-12-07.md`; decision:
+ADR 0021.
+
+### Added
+- **`Device`** at `GET /v1/devices` and `/v1/devices/{id}`: the device
+  status members, unchanged, joined with a `DeviceDescription`, plus `id`
+  and `acceptedCommands`, the command types this device accepts from the
+  caller (per-device discovery). New list filters `deviceType`,
+  `capability`, `parentDevice` (Part 6 §6.9).
+- **`DeviceDescription`**, also the decoration `apds-ext:apx:device@1.0`:
+  `deviceType` and `customType`, make, model, versions, serial and MAC,
+  place, lane, area and level, `parentDevice` and `childDevices`,
+  `connectorIndex` for EV connectors, `controls`, `capabilities`, `owner`,
+  `maintainer`, `operatingTimes` (APDS `OperatingTime`), `altDeviceIds`,
+  `accessMethod` and `credentialRef` (never a secret), an optional
+  `networkAddress` for private, trusted exchanges only, and the type
+  blocks `cameraAttributes`, `intercomAttributes`, `barrierGateAttributes`,
+  `displayAttributes` and `evChargerAttributes`.
+- **Registries.** `apx-device-types` v1 (25 types; every
+  `apx-equipment-roles` value maps onto one), `apx-device-capabilities` v1
+  (21 capabilities, each naming the command types that need it),
+  `apx-device-metrics` v1 (10 counters). `apx-command-types` v7:
+  `closeGate`, `issueTicket`, `captureImage`, `openAudioChannel`,
+  `activateLight`, `activateCharger` (minutes or kWh). `apx-features` v4:
+  `deviceMessages`.
+- **Capability check.** A command to a device that declares
+  `capabilities` without the one its type needs is refused with the new
+  problem type `422 capability-not-supported`; a device without the member
+  is not checked (Part 6 §6.9 rule 5).
+- **Device messages** (optional feature `deviceMessages`):
+  `GET /v1/devices/{id}/history` (`DeviceStatusPeriod` with `start` and
+  `end`), `/metrics` (`DeviceMetric`: name, value, unit, period) and
+  `/messages?type=&from=&to=` (`DeviceMessage`: event, status, metric or
+  log) (Part 6 §6.4a). `EventEnvelope` gains optional `device` and
+  `messageType`; `Alert` gains `messageType: event`. No new topic.
+- **Links.** `Command` (and `DeviceMessage`) may name the `session`,
+  `credential`, `assignedRight` and `observation` it acts for (Part 6
+  §6.1c). `CommandResult.image` for `captureImage`.
+- **Reads.** `LprReadDetail.observationMethod` and `trusted`; the single
+  confidence stays APDS `Confidence.overallConfidence` (Part 13
+  §13.3a(9)).
+- **Camera attributes.** `CameraDetail.illumination` and `powerSource`.
+- Annex A rows APX-CTL-19 to 22, APX-LPR-12, APX-SCF-14; vetting scenarios
+  CTL-28 to 31 and SCF-14; the simulator serves all of it (new `devices`
+  domain, the capability check, the six commands, history, metrics and
+  messages).
+
+### Changed
+- **No-IP rule.** Part 26 §26.1 rule 8 now points to the one optional
+  `networkAddress` of the device model, for private, trusted exchanges and
+  never with a credential; every other read still carries no address.
+- A `closeGate` on a held barrier releases the hold, as `closeLane` and
+  `setDeviceState` do (Part 6 §6.1).
+- Part 3 §3.2 lists the deprecations in force and how a rename is done
+  within `/v1`.
+
+### Deprecated
+- `EquipmentDetail` (`apds-ext:apx:equipment-detail@1.0`): use
+  `DeviceDescription` (`apds-ext:apx:device@1.0`) and the `Device`.
+- `role`: use `deviceType`; `role` stays readable as its sub-type.
+- `builtInto`: use `parentDevice`, which names the same device.
+- `apds-ext:apx:external-ids@1.0` on a device: use `altDeviceIds`. Places
+  and lanes keep the decoration.
+
+Each keeps working with the same value for at least one edition and 12
+months (Part 3 §3.2) and is removed no sooner than `/v2`.
+
 ## [0.17.0] — 2026-11-17
 
 Three things in this edition, all additive:

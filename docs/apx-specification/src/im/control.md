@@ -120,9 +120,42 @@ APDS-style `lastCommunication` already says when the device was last
 heard from, so no separate "last seen" member is added. A consumable that
 runs low raises a `consumableLow` alert. Three commands complete what an
 agent does at a device: `ejectTicket`, `cancelTransaction` and
-`reprintReceipt` (APX Part 6 §6.1). What a device *is*, its role, make,
-model and position, is the Site configuration module's equipment detail
-(APX Part 26 §26.1).
+`reprintReceipt` (APX Part 6 §6.1). What a device *is*, its type, make,
+model and position, is the device description below; before 0.18.0 it
+was the Site configuration module's equipment detail (APX Part 26
+§26.1), which stays as a deprecated alias.
+
+### Device, device description and device messages
+
+A **Device** is one piece of hardware as APX serves it at
+`GET /v1/devices/{id}`: the device status above, unchanged, joined with
+its **DeviceDescription** (APX Part 6 §6.9). The description says what
+the device is and can do: `deviceType` from the editable
+`apx-device-types` list, onto which every equipment role maps (with
+`custom` and a namespaced `customType` for anything else); the typed
+attribute block of its type (`cameraAttributes`, `intercomAttributes`,
+`barrierGateAttributes`, `displayAttributes`, `evChargerAttributes`);
+`capabilities` from `apx-device-capabilities`; `parentDevice` and
+`childDevices`, so a charger's connectors are child devices with their
+`connectorIndex`; `owner`, `maintainer`, `operatingTimes` and
+`altDeviceIds`; and `accessMethod` with a `credentialRef`, which name a
+way in and a vault label, never a secret. An optional `networkAddress`
+serves private, trusted exchanges only. The description is carried on
+the SupplementalEquipment as `apds-ext:apx:device@1.0`.
+
+Each command type needs one capability. A command to a device that
+declares `capabilities` without that one is refused with
+`capability-not-supported` and never dispatched; a device that declares
+none is not checked. `acceptedCommands` on the Device is per-device
+discovery: the command types the device accepts from this caller.
+
+A device's **messages** are events, status periods
+(**DeviceStatusPeriod**, with `start` and `end`), metrics
+(**DeviceMetric**: a named counter with value, unit and period) and log
+lines, each a **DeviceMessage** of its `messageType`, served by the
+optional feature `deviceMessages` (APX Part 6 §6.4a). Commands and
+messages may link the Session, Credential, AssignedRight and Observation
+they concern (APX Part 6 §6.1c).
 
 ## Lifecycle
 

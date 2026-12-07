@@ -99,6 +99,7 @@ There are no specializations in the "Common" package.
 | ApxResourceCore | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
 | CodeListValue | codeListId | Code list id | VersionedReference to the defining UserDefinedCodeList. | 0..1 | PkCommon.VersionedReference |  |
 | EventEnvelope | subject | Subject | The entity this event is about. | 0..1 | PkCommon.Reference |  |
+| EventEnvelope | device | Device | The device the event is about, when it is about one (equal to `subject` when the subject is the device). OPTIONAL. | 0..1 | PkCommon.Reference |  |
 | EventEnvelope | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
 | Extensions | apds-ext:apx:devicestatus@1.0 | 0 | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | 0..1 | Control.DeviceStatus |  |
 | Extensions | apds-ext:apx:ratepolicy@1.0 | 0 | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | 0..1 | Control.RatePolicy |  |
@@ -113,9 +114,9 @@ There are no specializations in the "Common" package.
 | Extensions | apds-ext:apx:violation-source@1.0 | 0 | The `apds-ext:apx:violation-source@1.0` decoration (Part 19 §19.13): a violation issued by an external enforcement system and imported through `POST /v1/enforcement/violation-imports`, keyed on `system` + `recordId`. `sourceRevision`, or without one `sourceUpdatedTime`, orders the source's revisions. | 0..1 | Violations.ViolationSource |  |
 | Extensions | apds-ext:apx:payment-detail@1.0 | 0 | The `apds-ext:apx:payment-detail@1.0` decoration (Part 13 §13.6a) on a `PaymentRecord` or an APDS `Payment`: the rate sold and the lines that sum to the total, so revenue reports and the deck price check have the base amount, the fee, and the product without a bilateral code. On a `PaymentRecord` it carries `rateSold` and `lines`; on a native APDS `Payment` it carries `rateSold` only, because the Payment's own `paymentLines` are the itemization there. | 0..1 | Accounts.PaymentDetail |  |
 | Extensions | apds-ext:apx:credential-digest@1.0 | 0 | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | 0..1 | Common.CredentialDigest |  |
-| Extensions | apds-ext:apx:equipment-detail@1.0 | 0 | What a piece of hardware is, where it is, and what it does (Part 26 §26.1). Carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:equipment-detail@1.0` in its `extensions` container (Part 4 §4.3). The equipment TYPE stays the APDS `EquipmentTypeEnum` (often `paymentMachine` or `other`); `role` says what the item does on the site, from the fixed code list `apx-equipment-roles`. | 0..1 | SiteConfiguration.EquipmentDetail |  |
-| Extensions | apds-ext:apx:camera@1.0 | 0 | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | 0..1 | SiteConfiguration.CameraDetail |  |
-| Extensions | apds-ext:apx:external-ids@1.0 | 0 | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. | 0..1 | SiteConfiguration.ExternalIdentifiers |  |
+| Extensions | apds-ext:apx:equipment-detail@1.0 | 0 | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | 0..1 | SiteConfiguration.EquipmentDetail |  |
+| Extensions | apds-ext:apx:camera@1.0 | 0 | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | 0..1 | SiteConfiguration.CameraDetail |  |
+| Extensions | apds-ext:apx:external-ids@1.0 | 0 | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | 0..1 | SiteConfiguration.ExternalIdentifiers |  |
 | Extensions | apds-ext:apx:place-operations@1.0 | 0 | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | 0..1 | SiteConfiguration.PlaceOperations |  |
 | RecordInfo | creator | Creator | Reference to the creating Organisation or Contact. | 0..1 | PkCommon.Reference |  |
 
@@ -138,6 +139,7 @@ There are no specializations in the "Common" package.
 | EventEnvelope | provider | Provider | The `providerId` (Part 11 §11.4 provider registry) of the organisation that supplied the data the event is about. An aggregator relaying an event keeps the original provider, so this can differ from the provider behind `source` (Part 8 §8.2, Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  |
 | EventEnvelope | installation | Installation | The `installationId` (Part 16 §16.1) of the installation whose data the event is about, so a receiver can key `subject` by (`provider`, `installation`, `subject.id`) (Part 4 §4.1b). An aggregator relaying an event keeps the original installation (Part 8 §8.2, Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  |
 | EventEnvelope | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
+| EventEnvelope | messageType | Message type | For an event about a device, which kind of device message it is (Part 6 §6.4a, Part 8 §8.2): `status` for `apx.control.device.state.v1`, `event` for an alert or any other event about the device. OPTIONAL; absent on events about no device. | 0..1 | EventEnvelope.messageType (enumeration) |  |
 | EventEnvelope | dataschema | Dataschema | Optional URI of the schema that `data` validates against. | 0..1 | Url |  |
 | EventEnvelope | data | Data | Event payload. For APDS EventTypeEnum topics this is the APDS EventData shape. | 1..1 | Object |  |
 | Problem | type | Type | Problem type URI from the APX problem registry. | 1..1 | Url |  |
@@ -565,10 +567,19 @@ There are no specializations in the "Events" package.
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
 | Approval | Approval | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | class | APX only |
+| BarrierGateAttributes | Barrier gate attributes | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | class | APX only |
 | Command | Command | A request for an operational action against a lane/device/place. Perishable (expiryTime), idempotent (Idempotency-Key), fully audited (immutable statusHistory). | class | APX only |
-| CommandResult | Command result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`). Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | class | APX only |
+| CommandResult | Command result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | class | APX only |
+| Device | Device | One piece of hardware as APX serves it at `GET /v1/devices/{id}` (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right now (`DeviceStatus`), joined in one record, plus the commands it accepts from the caller. The device is still an APDS SupplementalEquipment (or ElectricChargingEquipment) in the place hierarchy, and `id` is that element's id; this record adds to it and never reshapes it. The `DeviceStatus` members keep their meaning, so a client written for the 0.17 device status reads a Device unchanged. | class | APX only |
+| DeviceDescription | Device description | What a device is, where it is, what it can do and who owns and maintains it (Part 6 §6.9). Served as part of `Device`, and carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3), the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1). Every member is optional. | class | APX only |
+| DeviceMessage | Device message | One message about a device, as `GET /v1/devices/{id}/messages` returns them (Part 6 §6.4a): an `event` (an alert or a published event), a `status` period, a `metric`, or a `log` line, in time order. Exactly the member that matches `messageType` is present. The links to the Session, Credential, AssignedRight and Observation the message concerns are optional (Part 6 §6.1c). | class | APX only |
+| DeviceMetric | Device metric | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | class | APX only |
 | DeviceStatus | Device status | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | class | Offered for later: EquipmentStatus (Tier 1) |
+| DeviceStatusPeriod | Device status period | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | class | APX only |
+| DisplayAttributes | Display attributes | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | class | APX only |
 | DisplayProof | Display proof | What a sign or display confirmed it showed, and when (Part 6 §6.1a): `CommandResult.display` for a commanded message, and the proof members of a Part 26 §26.9 DisplayRecord for any message. Carries a hash and the wording version, never the message text. | class | APX only |
+| EvChargerAttributes | Ev charger attributes | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | class | APX only |
+| IntercomAttributes | Intercom attributes | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | class | APX only |
 | LaneStatus | Lane status | The transaction context at a lane right now (the call-center screen-pop). Composes APDS references and data; adds no parallel entities. | class | APX only |
 | MatchCandidate | Match candidate | An open session at the place that plausibly belongs to the vehicle in the lane (Part 6 §6.7). Produced by the lane inquiry from the lane's own LPR read, a presented credential, the account registry (by plate or phone), or a checked-in reservation. Composes APDS references; adds no parallel session store. Advisory until a matchTicket command binds one. | class | APX only |
 | RatePolicy | Rate policy | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | class | Offered for later: RateTable (Tier 2) |
@@ -576,11 +587,15 @@ There are no specializations in the "Events" package.
 
 **A.1.5.3 Specializations of the "Control" package**
 
-There are no specializations in the "Control" package.
+*Table A.14 -- Specializations of the "Control" package*
+
+| Class name | Parent class name |
+| --- | --- |
+| Device | Control.DeviceDescription |
 
 **A.1.5.4 Associations of the "Control" package**
 
-*Table A.14 -- Associations of the "Control" package*
+*Table A.15 -- Associations of the "Control" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -588,8 +603,12 @@ There are no specializations in the "Control" package.
 | Command | target | Target | Reference to the target — SupplementalEquipment (device) or a VehicularAccess/Place HierarchyElement (lane/place scope). | 1..1 | PkCommon.Reference |  |
 | Command | requestedBy | Requested by | The organisation requesting the action (defaults to the token's apx_org). | 0..1 | PkCommon.Reference |  |
 | Command | resolutionContext | Resolution context | The ResolutionContext this command resolves (Part 17) — links the action into the interaction's audit chain. | 0..1 | PkCommon.Reference |  |
+| Command | session | Session | The APDS Session the command acts for, when there is one: the stay an "open gate" lets out (Part 6 §6.1c). A link for the audit record; it changes nothing the command does. `matchTicket` still names the session it binds in `parameters.session`. | 0..1 | PkCommon.Reference |  |
+| Command | credential | Credential | The Credential presented for this action, when there was one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  |
+| Command | assignedRight | Assigned right | The AssignedRight (permit, reservation) the action is taken under, when there is one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  |
+| Command | observation | Observation | The Observation (for example the plate read at the lane) that led to the action, when there was one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  |
 | Command | approval | Approval | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | 0..1 | Control.Approval |  |
-| Command | result | Result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`). Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 0..1 | Control.CommandResult |  |
+| Command | result | Result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 0..1 | Control.CommandResult |  |
 | Command | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
 | Command | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
 | CommandResult | session | Session | The APDS Session the ticket belongs to (lostTicket, matchTicket). | 0..1 | PkCommon.Reference |  |
@@ -597,8 +616,34 @@ There are no specializations in the "Control" package.
 | CommandResult | rateTable | Rate table | The RateTable at the exact version applied (pushNegotiatedRate with a table; absent for a stated amount). | 0..1 | PkCommon.VersionedReference |  |
 | CommandResult | display | Display | Proof of display for `displayMessage` (Part 6 §6.1a): what the device confirmed it showed, when, and whether the player or an operator acknowledged it. A Part 26 §26.9 DisplayRecord that names this command MUST agree with it. | 0..1 | Control.DisplayProof |  |
 | CommandResult | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Device | device | Device | Reference to the APDS SupplementalEquipment (or ElectricChargingEquipment), as in `DeviceStatus`. | 1..1 | PkCommon.Reference |  |
+| Device | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| DeviceDescription | place | Place | The Place the device belongs to. | 0..1 | PkCommon.Reference |  |
+| DeviceDescription | lane | Lane | The VehicularAccess the device serves; absent for place-level devices. | 0..1 | PkCommon.Reference |  |
+| DeviceDescription | parentDevice | Parent device | The device this one is part of: a charger's connector, an intercom in a pay station's call box, a camera in a pay station. Replaces `builtInto`, which names the same device while it is served. | 0..1 | PkCommon.Reference |  |
+| DeviceDescription | childDevices | Child devices | The devices that name this one as `parentDevice`, in no particular order. The server keeps the two sides in agreement (Part 6 §6.9 rule 4). | 0..* | PkCommon.Reference |  |
+| DeviceDescription | builtInto | Built into | Deprecated in 0.18.0; use `parentDevice`, which names the same device. Kept for the Part 3 §3.2 deprecation window. | 0..1 | PkCommon.Reference | deprecated |
+| DeviceDescription | controls | Controls | The barriers this device opens (Part 26 §26.1 rule 6). | 0..* | PkCommon.Reference |  |
+| DeviceDescription | owner | Owner | The Organisation that owns the device and grants third parties access to it. | 0..1 | PkCommon.Reference |  |
+| DeviceDescription | maintainer.organisation | Organisation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
+| DeviceDescription | operatingTimes | Operating times | When the device is in service, as the APDS time model; absent means always. | 0..1 | PkCommon.OperatingTime |  |
+| DeviceDescription | cameraAttributes | Camera attributes | For `deviceType` `camera`, the camera's attributes (the `apds-ext:apx:camera@1.0` shape, Part 26 §26.3). | 0..1 | SiteConfiguration.CameraDetail |  |
+| DeviceDescription | intercomAttributes | Intercom attributes | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | 0..1 | Control.IntercomAttributes |  |
+| DeviceDescription | barrierGateAttributes | Barrier gate attributes | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | 0..1 | Control.BarrierGateAttributes |  |
+| DeviceDescription | displayAttributes | Display attributes | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | 0..1 | Control.DisplayAttributes |  |
+| DeviceDescription | evChargerAttributes | Ev charger attributes | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | 0..1 | Control.EvChargerAttributes |  |
+| DeviceMessage | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
+| DeviceMessage | event | Event | With `messageType` `event`, the event as it was published (Part 8). | 0..1 | Common.EventEnvelope |  |
+| DeviceMessage | status | Status | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | 0..1 | Control.DeviceStatusPeriod |  |
+| DeviceMessage | metric | Metric | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | 0..1 | Control.DeviceMetric |  |
+| DeviceMessage | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
+| DeviceMessage | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
+| DeviceMessage | assignedRight | Assigned right | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
+| DeviceMessage | observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
+| DeviceMetric | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
 | DeviceStatus | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
 | DeviceStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| DeviceStatusPeriod | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
 | LaneStatus | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
 | LaneStatus | currentTicket.session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
 | LaneStatus | currentTicket.amountDue | Amount due | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
@@ -624,13 +669,15 @@ There are no specializations in the "Control" package.
 
 **A.1.5.5 Attributes of the "Control" package**
 
-*Table A.15 -- Attributes of the "Control" package*
+*Table A.16 -- Attributes of the "Control" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Approval | approvedBy | Approved by | The approving principal (role per AllowedAction.approvalRole). | 1..1 | String |  |
 | Approval | approvedAt | Approved at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
 | Approval | note | Note | Free-text note from the actor. | 0..1 | String |  |
+| BarrierGateAttributes | openingSeconds | Opening seconds | How long the barrier takes to open fully. | 0..1 | Decimal |  |
+| BarrierGateAttributes | stateSensor | State sensor | Whether a sensor reports the barrier's position, which is what lets a vend reach `physicallyConfirmed` (Part 6 §6.1). | 0..1 | Boolean |  |
 | Command | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
 | Command | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
 | Command | commandType | Command type | definedValue from apx-command-types (vendGate, lostTicket, pushRate, applyValidation, pushNegotiatedRate, matchTicket, …). | 1..1 | String |  |
@@ -650,6 +697,54 @@ There are no specializations in the "Control" package.
 | Command | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
 | Command | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
 | CommandResult | ticketNumber | Ticket number | The ticket the command issued or bound (lostTicket). | 0..1 | String |  |
+| CommandResult | image | Image | `captureImage`: an access-controlled link to the still the device took (Part 6 §6.1a, Part 9 §9.6). Never a link that carries a device credential. | 0..1 | PkCommon.Url |  |
+| Device | id | Id | The device's APDS element id; equal to `device.id`. | 0..1 | Uuid | read-only |
+| Device | deviceState | Device state | definedValue from apx-device-states, as in `DeviceStatus`. | 1..1 | String |  |
+| Device | lastCommunication | Last communication | When the device last reported, as in `DeviceStatus`. | 0..1 | PkCommon.DateTime |  |
+| Device | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
+| Device | fault | Fault | The current fault, as in `DeviceStatus` (Part 6 §6.4). | 0..1 | Structure (members below) |  |
+| Device | fault.code | Code | The implementation's fault code, as the device reports it (Part 6 §6.4). † | 1..1 | String |  |
+| Device | fault.displayText | Display text | What the device shows, or what the technician reads, for the fault code. † | 0..1 | String |  |
+| Device | fault.since | Since | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
+| Device | consumables | Consumables | Supply levels, as in `DeviceStatus` (Part 6 §6.4). | 0..* | Structure (members below) |  |
+| Device | consumables.kind | Kind | Which consumable the level is reported for (Part 6 §6.4). † | 1..1 | Device.consumables.kind (enumeration) |  |
+| Device | consumables.level | Level | How much of the consumable is left, as a level, not a count. † | 1..1 | Device.consumables.level (enumeration) |  |
+| Device | maintenanceMode | Maintenance mode | The device is under test or maintenance, as in `DeviceStatus` (Part 6 §6.4). | 0..1 | Boolean |  |
+| Device | acceptedCommands | Accepted commands | Per-device discovery (Part 6 §6.9 rule 6): the `apx-command-types` values this device accepts, from the capabilities it declares, narrowed to those the caller may execute (Part 16 §16.2). Present only when the device declares `capabilities`; empty for a caller that may execute none. | 0..* | String (code list apx-command-types) | read-only |
+| DeviceDescription | deviceType | Device type | definedValue from apx-device-types (an editable list; `custom` with `customType` for anything it lacks). | 0..1 | String |  |
+| DeviceDescription | customType | Custom type | With `deviceType` `custom` only: the implementer's own name for the type, as `<vendor-ns>:<name>` in the namespace of its provider registry entry (Part 3 §3.3). Common custom types are added to `apx-device-types` in later versions. | 0..1 | String (code list apx-device-types) |  |
+| DeviceDescription | role | Role | Deprecated in 0.18.0; use `deviceType`. The `apx-equipment-roles` value, kept as an optional sub-type of `deviceType` (`gate` under `barrierGate`). A server that knows it keeps serving it for the Part 3 §3.2 deprecation window. | 0..1 | String (code list apx-equipment-roles) | deprecated |
+| DeviceDescription | name | Name | The device's name as people on site call it (the APDS element's `name`, repeated for convenience). | 0..1 | PkCommon.MultilingualString |  |
+| DeviceDescription | manufacturer | Manufacturer | The maker of the device, as named on it (Part 6 §6.9). † | 0..1 | String |  |
+| DeviceDescription | model | Model | Vehicle model. | 0..1 | String |  |
+| DeviceDescription | serialNumber | Serial number | The maker's serial number of the device. † | 0..1 | String |  |
+| DeviceDescription | firmwareVersion | Firmware version | The firmware release running on the device; recommended. † | 0..1 | String |  |
+| DeviceDescription | softwareVersion | Software version | The application software on the device, when distinct from its firmware. | 0..1 | String |  |
+| DeviceDescription | macAddresses | Mac addresses | One per network interface, lower-case hex without separators (Part 26 §26.1 rule 3). | 0..* | String |  |
+| DeviceDescription | installedAt | Installed at | The date the device went into service. † | 0..1 | Date |  |
+| DeviceDescription | area | Area | definedValue from apx-area-types (Part 26 §26.2). | 0..1 | String |  |
+| DeviceDescription | level | Level | The floor label as signed on site. | 0..1 | String |  |
+| DeviceDescription | connectorIndex | Connector index | For a connector that is a child device of an `evCharger`, its 1-based position in the charger's `connectors[]`, the index charging commands use (Part 23 §23.9). | 0..1 | Integer |  |
+| DeviceDescription | capabilities | Capabilities | What the device can do: definedValues of apx-device-capabilities, or the implementer's own as `<vendor-ns>:<name>`. When present, a command whose type needs a capability not listed is refused with 422 `capability-not-supported` (Part 6 §6.9 rule 5). When absent, commands are not checked against it. | 0..* | String |  |
+| DeviceDescription | maintainer | Maintainer | Who maintains the device. An organisation and a support reference, never a person (the shape of Part 26 §26.1 `serviceProvider`). | 0..1 | Structure (members below) |  |
+| DeviceDescription | maintainer.supportReference | Support reference | The maintainer's own reference for this unit or contract. | 0..1 | String |  |
+| DeviceDescription | altDeviceIds | Alt device ids | The ids other systems use for this device, each typed by the URI of the system that issued it (Part 26 §26.6). Replaces the `apds-ext:apx:external-ids@1.0` decoration on a device; both resolve through `POST /v1/identifiers:resolve`. | 0..* | Structure (members below) |  |
+| DeviceDescription | altDeviceIds.system | System | A URI owned by the system that issued the id, usually its own domain (Part 26 §26.6). † | 1..1 | Url |  |
+| DeviceDescription | altDeviceIds.id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  |
+| DeviceDescription | accessMethod | Access method | How a partner that has been granted access reaches the device or its controlling system, as agreed outside APX (Part 6 §6.9 rule 7). It names the method only; APDS defines no security model and APX carries no secret. | 0..1 | DeviceDescription.accessMethod (enumeration) |  |
+| DeviceDescription | credentialRef | Credential ref | The label of the credential for `accessMethod` that the receiving system looks up in its own vault. NEVER the secret itself (Part 9 §9.7). | 0..1 | String |  |
+| DeviceDescription | networkAddress | Network address | The device's network address, an IPv4 or IPv6 address or a host name, with an optional port. OPTIONAL, and only for private, trusted exchanges between parties that already share a network (Part 6 §6.9 rule 8). It MUST NOT carry a user name, a password, a token or any other credential, and has no room for one. | 0..1 | String |  |
+| DeviceMessage | messageType | Message type | Which kind of device message this is: event, status, metric or log (Part 6 §6.4a). † | 1..1 | DeviceMessage.messageType (enumeration) |  |
+| DeviceMessage | time | Time | When it happened; for a status period its `start`, for a metric its `end`. | 1..1 | PkCommon.DateTime |  |
+| DeviceMessage | log | Log | With `messageType` `log`, one line the device logged. | 0..1 | Structure (members below) |  |
+| DeviceMessage | log.level | Level | How serious the logged line is. † | 1..1 | DeviceMessage.log.level (enumeration) |  |
+| DeviceMessage | log.code | Code | The device's own code for the line, when it has one. | 0..1 | String |  |
+| DeviceMessage | log.text | Text | The line as the device wrote it. It never carries a credential (Part 9 §9.7). | 1..1 | String |  |
+| DeviceMetric | name | Name | definedValue from apx-device-metrics, or `<vendor-ns>:<name>`. | 1..1 | String |  |
+| DeviceMetric | value | Value | The counter's value for the period, in `unit` (Part 6 §6.4a). † | 1..1 | Decimal |  |
+| DeviceMetric | unit | Unit | The unit of `value`, as the metric's registry entry gives it (`count`, `s`, `percent`, `kWh`). | 1..1 | String |  |
+| DeviceMetric | start | Start | The start of the period counted. | 1..1 | PkCommon.DateTime |  |
+| DeviceMetric | end | End | The end of the period counted. | 1..1 | PkCommon.DateTime |  |
 | DeviceStatus | deviceState | Device state | definedValue from apx-device-states. | 1..1 | String |  |
 | DeviceStatus | lastCommunication | Last communication | When the device last reported; an agent reads "offline since" from it (Part 6 §6.4). | 0..1 | PkCommon.DateTime |  |
 | DeviceStatus | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
@@ -661,11 +756,27 @@ There are no specializations in the "Control" package.
 | DeviceStatus | consumables.kind | Kind | Which consumable the level is reported for (Part 6 §6.4). † | 1..1 | DeviceStatus.consumables.kind (enumeration) |  |
 | DeviceStatus | consumables.level | Level | How much of the consumable is left, as a level, not a count. † | 1..1 | DeviceStatus.consumables.level (enumeration) |  |
 | DeviceStatus | maintenanceMode | Maintenance mode | The device is under test or maintenance; calls and events from it are excluded from service figures (Part 6 §6.4). | 0..1 | Boolean |  |
+| DeviceStatusPeriod | deviceState | Device state | definedValue from apx-device-states. | 1..1 | String |  |
+| DeviceStatusPeriod | start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
+| DeviceStatusPeriod | end | End | When the device left the state; absent while it is still in it. | 0..1 | PkCommon.DateTime |  |
+| DeviceStatusPeriod | fault | Fault | The fault reported during the period, when there was one. | 0..1 | Structure (members below) |  |
+| DeviceStatusPeriod | fault.code | Code | The fault code the device reported during the period. † | 1..1 | String |  |
+| DeviceStatusPeriod | fault.displayText | Display text | What the device showed for the fault code. † | 0..1 | String |  |
+| DeviceStatusPeriod | maintenanceMode | Maintenance mode | The device was under test or maintenance during the period. | 0..1 | Boolean |  |
+| DisplayAttributes | lines | Lines | Text lines the display shows at once. | 0..1 | Integer |  |
+| DisplayAttributes | charactersPerLine | Characters per line | How many characters fit on one line of the display. † | 0..1 | Integer |  |
+| DisplayAttributes | resolution | Resolution | The display's resolution in pixels, width by height. † | 0..1 | String |  |
+| DisplayAttributes | languages | Languages | BCP 47 tags of the languages it can show. | 0..* | String |  |
 | DisplayProof | shownTime | Shown time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
 | DisplayProof | contentHash | Content hash | Hash of the rendered content, so a dispute can prove what was shown. | 0..1 | String |  |
 | DisplayProof | wordingVersion | Wording version | The wording version the template was rendered under. | 0..1 | String |  |
 | DisplayProof | screenshot | Screenshot | Access-controlled link to a capture of the display (Part 9 §9.6). | 0..1 | PkCommon.Url |  |
 | DisplayProof | acknowledgedBy | Acknowledged by | Acknowledged by of the display proof. ‡ | 0..1 | DisplayProof.acknowledgedBy (enumeration) |  |
+| EvChargerAttributes | connectorCount | Connector count | How many connectors the charger has; each may be a child device (Part 6 §6.9 rule 4). † | 0..1 | Integer |  |
+| EvChargerAttributes | maxPowerKw | Max power kw | The most power the charger delivers, in kW. | 0..1 | Decimal |  |
+| IntercomAttributes | audioProtocol | Audio protocol | How the intercom carries audio. | 0..1 | IntercomAttributes.audioProtocol (enumeration) |  |
+| IntercomAttributes | video | Video | Whether it also carries video. | 0..1 | Boolean |  |
+| IntercomAttributes | volume | Volume | The speaker volume as a percentage. | 0..1 | Integer |  |
 | LaneStatus | currentTicket | Current ticket | The ticket/credential currently in the machine, if any. | 0..1 | Structure (members below) |  |
 | LaneStatus | currentTicket.ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
 | LaneStatus | currentTicket.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
@@ -716,25 +827,25 @@ There are no specializations in the "Control" package.
 
 **A.1.6.2 Classes of the "SiteConfiguration" package**
 
-*Table A.16 -- Classes of the "SiteConfiguration" package*
+*Table A.17 -- Classes of the "SiteConfiguration" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
-| CameraDetail | Camera detail | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | class | Offered for later: Camera (Tier 2), CameraMountingEnum (Tier 2), CameraViewEnum (Tier 2) |
+| CameraDetail | Camera detail | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | class | Offered for later: Camera (Tier 2), CameraMountingEnum (Tier 2), CameraViewEnum (Tier 2) |
 | CameraView | Camera view | A single-use, short-lived link to a camera's live stream, a still, or a recording (Part 26 §26.3). Bound to the agent it was issued to and logged against the `correlationId`; it expires at `expiresAt`, never more than 5 minutes after issue, and it never contains a camera credential. | class | APX only |
 | CameraViewRequest | Camera view request | Asks for a short-lived link to see a camera (Part 26 §26.3). Whoever holds the camera answers, the PARCS, the video system or an on-site gateway, and the camera's password never leaves the site. `playback` needs `from` and `to` and the `cameraPlayback` feature. | class | APX only |
 | CommsPoint | Comms point | Any way a parker reaches help from a lane or a location (Part 26 §26.4): an intercom, an analog dialler, a posted phone number, a kiosk, a QR code, an app. A call platform matches an inbound contact to a comms point by the number it calls out as (`callerId`), the number it called (`phoneNumber`), or its own device id (`commsDeviceId`), and APX then answers with the lane, or with the location only when the comms point serves no single lane (a posted number shared by many lanes can never name the lane by itself). | class | Offered for later: CommsPoint (Tier 3) |
 | DisplayRecord | Display record | The record that a sign showed a message (Part 26 §26.9): which sign, which kind of message, when, and for which read or stay. Written by whichever system drove the display, the edge controller, the PARCS or the sign's own player, often with no APX command involved; immutable once written. It is the proof of display a refused-service message needs (Part 24 §24.4), and the data an operator measures the signs by. | class | APX only |
-| EquipmentDetail | Equipment detail | What a piece of hardware is, where it is, and what it does (Part 26 §26.1). Carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:equipment-detail@1.0` in its `extensions` container (Part 4 §4.3). The equipment TYPE stays the APDS `EquipmentTypeEnum` (often `paymentMachine` or `other`); `role` says what the item does on the site, from the fixed code list `apx-equipment-roles`. | class | Offered for later: SupplementalEquipment (Tier 2) |
-| EquipmentRecord | Equipment record | An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the stock APDS record plus its `extensions` container, which carries the `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every record this class serves), `apds-ext:apx:camera@1.0` on a camera, and `apds-ext:apx:external-ids@1.0` where other systems have ids for it. The APDS record itself is never reshaped. | class | APX only |
-| ExternalIdentifiers | External identifiers | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. | class | APX only |
+| EquipmentDetail | Equipment detail | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | class | Offered for later: SupplementalEquipment (Tier 2) |
+| EquipmentRecord | Equipment record | An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the stock APDS record plus its `extensions` container, which carries the `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every record this class serves; deprecated in 0.18.0), `apds-ext:apx:device@1.0` (`DeviceDescription`, its successor, Part 6 §6.9), `apds-ext:apx:camera@1.0` on a camera, and `apds-ext:apx:external-ids@1.0` where other systems have ids for it. The APDS record itself is never reshaped. | class | APX only |
+| ExternalIdentifiers | External identifiers | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | class | APX only |
 | IdentifierResolution | Identifier resolution | The APX record an external id names (Part 26 §26.6). | class | APX only |
 | IdentifierResolveRequest | Identifier resolve request | An external id to look up (Part 26 §26.6), as it appears in an ExternalIdentifiers entry. | class | APX only |
 | PlaceOperations | Place operations | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | class | APX only |
 
 **A.1.6.3 Specializations of the "SiteConfiguration" package**
 
-*Table A.17 -- Specializations of the "SiteConfiguration" package*
+*Table A.18 -- Specializations of the "SiteConfiguration" package*
 
 | Class name | Parent class name |
 | --- | --- |
@@ -745,7 +856,7 @@ There are no specializations in the "Control" package.
 
 **A.1.6.4 Associations of the "SiteConfiguration" package**
 
-*Table A.18 -- Associations of the "SiteConfiguration" package*
+*Table A.19 -- Associations of the "SiteConfiguration" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -762,7 +873,7 @@ There are no specializations in the "Control" package.
 | DisplayRecord | session | Session | The stay the message was for (className `Session`), when there was one. | 0..1 | PkCommon.Reference |  |
 | DisplayRecord | command | Command | The Part 6 `displayMessage` command that drove the sign, when one did; `shownTime` and `contentHash` then agree with its `CommandResult.display`. | 0..1 | PkCommon.Reference |  |
 | EquipmentDetail | lane | Lane | The VehicularAccess the item serves. Absent for place-level equipment (an access door, a pay-on-foot station, a server). | 0..1 | PkCommon.Reference |  |
-| EquipmentDetail | builtInto | Built into | The host equipment this item is part of (an intercom in a door's call box, a camera in a pay station). | 0..1 | PkCommon.Reference |  |
+| EquipmentDetail | builtInto | Built into | Deprecated in 0.18.0; use `DeviceDescription.parentDevice`, which names the same device. The host equipment this item is part of (an intercom in a door's call box, a camera in a pay station). | 0..1 | PkCommon.Reference | deprecated |
 | EquipmentDetail | controls | Controls | The barriers this device opens (an exit verifier that controls gate 2, a card reader that controls an access door). | 0..* | PkCommon.Reference |  |
 | EquipmentDetail | serviceProvider.organisation | Organisation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
 | EquipmentRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
@@ -772,7 +883,7 @@ There are no specializations in the "Control" package.
 
 **A.1.6.5 Attributes of the "SiteConfiguration" package**
 
-*Table A.19 -- Attributes of the "SiteConfiguration" package*
+*Table A.20 -- Attributes of the "SiteConfiguration" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -787,6 +898,8 @@ There are no specializations in the "Control" package.
 | CameraDetail | streams.protocol | Protocol | The stream protocol the camera can deliver (Part 26 §26.3). † | 1..1 | CameraDetail.streams.protocol (enumeration) |  |
 | CameraDetail | streams.transport | Transport | The transport of the stream, such as tcp or udp for RTSP. † | 0..1 | String |  |
 | CameraDetail | streams.resolution | Resolution | The picture size of the stream, such as 1920x1080. † | 0..1 | String |  |
+| CameraDetail | illumination | Illumination | The light the camera brings for night views, if any. | 0..1 | CameraDetail.illumination (enumeration) |  |
+| CameraDetail | powerSource | Power source | How the camera is powered. | 0..1 | CameraDetail.powerSource (enumeration) |  |
 | CameraDetail | retentionDays | Retention days | How long recordings are kept; stated per camera because `driver` and `pedestrians` views capture faces (Part 26 §26.3). | 0..1 | Integer |  |
 | CameraDetail | credentialRef | Credential ref | For a camera that cannot sit behind a gateway, the label of the credential the receiving system looks up in its own vault. NEVER the secret itself; the secret is exchanged once, outside APX, at onboarding (Part 9 §9.7). | 0..1 | String |  |
 | CameraView | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid |  |
@@ -815,7 +928,7 @@ There are no specializations in the "Control" package.
 | DisplayRecord | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
 | DisplayRecord | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only |
 | DisplayRecord | messageKind | Message kind | definedValue of apx-display-message-kinds, or an implementer code for a location's own messages. | 1..1 | String |  |
-| EquipmentDetail | role | Role | definedValue from apx-equipment-roles (a fixed list; `other` is a code, not free text). | 1..1 | String |  |
+| EquipmentDetail | role | Role | definedValue from apx-equipment-roles (a fixed list; `other` is a code, not free text). Since 0.18.0 the device's type is `DeviceDescription.deviceType`, onto which every role maps (Part 6 §6.9 rule 2); `role` is kept as its sub-type. | 1..1 | String |  |
 | EquipmentDetail | manufacturer | Manufacturer | The maker of the item, as named on it (Part 26 §26.1). † | 0..1 | String |  |
 | EquipmentDetail | model | Model | Vehicle model. | 0..1 | String |  |
 | EquipmentDetail | firmwareVersion | Firmware version | The firmware release running on the item; recommended. † | 0..1 | String |  |
@@ -846,7 +959,7 @@ There are no specializations in the "Control" package.
 
 **A.1.7.2 Classes of the "Alerts" package**
 
-*Table A.20 -- Classes of the "Alerts" package*
+*Table A.21 -- Classes of the "Alerts" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -859,11 +972,11 @@ There are no specializations in the "Alerts" package.
 
 **A.1.7.4 Associations of the "Alerts" package**
 
-*Table A.21 -- Associations of the "Alerts" package*
+*Table A.22 -- Associations of the "Alerts" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Alert | source.device | Device | Reference to a SupplementalEquipment. | 0..1 | PkCommon.Reference |  |
+| Alert | source.device | Device | Reference to a SupplementalEquipment, the device the alert is about (the Device of Part 6 §6.9). | 0..1 | PkCommon.Reference |  |
 | Alert | relatedEntity | Related entity | The APDS/APX entity this alert concerns (Session, AssignedRight, Command…). | 0..1 | PkCommon.Reference |  |
 | Alert | supportInteraction | Support interaction | The Part 17 SupportInteraction the alert was raised from, when a call produced it (a receipt request, a refund request, a damage report; Part 7 §7.6). | 0..1 | PkCommon.Reference |  |
 | Alert | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
@@ -872,7 +985,7 @@ There are no specializations in the "Alerts" package.
 
 **A.1.7.5 Attributes of the "Alerts" package**
 
-*Table A.22 -- Attributes of the "Alerts" package*
+*Table A.23 -- Attributes of the "Alerts" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -881,6 +994,7 @@ There are no specializations in the "Alerts" package.
 | Alert | alertType | Alert type | definedValue from apx-alert-types or an implementer code list. | 1..1 | String |  |
 | Alert | severity | Severity | How serious the condition is, from info to critical (Part 7). † | 1..1 | Alert.severity (enumeration) |  |
 | Alert | status | Status | Lifecycle: raised → acknowledged → resolved \| expired. | 1..1 | Alert.status (enumeration) | read-only |
+| Alert | messageType | Message type | Always `event`: an alert is an event message about its source device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a, Part 7 §7.1). OPTIONAL. | 0..1 | Alert.messageType (enumeration) | read-only |
 | Alert | source | Source | Where the condition was detected. | 0..1 | Structure (members below) |  |
 | Alert | source.place | Place | HierarchyElement UUID (subtree semantics for filtering). | 0..1 | Uuid |  |
 | Alert | occurrenceTime | Occurrence time | When the condition actually occurred (may precede detection). | 0..1 | PkCommon.DateTime |  |
@@ -903,7 +1017,7 @@ There are no specializations in the "Alerts" package.
 
 **A.1.8.2 Classes of the "Accounts" package**
 
-*Table A.23 -- Classes of the "Accounts" package*
+*Table A.24 -- Classes of the "Accounts" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -925,7 +1039,7 @@ There are no specializations in the "Accounts" package.
 
 **A.1.8.4 Associations of the "Accounts" package**
 
-*Table A.24 -- Associations of the "Accounts" package*
+*Table A.25 -- Associations of the "Accounts" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -958,7 +1072,7 @@ There are no specializations in the "Accounts" package.
 
 **A.1.8.5 Attributes of the "Accounts" package**
 
-*Table A.25 -- Attributes of the "Accounts" package*
+*Table A.26 -- Attributes of the "Accounts" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1034,7 +1148,7 @@ There are no specializations in the "Accounts" package.
 
 **A.1.9.2 Classes of the "Lpr" package**
 
-*Table A.26 -- Classes of the "Lpr" package*
+*Table A.27 -- Classes of the "Lpr" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1051,7 +1165,7 @@ There are no specializations in the "Lpr" package.
 
 **A.1.9.4 Associations of the "Lpr" package**
 
-*Table A.27 -- Associations of the "Lpr" package*
+*Table A.28 -- Associations of the "Lpr" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1077,7 +1191,7 @@ There are no specializations in the "Lpr" package.
 
 **A.1.9.5 Attributes of the "Lpr" package**
 
-*Table A.28 -- Attributes of the "Lpr" package*
+*Table A.29 -- Attributes of the "Lpr" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1116,6 +1230,8 @@ There are no specializations in the "Lpr" package.
 | LprReadDetail | accessEvent | Access event | Whether this read was a vehicle entering or leaving the facility, as reported by the LPR system — not the lane's configured purpose (the lane's APDS `accessType`), and never inferred by the APX server. Absent means `unknown`. The LPR system MAY revise it through `PUT /v1/lpr/reads/{observation}/access-event` (Part 13 §13.3a(4)). | 0..1 | LprReadDetail.accessEvent (enumeration) |  |
 | LprReadDetail | captureGroup | Capture group | Opaque id linking the reads of one vehicle's passage — several frames, and one camera or several (e.g. front plate and rear plate) — so consumers can treat them as one event. Reads of one group SHOULD carry the same `accessEvent` (Part 13 §13.3a(6)). | 0..1 | String |  |
 | LprReadDetail | engine | Engine | Recognition engine/vendor identifier, opaque (for confidence calibration downstream). | 0..1 | String |  |
+| LprReadDetail | observationMethod | Observation method | How the observation was made (Part 13 §13.3a(9)): `video` for a camera read, which is every LPR read; a detector type for an observation made by a sensor; `manual` for one a person entered. Absent means the producer did not say. | 0..1 | LprReadDetail.observationMethod (enumeration) |  |
+| LprReadDetail | trusted | Trusted | Whether the producing system vouches for the observation as fact, so a consumer may act on it without a review of its own (Part 13 §13.3a(9)). It is the producer's statement and changes nothing in the review state: a consumer MUST treat a read whose `review.state` is `pending` or `rejected` as not trusted, whatever this member says. Absent means not stated. The single confidence of the observation stays APDS `Confidence.overallConfidence`; APX adds no second one. | 0..1 | Boolean |  |
 | LprReadDetail | review | Review | The human-review state of the read (Part 13 §13.3a(4a)): a low-confidence read, or any read in a jurisdiction that requires review, is `pending` until a reviewer confirms, corrects, or rejects it through `PUT /v1/lpr/reads/{observation}/plate`. `notRequired` is a read no rule sent to review. Absent means the implementation does not review reads. | 0..1 | Structure (members below) |  |
 | LprReadDetail | review.state | State | Where the read is in human review (Part 13 §13.3a(4a)). † | 0..1 | LprReadDetail.review.state (enumeration) |  |
 | LprReadDetail | review.reasons | Reasons | Why the read was sent to review — definedValues from `apx-read-review-reasons` (Part 11) or implementer values. | 0..* | String (code list apx-read-review-reasons) |  |
@@ -1143,7 +1259,7 @@ There are no specializations in the "Lpr" package.
 
 **A.1.10.2 Classes of the "Reservations" package**
 
-*Table A.29 -- Classes of the "Reservations" package*
+*Table A.30 -- Classes of the "Reservations" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1159,7 +1275,7 @@ There are no specializations in the "Reservations" package.
 
 **A.1.10.4 Associations of the "Reservations" package**
 
-*Table A.30 -- Associations of the "Reservations" package*
+*Table A.31 -- Associations of the "Reservations" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1179,7 +1295,7 @@ There are no specializations in the "Reservations" package.
 
 **A.1.10.5 Attributes of the "Reservations" package**
 
-*Table A.31 -- Attributes of the "Reservations" package*
+*Table A.32 -- Attributes of the "Reservations" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1214,7 +1330,7 @@ There are no specializations in the "Reservations" package.
 
 **A.1.11.2 Classes of the "Tolling" package**
 
-*Table A.32 -- Classes of the "Tolling" package*
+*Table A.33 -- Classes of the "Tolling" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1231,7 +1347,7 @@ There are no specializations in the "Tolling" package.
 
 **A.1.11.4 Associations of the "Tolling" package**
 
-*Table A.33 -- Associations of the "Tolling" package*
+*Table A.34 -- Associations of the "Tolling" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1250,7 +1366,7 @@ There are no specializations in the "Tolling" package.
 
 **A.1.11.5 Attributes of the "Tolling" package**
 
-*Table A.34 -- Attributes of the "Tolling" package*
+*Table A.35 -- Attributes of the "Tolling" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1287,7 +1403,7 @@ There are no specializations in the "Tolling" package.
 
 **A.1.12.2 Classes of the "Violations" package**
 
-*Table A.35 -- Classes of the "Violations" package*
+*Table A.36 -- Classes of the "Violations" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1316,7 +1432,7 @@ There are no specializations in the "Violations" package.
 
 **A.1.12.4 Associations of the "Violations" package**
 
-*Table A.36 -- Associations of the "Violations" package*
+*Table A.37 -- Associations of the "Violations" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1393,7 +1509,7 @@ There are no specializations in the "Violations" package.
 
 **A.1.12.5 Attributes of the "Violations" package**
 
-*Table A.37 -- Attributes of the "Violations" package*
+*Table A.38 -- Attributes of the "Violations" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1566,7 +1682,7 @@ There are no specializations in the "Violations" package.
 
 **A.1.13.2 Classes of the "Validations" package**
 
-*Table A.38 -- Classes of the "Validations" package*
+*Table A.39 -- Classes of the "Validations" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1588,7 +1704,7 @@ There are no specializations in the "Validations" package.
 
 **A.1.13.4 Associations of the "Validations" package**
 
-*Table A.39 -- Associations of the "Validations" package*
+*Table A.40 -- Associations of the "Validations" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1635,7 +1751,7 @@ There are no specializations in the "Validations" package.
 
 **A.1.13.5 Attributes of the "Validations" package**
 
-*Table A.40 -- Attributes of the "Validations" package*
+*Table A.41 -- Attributes of the "Validations" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1743,7 +1859,7 @@ There are no specializations in the "Validations" package.
 
 **A.1.14.2 Classes of the "Credentials" package**
 
-*Table A.41 -- Classes of the "Credentials" package*
+*Table A.42 -- Classes of the "Credentials" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1760,7 +1876,7 @@ There are no specializations in the "Credentials" package.
 
 **A.1.14.4 Associations of the "Credentials" package**
 
-*Table A.42 -- Associations of the "Credentials" package*
+*Table A.43 -- Associations of the "Credentials" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1791,7 +1907,7 @@ There are no specializations in the "Credentials" package.
 
 **A.1.14.5 Attributes of the "Credentials" package**
 
-*Table A.43 -- Attributes of the "Credentials" package*
+*Table A.44 -- Attributes of the "Credentials" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1852,7 +1968,7 @@ There are no specializations in the "Credentials" package.
 
 **A.1.15.2 Classes of the "Valet" package**
 
-*Table A.44 -- Classes of the "Valet" package*
+*Table A.45 -- Classes of the "Valet" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -1872,7 +1988,7 @@ There are no specializations in the "Valet" package.
 
 **A.1.15.4 Associations of the "Valet" package**
 
-*Table A.45 -- Associations of the "Valet" package*
+*Table A.46 -- Associations of the "Valet" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1895,7 +2011,7 @@ There are no specializations in the "Valet" package.
 
 **A.1.15.5 Attributes of the "Valet" package**
 
-*Table A.46 -- Attributes of the "Valet" package*
+*Table A.47 -- Attributes of the "Valet" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1996,7 +2112,7 @@ There are no specializations in the "Valet" package.
 
 **A.1.16.2 Classes of the "PlateLists" package**
 
-*Table A.47 -- Classes of the "PlateLists" package*
+*Table A.48 -- Classes of the "PlateLists" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -2010,7 +2126,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.16.4 Associations of the "PlateLists" package**
 
-*Table A.48 -- Associations of the "PlateLists" package*
+*Table A.49 -- Associations of the "PlateLists" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2026,7 +2142,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.16.5 Attributes of the "PlateLists" package**
 
-*Table A.49 -- Attributes of the "PlateLists" package*
+*Table A.50 -- Attributes of the "PlateLists" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2064,7 +2180,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.17.2 Classes of the "Resolution" package**
 
-*Table A.50 -- Classes of the "Resolution" package*
+*Table A.51 -- Classes of the "Resolution" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -2081,7 +2197,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.17.3 Specializations of the "Resolution" package**
 
-*Table A.51 -- Specializations of the "Resolution" package*
+*Table A.52 -- Specializations of the "Resolution" package*
 
 | Class name | Parent class name |
 | --- | --- |
@@ -2089,7 +2205,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.17.4 Associations of the "Resolution" package**
 
-*Table A.52 -- Associations of the "Resolution" package*
+*Table A.53 -- Associations of the "Resolution" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2147,7 +2263,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.17.5 Attributes of the "Resolution" package**
 
-*Table A.53 -- Attributes of the "Resolution" package*
+*Table A.54 -- Attributes of the "Resolution" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2261,7 +2377,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.18.2 Classes of the "UiLaunch" package**
 
-*Table A.54 -- Classes of the "UiLaunch" package*
+*Table A.55 -- Classes of the "UiLaunch" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -2273,7 +2389,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.18.3 Specializations of the "UiLaunch" package**
 
-*Table A.55 -- Specializations of the "UiLaunch" package*
+*Table A.56 -- Specializations of the "UiLaunch" package*
 
 | Class name | Parent class name |
 | --- | --- |
@@ -2283,7 +2399,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.18.4 Associations of the "UiLaunch" package**
 
-*Table A.56 -- Associations of the "UiLaunch" package*
+*Table A.57 -- Associations of the "UiLaunch" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2297,7 +2413,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.18.5 Attributes of the "UiLaunch" package**
 
-*Table A.57 -- Attributes of the "UiLaunch" package*
+*Table A.58 -- Attributes of the "UiLaunch" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2347,7 +2463,7 @@ There are no specializations in the "PlateLists" package.
 
 **A.1.19.2 Classes of the "Charging" package**
 
-*Table A.58 -- Classes of the "Charging" package*
+*Table A.59 -- Classes of the "Charging" package*
 
 | Class name | Designation | Definition | Kind | APDS status |
 | --- | --- | --- | --- | --- |
@@ -2363,7 +2479,7 @@ There are no specializations in the "Charging" package.
 
 **A.1.19.4 Associations of the "Charging" package**
 
-*Table A.59 -- Associations of the "Charging" package*
+*Table A.60 -- Associations of the "Charging" package*
 
 | Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2398,7 +2514,7 @@ There are no specializations in the "Charging" package.
 
 **A.1.19.5 Attributes of the "Charging" package**
 
-*Table A.60 -- Attributes of the "Charging" package*
+*Table A.61 -- Attributes of the "Charging" package*
 
 | Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2499,7 +2615,7 @@ There are no specializations in the "Charging" package.
 
 APX uses the APDS 4.1 datatypes where a member carries APDS content. The types below are how this dictionary names the JSON types of APX members.
 
-*Table A.61 -- Datatypes*
+*Table A.62 -- Datatypes*
 
 | Datatype | Definition | Nearest APDS 4.1 datatype |
 | --- | --- | --- |
@@ -2524,7 +2640,7 @@ Values of direction on AccessEvent.
 
 Defined inline on `AccessEvent`; the API names it by its owner and attribute.
 
-*Table A.62 -- Values contained in the enumeration "AccessEvent.direction"*
+*Table A.63 -- Values contained in the enumeration "AccessEvent.direction"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2537,7 +2653,7 @@ Values of outcome on AccessEvent.
 
 Defined inline on `AccessEvent`; the API names it by its owner and attribute.
 
-*Table A.63 -- Values contained in the enumeration "AccessEvent.outcome"*
+*Table A.64 -- Values contained in the enumeration "AccessEvent.outcome"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2550,20 +2666,32 @@ Values of accountStatus on Account.
 
 Defined inline on `Account`; the API names it by its owner and attribute.
 
-*Table A.64 -- Values contained in the enumeration "Account.accountStatus"*
+*Table A.65 -- Values contained in the enumeration "Account.accountStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | enabled | enabled | The account may be used. † |
 | disabled | disabled | The account may not be used. † |
 
-### A.3.4 The <<D2Enumeration>> "Alert.severity"
+### A.3.4 The <<D2Enumeration>> "Alert.messageType"
+
+Always `event`: an alert is an event message about its source device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a, Part 7 §7.1). OPTIONAL.
+
+Defined inline on `Alert`; the API names it by its owner and attribute.
+
+*Table A.66 -- Values contained in the enumeration "Alert.messageType"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| event | event | an alert is an event message about its source |
+
+### A.3.5 The <<D2Enumeration>> "Alert.severity"
 
 Values of severity on Alert.
 
 Defined inline on `Alert`; the API names it by its owner and attribute.
 
-*Table A.65 -- Values contained in the enumeration "Alert.severity"*
+*Table A.67 -- Values contained in the enumeration "Alert.severity"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2573,13 +2701,13 @@ Defined inline on `Alert`; the API names it by its owner and attribute.
 | major | major | A condition that affects service and needs prompt action. † |
 | critical | critical | A condition that stops service or affects safety and needs immediate action. † |
 
-### A.3.5 The <<D2Enumeration>> "Alert.status"
+### A.3.6 The <<D2Enumeration>> "Alert.status"
 
 Lifecycle: raised → acknowledged → resolved | expired.
 
 Defined inline on `Alert`; the API names it by its owner and attribute.
 
-*Table A.66 -- Values contained in the enumeration "Alert.status"*
+*Table A.68 -- Values contained in the enumeration "Alert.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2588,13 +2716,13 @@ Defined inline on `Alert`; the API names it by its owner and attribute.
 | resolved | resolved | The condition has been dealt with; this is final (Part 7 §7.3). † |
 | expired | expired | The alert lapsed at its expiry time without being resolved; this is final (Part 7 §7.3). † |
 
-### A.3.6 The <<D2Enumeration>> "AllowedAction.execution.type"
+### A.3.7 The <<D2Enumeration>> "AllowedAction.execution.type"
 
 Values of execution.type on AllowedAction.
 
 Defined inline on `AllowedAction`; the API names it by its owner and attribute.
 
-*Table A.67 -- Values contained in the enumeration "AllowedAction.execution.type"*
+*Table A.69 -- Values contained in the enumeration "AllowedAction.execution.type"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2602,39 +2730,39 @@ Defined inline on `AllowedAction`; the API names it by its owner and attribute.
 | domain | domain | The action is executed as a domain API operation, named in operationId. † |
 | ui | ui | Execute by opening the named vendor surface for the agent (Part 25 §25.5); surface is required, subject optional. † |
 
-### A.3.7 The <<D2Enumeration>> "ApprovalDecision.outcome"
+### A.3.8 The <<D2Enumeration>> "ApprovalDecision.outcome"
 
 Values of outcome on ApprovalDecision.
 
 Defined inline on `ApprovalDecision`; the API names it by its owner and attribute.
 
-*Table A.68 -- Values contained in the enumeration "ApprovalDecision.outcome"*
+*Table A.70 -- Values contained in the enumeration "ApprovalDecision.outcome"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | approved | approved | The action may proceed; the decision is the approval evidence. † |
 | denied | denied | The action may not proceed. † |
 
-### A.3.8 The <<D2Enumeration>> "ApprovalRequest.agentType"
+### A.3.9 The <<D2Enumeration>> "ApprovalRequest.agentType"
 
 Values of agentType on ApprovalRequest.
 
 Defined inline on `ApprovalRequest`; the API names it by its owner and attribute.
 
-*Table A.69 -- Values contained in the enumeration "ApprovalRequest.agentType"*
+*Table A.71 -- Values contained in the enumeration "ApprovalRequest.agentType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | human | human | A person asked for the approval. † |
 | ai | ai | An AI agent asked for the approval. † |
 
-### A.3.9 The <<D2Enumeration>> "ApprovalRequest.status"
+### A.3.10 The <<D2Enumeration>> "ApprovalRequest.status"
 
 Values of status on ApprovalRequest.
 
 Defined inline on `ApprovalRequest`; the API names it by its owner and attribute.
 
-*Table A.70 -- Values contained in the enumeration "ApprovalRequest.status"*
+*Table A.72 -- Values contained in the enumeration "ApprovalRequest.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2643,13 +2771,13 @@ Defined inline on `ApprovalRequest`; the API names it by its owner and attribute
 | denied | denied | The role refused the action; this is final. † |
 | expired | expired | No decision arrived before expiresAt; the request can no longer be decided. † |
 
-### A.3.10 The <<D2Enumeration>> "ApxEventSubscription.status"
+### A.3.11 The <<D2Enumeration>> "ApxEventSubscription.status"
 
 `active` delivers; `paused` holds matching events for up to 24 hours and delivers them in order on resume (Part 8 §8.1); `failed` is server-assigned when the retry schedule is exhausted (a client setting it is 400 `invalid-request`). PATCH `status: active` to resume a paused or failed subscription.
 
 Defined inline on `ApxEventSubscription`; the API names it by its owner and attribute.
 
-*Table A.71 -- Values contained in the enumeration "ApxEventSubscription.status"*
+*Table A.73 -- Values contained in the enumeration "ApxEventSubscription.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2657,26 +2785,26 @@ Defined inline on `ApxEventSubscription`; the API names it by its owner and attr
 | paused | paused | The client has paused delivery; matching events are held for up to 24 hours and delivered in order on resume (Part 8 §8.1). † |
 | failed | failed | The retry schedule was exhausted; the server set this state and delivery stops until the client resumes the subscription (Part 8 §8.1). † |
 
-### A.3.11 The <<D2Enumeration>> "ApxEventSubscription.transport"
+### A.3.12 The <<D2Enumeration>> "ApxEventSubscription.transport"
 
 Values of transport on ApxEventSubscription.
 
 Defined inline on `ApxEventSubscription`; the API names it by its owner and attribute.
 
-*Table A.72 -- Values contained in the enumeration "ApxEventSubscription.transport"*
+*Table A.74 -- Values contained in the enumeration "ApxEventSubscription.transport"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | webhook | webhook | Events are delivered by HTTP POST to the subscription's endpoint (Part 8). † |
 | sse | sse | Events are read from the subscription's server-sent events stream (Part 8 §8.4). † |
 
-### A.3.12 The <<D2Enumeration>> "ApxEventSubscriptionPatch.status"
+### A.3.13 The <<D2Enumeration>> "ApxEventSubscriptionPatch.status"
 
 `active` or `paused` — the client-settable states. `failed` is server-assigned; a PATCH setting it is 400 `invalid-request`.
 
 Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and attribute.
 
-*Table A.73 -- Values contained in the enumeration "ApxEventSubscriptionPatch.status"*
+*Table A.75 -- Values contained in the enumeration "ApxEventSubscriptionPatch.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2684,39 +2812,54 @@ Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and
 | paused | paused | the client-settable states |
 | failed | failed | Server-assigned when the retry schedule is exhausted; a PATCH setting it is refused (Part 8 §8.1). † |
 
-### A.3.13 The <<D2Enumeration>> "ApxEventSubscriptionPatch.transport"
+### A.3.14 The <<D2Enumeration>> "ApxEventSubscriptionPatch.transport"
 
 Values of transport on ApxEventSubscriptionPatch.
 
 Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and attribute.
 
-*Table A.74 -- Values contained in the enumeration "ApxEventSubscriptionPatch.transport"*
+*Table A.76 -- Values contained in the enumeration "ApxEventSubscriptionPatch.transport"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | webhook | webhook | Events are delivered by HTTP POST to the subscription's endpoint (Part 8). † |
 | sse | sse | Events are read from the subscription's server-sent events stream (Part 8 §8.4). † |
 
-### A.3.14 The <<D2Enumeration>> "CameraDetail.faces"
+### A.3.15 The <<D2Enumeration>> "CameraDetail.faces"
 
 For lanes, plazas and ramps, relative to the facility (Part 13 §13.3a).
 
 Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
-*Table A.75 -- Values contained in the enumeration "CameraDetail.faces"*
+*Table A.77 -- Values contained in the enumeration "CameraDetail.faces"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | inward | inward | Looking into the facility, the way entering traffic travels (Part 13 §13.3a(5)). † |
 | outward | outward | Looking out of the facility, the way exiting traffic travels. † |
 
-### A.3.15 The <<D2Enumeration>> "CameraDetail.mounting"
+### A.3.16 The <<D2Enumeration>> "CameraDetail.illumination"
+
+The light the camera brings for night views, if any.
+
+Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+
+*Table A.78 -- Values contained in the enumeration "CameraDetail.illumination"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| none | none | The camera brings no light of its own. † |
+| infrared | infrared | The camera lights the scene with infrared for night views. † |
+| whiteLight | white light | The camera lights the scene with visible light. † |
+| other | other | Another kind of illumination. † |
+
+### A.3.17 The <<D2Enumeration>> "CameraDetail.mounting"
 
 When `builtIn`, EquipmentDetail `builtInto` names the host, for example a pay station's driver camera.
 
 Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
-*Table A.76 -- Values contained in the enumeration "CameraDetail.mounting"*
+*Table A.79 -- Values contained in the enumeration "CameraDetail.mounting"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2727,13 +2870,29 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 | ceiling | ceiling | On a ceiling, as in lobbies and stairwells. † |
 | other | other | Mounted in another way. † |
 
-### A.3.16 The <<D2Enumeration>> "CameraDetail.streams.protocol"
+### A.3.18 The <<D2Enumeration>> "CameraDetail.powerSource"
+
+How the camera is powered.
+
+Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+
+*Table A.80 -- Values contained in the enumeration "CameraDetail.powerSource"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| poe | poe | Power over the Ethernet cable. † |
+| mains | mains | Mains power. † |
+| battery | battery | A battery. † |
+| solar | solar | Solar power, usually with a battery. † |
+| other | other | Another power source. † |
+
+### A.3.19 The <<D2Enumeration>> "CameraDetail.streams.protocol"
 
 Values of streams.protocol on CameraDetail.
 
 Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
-*Table A.77 -- Values contained in the enumeration "CameraDetail.streams.protocol"*
+*Table A.81 -- Values contained in the enumeration "CameraDetail.streams.protocol"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2743,13 +2902,13 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 | mjpeg | mjpeg | Motion JPEG over HTTP. † |
 | snapshot | snapshot | A single still image on request. † |
 
-### A.3.17 The <<D2Enumeration>> "CameraDetail.view"
+### A.3.20 The <<D2Enumeration>> "CameraDetail.view"
 
 Values of view on CameraDetail.
 
 Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
-*Table A.78 -- Values contained in the enumeration "CameraDetail.view"*
+*Table A.82 -- Values contained in the enumeration "CameraDetail.view"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2761,13 +2920,13 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 | areaOverview | area overview | General surveillance of a ramp, a level or the perimeter. † |
 | other | other | Another view. † |
 
-### A.3.18 The <<D2Enumeration>> "CameraView.kind"
+### A.3.21 The <<D2Enumeration>> "CameraView.kind"
 
 Values of kind on CameraView.
 
 Defined inline on `CameraView`; the API names it by its owner and attribute.
 
-*Table A.79 -- Values contained in the enumeration "CameraView.kind"*
+*Table A.83 -- Values contained in the enumeration "CameraView.kind"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2775,13 +2934,13 @@ Defined inline on `CameraView`; the API names it by its owner and attribute.
 | snapshot | snapshot | The link returns a single still. † |
 | playback | playback | The link plays the recorded range asked for. † |
 
-### A.3.19 The <<D2Enumeration>> "CameraView.protocol"
+### A.3.22 The <<D2Enumeration>> "CameraView.protocol"
 
 What the link serves (`snapshot` is an image).
 
 Defined inline on `CameraView`; the API names it by its owner and attribute.
 
-*Table A.80 -- Values contained in the enumeration "CameraView.protocol"*
+*Table A.84 -- Values contained in the enumeration "CameraView.protocol"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2791,26 +2950,26 @@ Defined inline on `CameraView`; the API names it by its owner and attribute.
 | mjpeg | mjpeg | The link is a Motion JPEG stream. † |
 | snapshot | snapshot | The link returns an image. † |
 
-### A.3.20 The <<D2Enumeration>> "CameraViewRequest.agentType"
+### A.3.23 The <<D2Enumeration>> "CameraViewRequest.agentType"
 
 Values of agentType on CameraViewRequest.
 
 Defined inline on `CameraViewRequest`; the API names it by its owner and attribute.
 
-*Table A.81 -- Values contained in the enumeration "CameraViewRequest.agentType"*
+*Table A.85 -- Values contained in the enumeration "CameraViewRequest.agentType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | human | human | A person will view the camera. † |
 | ai | ai | An AI agent will view the camera. † |
 
-### A.3.21 The <<D2Enumeration>> "CameraViewRequest.kind"
+### A.3.24 The <<D2Enumeration>> "CameraViewRequest.kind"
 
 Values of kind on CameraViewRequest.
 
 Defined inline on `CameraViewRequest`; the API names it by its owner and attribute.
 
-*Table A.82 -- Values contained in the enumeration "CameraViewRequest.kind"*
+*Table A.86 -- Values contained in the enumeration "CameraViewRequest.kind"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2818,13 +2977,13 @@ Defined inline on `CameraViewRequest`; the API names it by its owner and attribu
 | snapshot | snapshot | A single still taken now. † |
 | playback | playback | Recorded video between from and to; feature cameraPlayback. † |
 
-### A.3.22 The <<D2Enumeration>> "ChargingBayPresence.presence"
+### A.3.25 The <<D2Enumeration>> "ChargingBayPresence.presence"
 
 `empty` — nothing in the bay; `vehiclePluggedIn` — a vehicle is present and the charger reports a connected cable; `vehicleNotPluggedIn` — a vehicle is present and no cable is connected (ICE-ing, or an EV not charging); `blocked` — the bay is obstructed by something other than a parked vehicle (cones, debris, a vehicle straddling); `unknown`.
 
 Defined inline on `ChargingBayPresence`; the API names it by its owner and attribute.
 
-*Table A.83 -- Values contained in the enumeration "ChargingBayPresence.presence"*
+*Table A.87 -- Values contained in the enumeration "ChargingBayPresence.presence"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2834,13 +2993,13 @@ Defined inline on `ChargingBayPresence`; the API names it by its owner and attri
 | blocked | blocked | the bay is |
 | unknown | unknown | What the bay contains is not known. † |
 
-### A.3.23 The <<D2Enumeration>> "ChargingBayPresence.source"
+### A.3.26 The <<D2Enumeration>> "ChargingBayPresence.source"
 
 The evidence source this presence state was derived from (the strongest one, when fused).
 
 Defined inline on `ChargingBayPresence`; the API names it by its owner and attribute.
 
-*Table A.84 -- Values contained in the enumeration "ChargingBayPresence.source"*
+*Table A.88 -- Values contained in the enumeration "ChargingBayPresence.source"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2850,13 +3009,13 @@ Defined inline on `ChargingBayPresence`; the API names it by its owner and attri
 | attendant | attendant | A member of staff on site. † |
 | inferred | inferred | Derived from other data without a direct observation of the bay. † |
 
-### A.3.24 The <<D2Enumeration>> "ChargingEvent.eventType"
+### A.3.27 The <<D2Enumeration>> "ChargingEvent.eventType"
 
 Values of eventType on ChargingEvent.
 
 Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 
-*Table A.85 -- Values contained in the enumeration "ChargingEvent.eventType"*
+*Table A.89 -- Values contained in the enumeration "ChargingEvent.eventType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2870,13 +3029,13 @@ Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 | fault | fault | The charger reported a fault. † |
 | cancelled | cancelled | The authorization was cancelled before a vehicle was plugged in (Part 23 §23.2). † |
 
-### A.3.25 The <<D2Enumeration>> "ChargingEvent.stopReason"
+### A.3.28 The <<D2Enumeration>> "ChargingEvent.stopReason"
 
 With `chargingEnded`.
 
 Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 
-*Table A.86 -- Values contained in the enumeration "ChargingEvent.stopReason"*
+*Table A.90 -- Values contained in the enumeration "ChargingEvent.stopReason"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2892,26 +3051,26 @@ Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 | powerLoss | power loss | Power to the charger was lost. † |
 | other | other | Some other reason. † |
 
-### A.3.26 The <<D2Enumeration>> "ChargingEvent.suspendedBy"
+### A.3.29 The <<D2Enumeration>> "ChargingEvent.suspendedBy"
 
 With `suspended`.
 
 Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 
-*Table A.87 -- Values contained in the enumeration "ChargingEvent.suspendedBy"*
+*Table A.91 -- Values contained in the enumeration "ChargingEvent.suspendedBy"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | ev | ev | The vehicle paused energy delivery. † |
 | evse | evse | The charger paused energy delivery. † |
 
-### A.3.27 The <<D2Enumeration>> "ChargingPointStatus.availability"
+### A.3.30 The <<D2Enumeration>> "ChargingPointStatus.availability"
 
 Point-level availability (the busiest connector wins): `available`; `occupied` — a cable is connected but no energy is flowing (plugged in, suspended, complete, or idle); `charging`; `reserved` (Part 14 AssignedRight in force); `blocked` — the bay is occupied or obstructed without a connected cable (from `bay.presence`); `inoperative` (planned: maintenance, closed hours); `outOfOrder` (fault); `unknown`. Aligned with the OCPI EVSE status vocabulary.
 
 Defined inline on `ChargingPointStatus`; the API names it by its owner and attribute.
 
-*Table A.88 -- Values contained in the enumeration "ChargingPointStatus.availability"*
+*Table A.92 -- Values contained in the enumeration "ChargingPointStatus.availability"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2924,13 +3083,13 @@ Defined inline on `ChargingPointStatus`; the API names it by its owner and attri
 | outOfOrder | out of order | fault |
 | unknown | unknown | The point's state is not known. † |
 
-### A.3.28 The <<D2Enumeration>> "ChargingPointStatus.connectors.availability"
+### A.3.31 The <<D2Enumeration>> "ChargingPointStatus.connectors.availability"
 
 Values of connectors.availability on ChargingPointStatus.
 
 Defined inline on `ChargingPointStatus`; the API names it by its owner and attribute.
 
-*Table A.89 -- Values contained in the enumeration "ChargingPointStatus.connectors.availability"*
+*Table A.93 -- Values contained in the enumeration "ChargingPointStatus.connectors.availability"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2943,13 +3102,13 @@ Defined inline on `ChargingPointStatus`; the API names it by its owner and attri
 | outOfOrder | out of order | The connector is out of use because of a fault. † |
 | unknown | unknown | The connector's state is not known. † |
 
-### A.3.29 The <<D2Enumeration>> "ChargingSession.chargingStatus"
+### A.3.32 The <<D2Enumeration>> "ChargingSession.chargingStatus"
 
 Mapping to OCPP 2.0.1 `chargingState`: `pluggedIn` = EVConnected; `charging` = Charging; `suspended` = SuspendedEV | SuspendedEVSE (see `suspendedBy`); `complete` and `idle` = EVConnected after energy delivery ended; `unplugged` = Idle (no EV).
 
 Defined inline on `ChargingSession`; the API names it by its owner and attribute.
 
-*Table A.90 -- Values contained in the enumeration "ChargingSession.chargingStatus"*
+*Table A.94 -- Values contained in the enumeration "ChargingSession.chargingStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2964,26 +3123,26 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 | cancelled | cancelled | The authorization was never used (Part 23 §23.2). † |
 | faulted | faulted | A fault interrupted the charge (Part 23 §23.2). † |
 
-### A.3.30 The <<D2Enumeration>> "ChargingSession.idlePolicy.idleRatePer"
+### A.3.33 The <<D2Enumeration>> "ChargingSession.idlePolicy.idleRatePer"
 
 Values of idlePolicy.idleRatePer on ChargingSession.
 
 Defined inline on `ChargingSession`; the API names it by its owner and attribute.
 
-*Table A.91 -- Values contained in the enumeration "ChargingSession.idlePolicy.idleRatePer"*
+*Table A.95 -- Values contained in the enumeration "ChargingSession.idlePolicy.idleRatePer"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | minute | minute | The idle rate is charged per started minute (Part 23 §23.5). † |
 | hour | hour | The idle rate is charged per started hour (Part 23 §23.5). † |
 
-### A.3.31 The <<D2Enumeration>> "ChargingSession.settlement.mode"
+### A.3.34 The <<D2Enumeration>> "ChargingSession.settlement.mode"
 
 `parkingSession` — the cost becomes a line on the APDS Session and is paid with the parking (one bill at exit); `directPayment` — settled by a Part 13 payment referenced in `payment`; `chargingNetwork` — billed by the charging network or roaming partner; the parking side records energy and idle but not money.
 
 Defined inline on `ChargingSession`; the API names it by its owner and attribute.
 
-*Table A.92 -- Values contained in the enumeration "ChargingSession.settlement.mode"*
+*Table A.96 -- Values contained in the enumeration "ChargingSession.settlement.mode"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -2991,13 +3150,13 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 | directPayment | direct payment | settled by a Part 13 payment referenced in |
 | chargingNetwork | charging network | billed by the charging network |
 
-### A.3.32 The <<D2Enumeration>> "ChargingSession.stopReason"
+### A.3.35 The <<D2Enumeration>> "ChargingSession.stopReason"
 
 Why energy delivery ended (OCPP 2.0.1 stopped-reason subset plus `targetReached`).
 
 Defined inline on `ChargingSession`; the API names it by its owner and attribute.
 
-*Table A.93 -- Values contained in the enumeration "ChargingSession.stopReason"*
+*Table A.97 -- Values contained in the enumeration "ChargingSession.stopReason"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3013,39 +3172,39 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 | powerLoss | power loss | Power to the charger was lost. † |
 | other | other | Some other reason. † |
 
-### A.3.33 The <<D2Enumeration>> "ChargingSession.suspendedBy"
+### A.3.36 The <<D2Enumeration>> "ChargingSession.suspendedBy"
 
 While `suspended`: whether the vehicle or the charger paused delivery.
 
 Defined inline on `ChargingSession`; the API names it by its owner and attribute.
 
-*Table A.94 -- Values contained in the enumeration "ChargingSession.suspendedBy"*
+*Table A.98 -- Values contained in the enumeration "ChargingSession.suspendedBy"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | ev | ev | The vehicle paused energy delivery. † |
 | evse | evse | The charger paused energy delivery. † |
 
-### A.3.34 The <<D2Enumeration>> "Command.agentType"
+### A.3.37 The <<D2Enumeration>> "Command.agentType"
 
 Whether `agent` is a person or an AI agent (mirrors SupportInteraction.agentType).
 
 Defined inline on `Command`; the API names it by its owner and attribute.
 
-*Table A.95 -- Values contained in the enumeration "Command.agentType"*
+*Table A.99 -- Values contained in the enumeration "Command.agentType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | human | human | A person initiated the command. † |
 | ai | ai | An AI agent initiated the command. † |
 
-### A.3.35 The <<D2Enumeration>> "Command.confirmationLevel"
+### A.3.38 The <<D2Enumeration>> "Command.confirmationLevel"
 
 How far success is actually confirmed (Part 6 §6.1): the command was accepted; the device acknowledged it; or the physical outcome was verified (e.g. gate-state sensor). Consumers — AI agents especially — MUST NOT claim a physical outcome ("the gate is open") beyond this level ("the open command was accepted").
 
 Defined inline on `Command`; the API names it by its owner and attribute.
 
-*Table A.96 -- Values contained in the enumeration "Command.confirmationLevel"*
+*Table A.100 -- Values contained in the enumeration "Command.confirmationLevel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3053,26 +3212,26 @@ Defined inline on `Command`; the API names it by its owner and attribute.
 | deviceAcknowledged | device acknowledged | The device acknowledged the command. † |
 | physicallyConfirmed | physically confirmed | The physical outcome was verified, for example by a gate-state sensor (Part 6 §6.1). † |
 
-### A.3.36 The <<D2Enumeration>> "Command.priority"
+### A.3.39 The <<D2Enumeration>> "Command.priority"
 
 Values of priority on Command.
 
 Defined inline on `Command`; the API names it by its owner and attribute.
 
-*Table A.97 -- Values contained in the enumeration "Command.priority"*
+*Table A.101 -- Values contained in the enumeration "Command.priority"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | normal | normal | — |
 | high | high | — |
 
-### A.3.37 The <<D2Enumeration>> "Command.status"
+### A.3.40 The <<D2Enumeration>> "Command.status"
 
 Values of status on Command.
 
 Defined inline on `Command`; the API names it by its owner and attribute.
 
-*Table A.98 -- Values contained in the enumeration "Command.status"*
+*Table A.102 -- Values contained in the enumeration "Command.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3086,13 +3245,13 @@ Defined inline on `Command`; the API names it by its owner and attribute.
 | expired | expired | The command's expiry time passed before dispatch, so it was never carried out (Part 6 §6.1). † |
 | cancelled | cancelled | The command was cancelled before it was dispatched (Part 6 §6.1). † |
 
-### A.3.38 The <<D2Enumeration>> "ConditionReport.damage.severity"
+### A.3.41 The <<D2Enumeration>> "ConditionReport.damage.severity"
 
 Values of damage.severity on ConditionReport.
 
 Defined inline on `ConditionReport`; the API names it by its owner and attribute.
 
-*Table A.99 -- Values contained in the enumeration "ConditionReport.damage.severity"*
+*Table A.103 -- Values contained in the enumeration "ConditionReport.damage.severity"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3100,51 +3259,51 @@ Defined inline on `ConditionReport`; the API names it by its owner and attribute
 | moderate | moderate | Damage needing repair. † |
 | major | major | Serious damage. † |
 
-### A.3.39 The <<D2Enumeration>> "CredentialAccessEvent.direction"
+### A.3.42 The <<D2Enumeration>> "CredentialAccessEvent.direction"
 
 Values of direction on CredentialAccessEvent.
 
 Defined inline on `CredentialAccessEvent`; the API names it by its owner and attribute.
 
-*Table A.100 -- Values contained in the enumeration "CredentialAccessEvent.direction"*
+*Table A.104 -- Values contained in the enumeration "CredentialAccessEvent.direction"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | entry | entry | The attempt was to enter. † |
 | exit | exit | The attempt was to leave. † |
 
-### A.3.40 The <<D2Enumeration>> "CredentialAccessEvent.outcome"
+### A.3.43 The <<D2Enumeration>> "CredentialAccessEvent.outcome"
 
 Values of outcome on CredentialAccessEvent.
 
 Defined inline on `CredentialAccessEvent`; the API names it by its owner and attribute.
 
-*Table A.101 -- Values contained in the enumeration "CredentialAccessEvent.outcome"*
+*Table A.105 -- Values contained in the enumeration "CredentialAccessEvent.outcome"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | granted | granted | Access was granted. † |
 | denied | denied | Access was refused. † |
 
-### A.3.41 The <<D2Enumeration>> "CredentialDigest.alg"
+### A.3.44 The <<D2Enumeration>> "CredentialDigest.alg"
 
 Values of alg on CredentialDigest.
 
 Defined inline on `CredentialDigest`; the API names it by its owner and attribute.
 
-*Table A.102 -- Values contained in the enumeration "CredentialDigest.alg"*
+*Table A.106 -- Values contained in the enumeration "CredentialDigest.alg"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | HS256 | hs256 | HMAC with SHA-256, keyed by the digest key named in keyId (Part 9 §9.6). † |
 
-### A.3.42 The <<D2Enumeration>> "CredentialRecord.credentialAssignedType"
+### A.3.45 The <<D2Enumeration>> "CredentialRecord.credentialAssignedType"
 
 APDS CredentialAssignedTypeEnum — what the credential identifies.
 
 Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
 
-*Table A.103 -- Values contained in the enumeration "CredentialRecord.credentialAssignedType"*
+*Table A.107 -- Values contained in the enumeration "CredentialRecord.credentialAssignedType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3152,13 +3311,13 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 | customer | customer | The credential identifies a customer. † |
 | other | other | The credential identifies something other than a vehicle or a customer. † |
 
-### A.3.43 The <<D2Enumeration>> "CredentialRecord.credentialStatus"
+### A.3.46 The <<D2Enumeration>> "CredentialRecord.credentialStatus"
 
 Values of credentialStatus on CredentialRecord.
 
 Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
 
-*Table A.104 -- Values contained in the enumeration "CredentialRecord.credentialStatus"*
+*Table A.108 -- Values contained in the enumeration "CredentialRecord.credentialStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3170,13 +3329,13 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 | expired | expired | The credential's validity period has ended. † |
 | replaced | replaced | The credential has been succeeded by another credential (Part 21 §21.1). † |
 
-### A.3.44 The <<D2Enumeration>> "CredentialRecord.media.depositStatus"
+### A.3.47 The <<D2Enumeration>> "CredentialRecord.media.depositStatus"
 
 Values of media.depositStatus on CredentialRecord.
 
 Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
 
-*Table A.105 -- Values contained in the enumeration "CredentialRecord.media.depositStatus"*
+*Table A.109 -- Values contained in the enumeration "CredentialRecord.media.depositStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3184,13 +3343,13 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 | refunded | refunded | The deposit has been returned to the holder. † |
 | forfeited | forfeited | The deposit has been kept by the issuer. † |
 
-### A.3.45 The <<D2Enumeration>> "CredentialRecord.media.form"
+### A.3.48 The <<D2Enumeration>> "CredentialRecord.media.form"
 
 Values of media.form on CredentialRecord.
 
 Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
 
-*Table A.106 -- Values contained in the enumeration "CredentialRecord.media.form"*
+*Table A.110 -- Values contained in the enumeration "CredentialRecord.media.form"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3203,13 +3362,13 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 | ticket | ticket | A ticket issued for the stay. † |
 | virtual | virtual | A credential with no physical item, such as an account number. † |
 
-### A.3.46 The <<D2Enumeration>> "CredentialReplaceRequest.media.form"
+### A.3.49 The <<D2Enumeration>> "CredentialReplaceRequest.media.form"
 
 Values of media.form on CredentialReplaceRequest.
 
 Defined inline on `CredentialReplaceRequest`; the API names it by its owner and attribute.
 
-*Table A.107 -- Values contained in the enumeration "CredentialReplaceRequest.media.form"*
+*Table A.111 -- Values contained in the enumeration "CredentialReplaceRequest.media.form"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3222,13 +3381,13 @@ Defined inline on `CredentialReplaceRequest`; the API names it by its owner and 
 | ticket | ticket | A ticket issued for the stay. † |
 | virtual | virtual | A credential with no physical item, such as an account number. † |
 
-### A.3.47 The <<D2Enumeration>> "CredentialReplaceRequest.oldDepositStatus"
+### A.3.50 The <<D2Enumeration>> "CredentialReplaceRequest.oldDepositStatus"
 
 What happens to the old record's deposit.
 
 Defined inline on `CredentialReplaceRequest`; the API names it by its owner and attribute.
 
-*Table A.108 -- Values contained in the enumeration "CredentialReplaceRequest.oldDepositStatus"*
+*Table A.112 -- Values contained in the enumeration "CredentialReplaceRequest.oldDepositStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3236,13 +3395,13 @@ Defined inline on `CredentialReplaceRequest`; the API names it by its owner and 
 | refunded | refunded | The old item's deposit is returned to the holder. † |
 | forfeited | forfeited | The old item's deposit is kept by the issuer. † |
 
-### A.3.48 The <<D2Enumeration>> "DeliveryRecord.status"
+### A.3.51 The <<D2Enumeration>> "DeliveryRecord.status"
 
 Values of status on DeliveryRecord.
 
 Defined inline on `DeliveryRecord`; the API names it by its owner and attribute.
 
-*Table A.109 -- Values contained in the enumeration "DeliveryRecord.status"*
+*Table A.113 -- Values contained in the enumeration "DeliveryRecord.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3250,13 +3409,13 @@ Defined inline on `DeliveryRecord`; the API names it by its owner and attribute.
 | retrying | retrying | Delivery has not yet succeeded and further attempts are scheduled (Part 8 §8.3). † |
 | failed | failed | Every attempt in the retry schedule failed (Part 8 §8.3). † |
 
-### A.3.49 The <<D2Enumeration>> "DeviceStatus.consumables.kind"
+### A.3.52 The <<D2Enumeration>> "Device.consumables.kind"
 
-Values of consumables.kind on DeviceStatus.
+Values of consumables.kind on Device.
 
-Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
+Defined inline on `Device`; the API names it by its owner and attribute.
 
-*Table A.110 -- Values contained in the enumeration "DeviceStatus.consumables.kind"*
+*Table A.114 -- Values contained in the enumeration "Device.consumables.kind"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3265,13 +3424,13 @@ Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
 | cash | cash | Notes held for change in a pay station. † |
 | coins | coins | Coins held for change in a pay station. † |
 
-### A.3.50 The <<D2Enumeration>> "DeviceStatus.consumables.level"
+### A.3.53 The <<D2Enumeration>> "Device.consumables.level"
 
-Values of consumables.level on DeviceStatus.
+Values of consumables.level on Device.
 
-Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
+Defined inline on `Device`; the API names it by its owner and attribute.
 
-*Table A.111 -- Values contained in the enumeration "DeviceStatus.consumables.level"*
+*Table A.115 -- Values contained in the enumeration "Device.consumables.level"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3280,26 +3439,103 @@ Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
 | empty | empty | The consumable has run out; the function that needs it has stopped. † |
 | unknown | unknown | The device does not report the level. † |
 
-### A.3.51 The <<D2Enumeration>> "DiscoveryDocument.replication.authority"
+### A.3.54 The <<D2Enumeration>> "DeviceDescription.accessMethod"
+
+How a partner that has been granted access reaches the device or its controlling system, as agreed outside APX (Part 6 §6.9 rule 7). It names the method only; APDS defines no security model and APX carries no secret.
+
+Defined inline on `DeviceDescription`; the API names it by its owner and attribute.
+
+*Table A.116 -- Values contained in the enumeration "DeviceDescription.accessMethod"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| oauth2 | oauth2 | The partner reaches the device's controlling system with OAuth 2.0 tokens issued to it (Part 6 §6.9 rule 7). † |
+| mtls | mtls | The partner reaches it over mutual TLS with a client certificate. † |
+| apiKey | api key | The partner reaches it with an API key held in its own vault. † |
+| vendorPortal | vendor portal | The partner works through the device vendor's own portal. † |
+| onSiteGateway | on site gateway | The partner reaches it through an on-site gateway that holds the device's credential. † |
+| other | other | Another method agreed outside APX. † |
+
+### A.3.55 The <<D2Enumeration>> "DeviceMessage.log.level"
+
+Values of log.level on DeviceMessage.
+
+Defined inline on `DeviceMessage`; the API names it by its owner and attribute.
+
+*Table A.117 -- Values contained in the enumeration "DeviceMessage.log.level"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| debug | debug | Detail for the device's maker; no action expected. † |
+| info | info | Normal operation worth recording. † |
+| warning | warning | A condition that may need action if it continues. † |
+| error | error | A failure the device reported. † |
+
+### A.3.56 The <<D2Enumeration>> "DeviceMessage.messageType"
+
+Values of messageType on DeviceMessage.
+
+Defined inline on `DeviceMessage`; the API names it by its owner and attribute.
+
+*Table A.118 -- Values contained in the enumeration "DeviceMessage.messageType"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| event | event | Something happened to the device; the message carries the event as published (Part 6 §6.4a). † |
+| status | status | A period the device spent in one state; the message carries the DeviceStatusPeriod. † |
+| metric | metric | A counter the device reported for a period; the message carries the DeviceMetric. † |
+| log | log | A line the device logged; the message carries the log member. † |
+
+### A.3.57 The <<D2Enumeration>> "DeviceStatus.consumables.kind"
+
+Values of consumables.kind on DeviceStatus.
+
+Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
+
+*Table A.119 -- Values contained in the enumeration "DeviceStatus.consumables.kind"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| tickets | tickets | Blank ticket stock in a dispenser or verifier (Part 6 §6.4). † |
+| receiptPaper | receipt paper | Receipt paper in a pay station or terminal. † |
+| cash | cash | Notes held for change in a pay station. † |
+| coins | coins | Coins held for change in a pay station. † |
+
+### A.3.58 The <<D2Enumeration>> "DeviceStatus.consumables.level"
+
+Values of consumables.level on DeviceStatus.
+
+Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
+
+*Table A.120 -- Values contained in the enumeration "DeviceStatus.consumables.level"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| ok | ok | Enough of the consumable for normal operation. † |
+| low | low | The consumable needs replenishing soon; service continues. † |
+| empty | empty | The consumable has run out; the function that needs it has stopped. † |
+| unknown | unknown | The device does not report the level. † |
+
+### A.3.59 The <<D2Enumeration>> "DiscoveryDocument.replication.authority"
 
 Values of replication.authority on DiscoveryDocument.
 
 Defined inline on `DiscoveryDocument`; the API names it by its owner and attribute.
 
-*Table A.112 -- Values contained in the enumeration "DiscoveryDocument.replication.authority"*
+*Table A.121 -- Values contained in the enumeration "DiscoveryDocument.replication.authority"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | site | site | The site implementation is authoritative for the class at the place (Part 18 §18.6). † |
 | aggregator | aggregator | The aggregating implementation is authoritative for the class at the place (Part 18 §18.6). † |
 
-### A.3.52 The <<D2Enumeration>> "DisplayProof.acknowledgedBy"
+### A.3.60 The <<D2Enumeration>> "DisplayProof.acknowledgedBy"
 
 Values of acknowledgedBy on DisplayProof.
 
 Defined inline on `DisplayProof`; the API names it by its owner and attribute.
 
-*Table A.113 -- Values contained in the enumeration "DisplayProof.acknowledgedBy"*
+*Table A.122 -- Values contained in the enumeration "DisplayProof.acknowledgedBy"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3307,13 +3543,13 @@ Defined inline on `DisplayProof`; the API names it by its owner and attribute.
 | operator | operator | — |
 | none | none | — |
 
-### A.3.53 The <<D2Enumeration>> "EligibilityResult.basis.status"
+### A.3.61 The <<D2Enumeration>> "EligibilityResult.basis.status"
 
 Why this basis does or does not entitle the vehicle here, now.
 
 Defined inline on `EligibilityResult`; the API names it by its owner and attribute.
 
-*Table A.114 -- Values contained in the enumeration "EligibilityResult.basis.status"*
+*Table A.123 -- Values contained in the enumeration "EligibilityResult.basis.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3324,13 +3560,13 @@ Defined inline on `EligibilityResult`; the API names it by its owner and attribu
 | consumed | consumed | The right has already been used by another session. † |
 | suspended | suspended | The right is suspended. † |
 
-### A.3.54 The <<D2Enumeration>> "EnforcementPolicy.deliveryRules.detectionModes"
+### A.3.62 The <<D2Enumeration>> "EnforcementPolicy.deliveryRules.detectionModes"
 
 Values of deliveryRules.detectionModes on EnforcementPolicy.
 
 Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute.
 
-*Table A.115 -- Values contained in the enumeration "EnforcementPolicy.deliveryRules.detectionModes"*
+*Table A.124 -- Values contained in the enumeration "EnforcementPolicy.deliveryRules.detectionModes"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3338,26 +3574,26 @@ Defined inline on `EnforcementPolicy`; the API names it by its owner and attribu
 | guided | guided | A system proposed the violation and an officer confirmed it on site. † |
 | manual | manual | An officer found the violation directly. † |
 
-### A.3.55 The <<D2Enumeration>> "EnforcementPolicy.penaltyCap.onExceed"
+### A.3.63 The <<D2Enumeration>> "EnforcementPolicy.penaltyCap.onExceed"
 
 `refuse` → 422 `penalty-exceeds-cap`; `clamp` → issue at the cap and record `reason: cap` in amountHistory.
 
 Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute.
 
-*Table A.116 -- Values contained in the enumeration "EnforcementPolicy.penaltyCap.onExceed"*
+*Table A.125 -- Values contained in the enumeration "EnforcementPolicy.penaltyCap.onExceed"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | refuse | refuse | An issue whose amount exceeds the cap is refused (Part 19 §19.10). † |
 | clamp | clamp | An issue whose amount exceeds the cap is issued at the cap (Part 19 §19.10). † |
 
-### A.3.56 The <<D2Enumeration>> "EnforcementPolicy.policyStatus"
+### A.3.64 The <<D2Enumeration>> "EnforcementPolicy.policyStatus"
 
 Values of policyStatus on EnforcementPolicy.
 
 Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute.
 
-*Table A.117 -- Values contained in the enumeration "EnforcementPolicy.policyStatus"*
+*Table A.126 -- Values contained in the enumeration "EnforcementPolicy.policyStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3365,26 +3601,56 @@ Defined inline on `EnforcementPolicy`; the API names it by its owner and attribu
 | superseded | superseded | Replaced by a newer policy that now applies. † |
 | retired | retired | Withdrawn from use without a replacement. † |
 
-### A.3.57 The <<D2Enumeration>> "LaneCameras.cameras.faces"
+### A.3.65 The <<D2Enumeration>> "EventEnvelope.messageType"
+
+For an event about a device, which kind of device message it is (Part 6 §6.4a, Part 8 §8.2): `status` for `apx.control.device.state.v1`, `event` for an alert or any other event about the device. OPTIONAL; absent on events about no device.
+
+Defined inline on `EventEnvelope`; the API names it by its owner and attribute.
+
+*Table A.127 -- Values contained in the enumeration "EventEnvelope.messageType"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| event | event | The event is an event message of its device: an alert or anything else that happened to it (Part 6 §6.4a). † |
+| status | status | The event is a status message of its device: the state change of apx.control.device.state.v1. † |
+| metric | metric | The event carries a metric the device reported. † |
+| log | log | The event carries a log line the device wrote. † |
+
+### A.3.66 The <<D2Enumeration>> "IntercomAttributes.audioProtocol"
+
+How the intercom carries audio.
+
+Defined inline on `IntercomAttributes`; the API names it by its owner and attribute.
+
+*Table A.128 -- Values contained in the enumeration "IntercomAttributes.audioProtocol"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| sip | sip | The intercom carries audio as a SIP endpoint; its SIP details stay with the call platform (Part 26 §26.4 rule 4). † |
+| analog | analog | The intercom carries audio on an analog phone line. † |
+| vendor | vendor | The intercom uses its vendor's own protocol. † |
+| other | other | Another way of carrying audio. † |
+
+### A.3.67 The <<D2Enumeration>> "LaneCameras.cameras.faces"
 
 `inward` — looking into the facility, the way entering traffic travels (reads the rear plates of entering vehicles); `outward` — looking out of it, the way exiting traffic travels (reads the rear plates of exiting vehicles).
 
 Defined inline on `LaneCameras`; the API names it by its owner and attribute.
 
-*Table A.118 -- Values contained in the enumeration "LaneCameras.cameras.faces"*
+*Table A.129 -- Values contained in the enumeration "LaneCameras.cameras.faces"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | inward | inward | looking into the facility, the way entering |
 | outward | outward | looking out of it, the way exiting |
 
-### A.3.58 The <<D2Enumeration>> "LprRead.laneTravel"
+### A.3.68 The <<D2Enumeration>> "LprRead.laneTravel"
 
 DEPRECATED since 0.12.0, removed at 1.0. APX no longer derives direction; use `detail.accessEvent` (entry | exit), which the LPR system reports (Part 13 §13.3a(4)). Servers SHOULD return `unknown`.
 
 Defined inline on `LprRead`; the API names it by its owner and attribute.
 
-*Table A.119 -- Values contained in the enumeration "LprRead.laneTravel"*
+*Table A.130 -- Values contained in the enumeration "LprRead.laneTravel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3392,13 +3658,13 @@ Defined inline on `LprRead`; the API names it by its owner and attribute.
 | againstLane | against lane | The vehicle travelled against the lane's configured purpose, such as entering on an exit lane (deprecated since 0.12.0). † |
 | unknown | unknown | The direction of travel relative to the lane is not determined; the value servers return since 0.12.0. † |
 
-### A.3.59 The <<D2Enumeration>> "LprReadDetail.accessEvent"
+### A.3.69 The <<D2Enumeration>> "LprReadDetail.accessEvent"
 
 Whether this read was a vehicle entering or leaving the facility, as reported by the LPR system — not the lane's configured purpose (the lane's APDS `accessType`), and never inferred by the APX server. Absent means `unknown`. The LPR system MAY revise it through `PUT /v1/lpr/reads/{observation}/access-event` (Part 13 §13.3a(4)).
 
 Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
-*Table A.120 -- Values contained in the enumeration "LprReadDetail.accessEvent"*
+*Table A.131 -- Values contained in the enumeration "LprReadDetail.accessEvent"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3406,13 +3672,13 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 | exit | exit | The LPR system reports the read as a vehicle leaving the facility. † |
 | unknown | unknown | Whether the vehicle was entering or leaving is not reported. † |
 
-### A.3.60 The <<D2Enumeration>> "LprReadDetail.movement"
+### A.3.70 The <<D2Enumeration>> "LprReadDetail.movement"
 
 The vehicle's motion relative to the camera: toward it, away from it, or stopped. A camera fact, not a statement about the facility. `approaching` and `receding` are deprecated synonyms of `toward` and `away` — accepted until 1.0; writers SHOULD send the new values (Part 13 §13.3a(3)).
 
 Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
-*Table A.121 -- Values contained in the enumeration "LprReadDetail.movement"*
+*Table A.132 -- Values contained in the enumeration "LprReadDetail.movement"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3423,13 +3689,32 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 | approaching | approaching | Deprecated synonym of toward, accepted until 1.0 (Part 13 §13.3a(3)). † |
 | receding | receding | Deprecated synonym of away, accepted until 1.0 (Part 13 §13.3a(3)). † |
 
-### A.3.61 The <<D2Enumeration>> "LprReadDetail.plateFace"
+### A.3.71 The <<D2Enumeration>> "LprReadDetail.observationMethod"
+
+How the observation was made (Part 13 §13.3a(9)): `video` for a camera read, which is every LPR read; a detector type for an observation made by a sensor; `manual` for one a person entered. Absent means the producer did not say.
+
+Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
+
+*Table A.133 -- Values contained in the enumeration "LprReadDetail.observationMethod"*
+
+| Enumerated value name | Designation | Definition |
+| --- | --- | --- |
+| video | video | A camera observed it; every LPR read (Part 13 §13.3a(9)). † |
+| loop | loop | An in-ground loop detected it. † |
+| radar | radar | A radar sensor detected it. † |
+| ultrasonic | ultrasonic | An ultrasonic sensor detected it. † |
+| magnetic | magnetic | A magnetic sensor detected it. † |
+| infrared | infrared | An infrared sensor detected it. † |
+| manual | manual | A person entered it. † |
+| other | other | Another method. † |
+
+### A.3.72 The <<D2Enumeration>> "LprReadDetail.plateFace"
 
 Which plate of the vehicle was read, for engines that can tell.
 
 Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
-*Table A.122 -- Values contained in the enumeration "LprReadDetail.plateFace"*
+*Table A.134 -- Values contained in the enumeration "LprReadDetail.plateFace"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3437,13 +3722,13 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 | rear | rear | The rear plate was read. † |
 | unknown | unknown | The engine cannot tell which plate was read. † |
 
-### A.3.62 The <<D2Enumeration>> "LprReadDetail.review.state"
+### A.3.73 The <<D2Enumeration>> "LprReadDetail.review.state"
 
 Values of review.state on LprReadDetail.
 
 Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
-*Table A.123 -- Values contained in the enumeration "LprReadDetail.review.state"*
+*Table A.135 -- Values contained in the enumeration "LprReadDetail.review.state"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3453,13 +3738,13 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 | rejected | rejected | A reviewer rejected the read as unusable for pairing and enforcement. † |
 | notRequired | not required | No rule sent the read to review. † |
 
-### A.3.63 The <<D2Enumeration>> "MatchCandidate.matchedBy"
+### A.3.74 The <<D2Enumeration>> "MatchCandidate.matchedBy"
 
 How this candidate was found: the lane's LPR read against the entry read (plateRead); a credential presented at the lane (credential); the account registry by plate or phone (account); a checked-in reservation carrying the plate (reservation).
 
 Defined inline on `MatchCandidate`; the API names it by its owner and attribute.
 
-*Table A.124 -- Values contained in the enumeration "MatchCandidate.matchedBy"*
+*Table A.136 -- Values contained in the enumeration "MatchCandidate.matchedBy"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3468,26 +3753,26 @@ Defined inline on `MatchCandidate`; the API names it by its owner and attribute.
 | account | account | The account registry linked the session by plate or phone. † |
 | reservation | reservation | A checked-in reservation carrying the plate linked the session. † |
 
-### A.3.64 The <<D2Enumeration>> "MatchEvidence.decidedBy"
+### A.3.75 The <<D2Enumeration>> "MatchEvidence.decidedBy"
 
 Whether software or a person made the link. A `matchTicket` that binds a lane-inquiry candidate SHOULD be recorded as `person` (Part 5 §5.8 rule 5).
 
 Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
-*Table A.125 -- Values contained in the enumeration "MatchEvidence.decidedBy"*
+*Table A.137 -- Values contained in the enumeration "MatchEvidence.decidedBy"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | system | system | Software made the link. † |
 | person | person | Part 5 §5.8 rule 5). |
 
-### A.3.65 The <<D2Enumeration>> "MatchEvidence.matchType"
+### A.3.76 The <<D2Enumeration>> "MatchEvidence.matchType"
 
 The kind of link: `right` — an AssignedRight covers the stay; `valet` — a ValetTicket's stay; `violation` — a Violation's stay; `list` — a plate-list entry matched the vehicle (Part 24); `exitPairing` — an exit read paired to the Session's entry; `sweep` — the vehicle seen during an inventory or patrol sweep tied to the Session; `other` — anything else.
 
 Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
-*Table A.126 -- Values contained in the enumeration "MatchEvidence.matchType"*
+*Table A.138 -- Values contained in the enumeration "MatchEvidence.matchType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3499,13 +3784,13 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 | sweep | sweep | the vehicle seen during an inventory or patrol sweep tied |
 | other | other | anything else. |
 
-### A.3.66 The <<D2Enumeration>> "MatchEvidence.plate.jurisdiction"
+### A.3.77 The <<D2Enumeration>> "MatchEvidence.plate.jurisdiction"
 
 Values of plate.jurisdiction on MatchEvidence.
 
 Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
-*Table A.127 -- Values contained in the enumeration "MatchEvidence.plate.jurisdiction"*
+*Table A.139 -- Values contained in the enumeration "MatchEvidence.plate.jurisdiction"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3513,13 +3798,13 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 | differs | differs | The plate's issuing jurisdiction differs between the two sides of the match. † |
 | unknown | unknown | Whether the issuing jurisdiction agrees is not known. † |
 
-### A.3.67 The <<D2Enumeration>> "MatchEvidence.plate.method"
+### A.3.78 The <<D2Enumeration>> "MatchEvidence.plate.method"
 
 `exact` — the same characters; `alias` — a plate the right or account lists for the same vehicle; `fold` — equal after folding look-alike characters (O/0, I/1, B/8); `fuzzy` — within the implementation's edit-cost threshold; `lenient` — accepted under a relaxed rule that may excuse a stay but never accuse one; `reviewer` — a person judged the plates to match where no automatic method did.
 
 Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
-*Table A.128 -- Values contained in the enumeration "MatchEvidence.plate.method"*
+*Table A.140 -- Values contained in the enumeration "MatchEvidence.plate.method"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3530,13 +3815,13 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 | lenient | lenient | accepted |
 | reviewer | reviewer | a person judged the plates to match where no |
 
-### A.3.68 The <<D2Enumeration>> "MatchEvidence.vehicle.level"
+### A.3.79 The <<D2Enumeration>> "MatchEvidence.vehicle.level"
 
 `unknown` — not compared; `mismatch` — the attributes contradict the match; `inconclusive` — compared, no signal; `weak`, `good`, `strong` — increasing support.
 
 Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
-*Table A.129 -- Values contained in the enumeration "MatchEvidence.vehicle.level"*
+*Table A.141 -- Values contained in the enumeration "MatchEvidence.vehicle.level"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3547,26 +3832,26 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 | good | good | The vehicle attributes give good support to the match. † |
 | strong | strong | increasing support. |
 
-### A.3.69 The <<D2Enumeration>> "OverrideRecord.agentType"
+### A.3.80 The <<D2Enumeration>> "OverrideRecord.agentType"
 
 Copied from the summarized Command's `agentType`.
 
 Defined inline on `OverrideRecord`; the API names it by its owner and attribute.
 
-*Table A.130 -- Values contained in the enumeration "OverrideRecord.agentType"*
+*Table A.142 -- Values contained in the enumeration "OverrideRecord.agentType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | human | human | A person initiated the summarized command. † |
 | ai | ai | An AI agent initiated the summarized command. † |
 
-### A.3.70 The <<D2Enumeration>> "PassbackStatus.expectedPresence"
+### A.3.81 The <<D2Enumeration>> "PassbackStatus.expectedPresence"
 
 Values of expectedPresence on PassbackStatus.
 
 Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
-*Table A.131 -- Values contained in the enumeration "PassbackStatus.expectedPresence"*
+*Table A.143 -- Values contained in the enumeration "PassbackStatus.expectedPresence"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3574,26 +3859,26 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 | outside | outside | The credential is expected to be outside the facility, as when presented at an entry lane. † |
 | unknown | unknown | Where the credential is expected to be is not known. † |
 
-### A.3.71 The <<D2Enumeration>> "PassbackStatus.lastAccess.direction"
+### A.3.82 The <<D2Enumeration>> "PassbackStatus.lastAccess.direction"
 
 Values of lastAccess.direction on PassbackStatus.
 
 Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
-*Table A.132 -- Values contained in the enumeration "PassbackStatus.lastAccess.direction"*
+*Table A.144 -- Values contained in the enumeration "PassbackStatus.lastAccess.direction"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | entry | entry | The last access was an entry. † |
 | exit | exit | The last access was an exit. † |
 
-### A.3.72 The <<D2Enumeration>> "PassbackStatus.recordedPresence"
+### A.3.83 The <<D2Enumeration>> "PassbackStatus.recordedPresence"
 
 Values of recordedPresence on PassbackStatus.
 
 Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
-*Table A.133 -- Values contained in the enumeration "PassbackStatus.recordedPresence"*
+*Table A.145 -- Values contained in the enumeration "PassbackStatus.recordedPresence"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3601,13 +3886,13 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 | outside | outside | The anti-passback record places the credential outside the facility. † |
 | unknown | unknown | The anti-passback record does not place the credential. † |
 
-### A.3.73 The <<D2Enumeration>> "PassbackStatus.state"
+### A.3.84 The <<D2Enumeration>> "PassbackStatus.state"
 
 Values of state on PassbackStatus.
 
 Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
-*Table A.134 -- Values contained in the enumeration "PassbackStatus.state"*
+*Table A.146 -- Values contained in the enumeration "PassbackStatus.state"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3615,13 +3900,13 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 | violation | violation | The recorded presence contradicts the expected presence, so anti-passback refuses the credential. † |
 | unknown | unknown | The implementation does not track passback for this credential (Part 17 §17.8). † |
 
-### A.3.74 The <<D2Enumeration>> "PaymentDetail.rateSold.class"
+### A.3.85 The <<D2Enumeration>> "PaymentDetail.rateSold.class"
 
 Values of rateSold.class on PaymentDetail.
 
 Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
 
-*Table A.135 -- Values contained in the enumeration "PaymentDetail.rateSold.class"*
+*Table A.147 -- Values contained in the enumeration "PaymentDetail.rateSold.class"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3631,13 +3916,13 @@ Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
 | zeroed | zeroed | The charge was reduced to zero. † |
 | other | other | Some other pricing. † |
 
-### A.3.75 The <<D2Enumeration>> "PaymentDetail.rateSold.product"
+### A.3.86 The <<D2Enumeration>> "PaymentDetail.rateSold.product"
 
 Values of rateSold.product on PaymentDetail.
 
 Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
 
-*Table A.136 -- Values contained in the enumeration "PaymentDetail.rateSold.product"*
+*Table A.148 -- Values contained in the enumeration "PaymentDetail.rateSold.product"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3645,13 +3930,13 @@ Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
 | pass | pass | A pass covering more than one stay or a period. † |
 | other | other | Some other product. † |
 
-### A.3.76 The <<D2Enumeration>> "PaymentLink.status"
+### A.3.87 The <<D2Enumeration>> "PaymentLink.status"
 
 Values of status on PaymentLink.
 
 Defined inline on `PaymentLink`; the API names it by its owner and attribute.
 
-*Table A.137 -- Values contained in the enumeration "PaymentLink.status"*
+*Table A.149 -- Values contained in the enumeration "PaymentLink.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3661,26 +3946,26 @@ Defined inline on `PaymentLink`; the API names it by its owner and attribute.
 | expired | expired | The link lapsed without payment. † |
 | cancelled | cancelled | The link was cancelled and the hosted page no longer accepts payment (Part 13 §13.1a). † |
 
-### A.3.77 The <<D2Enumeration>> "PaymentRecord.captureStatus"
+### A.3.88 The <<D2Enumeration>> "PaymentRecord.captureStatus"
 
 Whether an approved payment's funds have been collected (Part 13 §13.1a). `authorized` = a hold: the payment layer approved an authorization-only request (`captureLater: true`), funds are held, nothing is collected yet; settled by `POST /v1/payments/{id}/capture` or released by `…/void`. `captured` = collected. Absent = `captured` (a sale). A hold is returned to the caller that created it, but is not listed by `GET /v1/payments` unless asked for, is not published on `apx.accounts.payment.recorded.v1`, and is not materialized as an APDS Payment until captured.
 
 Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 
-*Table A.138 -- Values contained in the enumeration "PaymentRecord.captureStatus"*
+*Table A.150 -- Values contained in the enumeration "PaymentRecord.captureStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | authorized | authorized | a hold: the payment layer approved an |
 | captured | captured | collected |
 
-### A.3.78 The <<D2Enumeration>> "PaymentRecord.channel"
+### A.3.89 The <<D2Enumeration>> "PaymentRecord.channel"
 
 Where the payment was captured. `lane` = a lane device; `payStation` = a pay-on-foot or pay station; `agent` = a person on the implementer's own PCI-scoped terminal; `autoAttendant` = a PCI-compliant IVR that captures the card out of band; `online` = web or mobile app. APX never carries PANs, whichever channel is used.
 
 Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 
-*Table A.139 -- Values contained in the enumeration "PaymentRecord.channel"*
+*Table A.151 -- Values contained in the enumeration "PaymentRecord.channel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3691,13 +3976,13 @@ Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 | online | online | web or mobile app |
 | other | other | The payment was captured through a channel not otherwise listed. † |
 
-### A.3.79 The <<D2Enumeration>> "PaymentRecord.paymentStatus"
+### A.3.90 The <<D2Enumeration>> "PaymentRecord.paymentStatus"
 
 The payment layer's answer. `approved` = approved (for a hold, see `captureStatus`); `declined` = refused by the payment layer; `reversed` = a hold voided, or a payment refunded in full. Transitions per Part 13 §13.1a.
 
 Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 
-*Table A.140 -- Values contained in the enumeration "PaymentRecord.paymentStatus"*
+*Table A.152 -- Values contained in the enumeration "PaymentRecord.paymentStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3705,26 +3990,26 @@ Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 | declined | declined | refused by the payment layer |
 | reversed | reversed | a hold voided, or a payment refunded in full |
 
-### A.3.80 The <<D2Enumeration>> "PaymentSearch.captureStatus"
+### A.3.91 The <<D2Enumeration>> "PaymentSearch.captureStatus"
 
 Values of captureStatus on PaymentSearch.
 
 Defined inline on `PaymentSearch`; the API names it by its owner and attribute.
 
-*Table A.141 -- Values contained in the enumeration "PaymentSearch.captureStatus"*
+*Table A.153 -- Values contained in the enumeration "PaymentSearch.captureStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | authorized | authorized | Return only holds, whose funds are authorized but not yet collected (Part 13 §13.2). † |
 | captured | captured | Return only payments whose funds have been collected (Part 13 §13.2). † |
 
-### A.3.81 The <<D2Enumeration>> "PermitExtension.overageBilling.mode"
+### A.3.92 The <<D2Enumeration>> "PermitExtension.overageBilling.mode"
 
 `rack` — the place's transient rate deck; `dayRate` — the flat `dayRate`; `none` — recorded, not billed.
 
 Defined inline on `PermitExtension`; the API names it by its owner and attribute.
 
-*Table A.142 -- Values contained in the enumeration "PermitExtension.overageBilling.mode"*
+*Table A.154 -- Values contained in the enumeration "PermitExtension.overageBilling.mode"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3732,13 +4017,13 @@ Defined inline on `PermitExtension`; the API names it by its owner and attribute
 | dayRate | day rate | An overage is charged the flat dayRate (Part 14 §14.2d). † |
 | none | none | recorded, not billed. |
 
-### A.3.82 The <<D2Enumeration>> "PlateCorrection.decision"
+### A.3.93 The <<D2Enumeration>> "PlateCorrection.decision"
 
 Values of decision on PlateCorrection.
 
 Defined inline on `PlateCorrection`; the API names it by its owner and attribute.
 
-*Table A.143 -- Values contained in the enumeration "PlateCorrection.decision"*
+*Table A.155 -- Values contained in the enumeration "PlateCorrection.decision"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3746,13 +4031,13 @@ Defined inline on `PlateCorrection`; the API names it by its owner and attribute
 | corrected | corrected | The reviewer replaces the engine's values with the ones given. † |
 | rejected | rejected | The reviewer marks the read unusable for pairing and enforcement (Part 13 §13.3a(4a)). † |
 
-### A.3.83 The <<D2Enumeration>> "PlateList.status"
+### A.3.94 The <<D2Enumeration>> "PlateList.status"
 
 Values of status on PlateList.
 
 Defined inline on `PlateList`; the API names it by its owner and attribute.
 
-*Table A.144 -- Values contained in the enumeration "PlateList.status"*
+*Table A.156 -- Values contained in the enumeration "PlateList.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3760,13 +4045,13 @@ Defined inline on `PlateList`; the API names it by its owner and attribute.
 | suspended | suspended | The list is temporarily not applied anywhere; its entries remain readable (Part 24 §24.1). † |
 | retired | retired | The list is withdrawn and applies nowhere; its entries remain readable for audit (Part 24 §24.1). † |
 
-### A.3.84 The <<D2Enumeration>> "ReceiptDelivery.channel"
+### A.3.95 The <<D2Enumeration>> "ReceiptDelivery.channel"
 
 Values of channel on ReceiptDelivery.
 
 Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute.
 
-*Table A.145 -- Values contained in the enumeration "ReceiptDelivery.channel"*
+*Table A.157 -- Values contained in the enumeration "ReceiptDelivery.channel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3775,13 +4060,13 @@ Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute
 | print | print | The receipt was printed at the device. † |
 | link | link | The receipt is available at the returned link. † |
 
-### A.3.85 The <<D2Enumeration>> "ReceiptDelivery.status"
+### A.3.96 The <<D2Enumeration>> "ReceiptDelivery.status"
 
 Values of status on ReceiptDelivery.
 
 Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute.
 
-*Table A.146 -- Values contained in the enumeration "ReceiptDelivery.status"*
+*Table A.158 -- Values contained in the enumeration "ReceiptDelivery.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3789,13 +4074,13 @@ Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute
 | sent | sent | Delivered to the channel. † |
 | failed | failed | Delivery failed; the destination or the channel did not accept it. † |
 
-### A.3.86 The <<D2Enumeration>> "ReceiptRequest.channel"
+### A.3.97 The <<D2Enumeration>> "ReceiptRequest.channel"
 
 `print` re-prints at the device the payment was taken on; `link` returns a short-lived URL for the agent to read out or forward.
 
 Defined inline on `ReceiptRequest`; the API names it by its owner and attribute.
 
-*Table A.147 -- Values contained in the enumeration "ReceiptRequest.channel"*
+*Table A.159 -- Values contained in the enumeration "ReceiptRequest.channel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3804,13 +4089,13 @@ Defined inline on `ReceiptRequest`; the API names it by its owner and attribute.
 | print | print | Print the receipt at the device that took the payment. † |
 | link | link | Return a link from which the receipt can be fetched; no destination is needed. † |
 
-### A.3.87 The <<D2Enumeration>> "ReservationExtension.reservationState"
+### A.3.98 The <<D2Enumeration>> "ReservationExtension.reservationState"
 
 Values of reservationState on ReservationExtension.
 
 Defined inline on `ReservationExtension`; the API names it by its owner and attribute.
 
-*Table A.148 -- Values contained in the enumeration "ReservationExtension.reservationState"*
+*Table A.160 -- Values contained in the enumeration "ReservationExtension.reservationState"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3820,13 +4105,13 @@ Defined inline on `ReservationExtension`; the API names it by its owner and attr
 | checkedIn | checked in | A Session has used the reservation. † |
 | noShow | no show | The reservation was not used before its no-show time (Part 14 §14.1). † |
 
-### A.3.88 The <<D2Enumeration>> "ReservationSummary.reservationState"
+### A.3.99 The <<D2Enumeration>> "ReservationSummary.reservationState"
 
 Values of reservationState on ReservationSummary.
 
 Defined inline on `ReservationSummary`; the API names it by its owner and attribute.
 
-*Table A.149 -- Values contained in the enumeration "ReservationSummary.reservationState"*
+*Table A.161 -- Values contained in the enumeration "ReservationSummary.reservationState"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3836,13 +4121,13 @@ Defined inline on `ReservationSummary`; the API names it by its owner and attrib
 | checkedIn | checked in | A Session has used the reservation. † |
 | noShow | no show | The reservation was not used before its no-show time (Part 14 §14.1). † |
 
-### A.3.89 The <<D2Enumeration>> "ResolutionContext.accessDecision.status"
+### A.3.100 The <<D2Enumeration>> "ResolutionContext.accessDecision.status"
 
 Values of accessDecision.status on ResolutionContext.
 
 Defined inline on `ResolutionContext`; the API names it by its owner and attribute.
 
-*Table A.150 -- Values contained in the enumeration "ResolutionContext.accessDecision.status"*
+*Table A.162 -- Values contained in the enumeration "ResolutionContext.accessDecision.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3851,26 +4136,26 @@ Defined inline on `ResolutionContext`; the API names it by its owner and attribu
 | pending | pending | The access decision has not yet been made. † |
 | unknown | unknown | The access decision is not known. † |
 
-### A.3.90 The <<D2Enumeration>> "ResolutionContext.status"
+### A.3.101 The <<D2Enumeration>> "ResolutionContext.status"
 
 partial = at least one source has not answered yet; re-read to refresh.
 
 Defined inline on `ResolutionContext`; the API names it by its owner and attribute.
 
-*Table A.151 -- Values contained in the enumeration "ResolutionContext.status"*
+*Table A.163 -- Values contained in the enumeration "ResolutionContext.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | full | full | Every source has answered. † |
 | partial | partial | At least one source has not answered yet; re-read to refresh (Part 17 §17.2). † |
 
-### A.3.91 The <<D2Enumeration>> "ResolutionResolveRequest.guestReference.kind"
+### A.3.102 The <<D2Enumeration>> "ResolutionResolveRequest.guestReference.kind"
 
 Values of guestReference.kind on ResolutionResolveRequest.
 
 Defined inline on `ResolutionResolveRequest`; the API names it by its owner and attribute.
 
-*Table A.152 -- Values contained in the enumeration "ResolutionResolveRequest.guestReference.kind"*
+*Table A.164 -- Values contained in the enumeration "ResolutionResolveRequest.guestReference.kind"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3880,13 +4165,13 @@ Defined inline on `ResolutionResolveRequest`; the API names it by its owner and 
 | event | event | An event name or booking, for an attendee. † |
 | other | other | Another kind of reference, as the operator and the call platform agree. † |
 
-### A.3.92 The <<D2Enumeration>> "SessionDetail.lifecycle"
+### A.3.103 The <<D2Enumeration>> "SessionDetail.lifecycle"
 
 `open` — a vehicle is in the facility, no `actualEnd` yet; `ended` — closed, may still be revised; `final` — no further revision expected; `disputed` — under review. Every state but `open` requires `actualEnd`, and `open` forbids it (422 `request-unprocessable` otherwise). `final` is the writer's statement, never a lock: a server MUST NOT refuse a later revision on that ground.
 
 Defined inline on `SessionDetail`; the API names it by its owner and attribute.
 
-*Table A.153 -- Values contained in the enumeration "SessionDetail.lifecycle"*
+*Table A.165 -- Values contained in the enumeration "SessionDetail.lifecycle"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3895,13 +4180,13 @@ Defined inline on `SessionDetail`; the API names it by its owner and attribute.
 | final | final | no further revision |
 | disputed | disputed | under review |
 
-### A.3.93 The <<D2Enumeration>> "SessionReadBinding.role"
+### A.3.104 The <<D2Enumeration>> "SessionReadBinding.role"
 
 `entry` and `exit` are the passages that opened and closed the visit; `duplicate` is the same passage seen by another camera or frame; `activity` is the vehicle seen inside (a sweep, a bay camera).
 
 Defined inline on `SessionReadBinding`; the API names it by its owner and attribute.
 
-*Table A.154 -- Values contained in the enumeration "SessionReadBinding.role"*
+*Table A.166 -- Values contained in the enumeration "SessionReadBinding.role"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3910,13 +4195,13 @@ Defined inline on `SessionReadBinding`; the API names it by its owner and attrib
 | duplicate | duplicate | The same passage seen by another camera or in another frame. † |
 | activity | activity | The vehicle seen inside the facility, for example during a sweep or by a bay camera. † |
 
-### A.3.94 The <<D2Enumeration>> "Signage.signageStatus"
+### A.3.105 The <<D2Enumeration>> "Signage.signageStatus"
 
 Values of signageStatus on Signage.
 
 Defined inline on `Signage`; the API names it by its owner and attribute.
 
-*Table A.155 -- Values contained in the enumeration "Signage.signageStatus"*
+*Table A.167 -- Values contained in the enumeration "Signage.signageStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3924,13 +4209,13 @@ Defined inline on `Signage`; the API names it by its owner and attribute.
 | superseded | superseded | Replaced by a newer sign record or version (Part 19 §19.11). † |
 | removed | removed | The sign has been taken down without a replacement. † |
 
-### A.3.95 The <<D2Enumeration>> "StayCompliance.family"
+### A.3.106 The <<D2Enumeration>> "StayCompliance.family"
 
 The family of the status. For a registry status it MUST be the family the registry gives (422 `request-unprocessable`). `compliant` — rights or an exemption covered the stay `violation` — the stay was not covered as the policy requires `withheld` — not scored, or held back for review `other` — an outcome none of the other families fits, for example paid after exit
 
 Defined inline on `StayCompliance`; the API names it by its owner and attribute.
 
-*Table A.156 -- Values contained in the enumeration "StayCompliance.family"*
+*Table A.168 -- Values contained in the enumeration "StayCompliance.family"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3939,13 +4224,13 @@ Defined inline on `StayCompliance`; the API names it by its owner and attribute.
 | withheld | withheld | not scored, or held back for review |
 | other | other | an outcome none of the other families fits, for example paid after exit |
 
-### A.3.96 The <<D2Enumeration>> "SubscriptionFilters.severityFloor"
+### A.3.107 The <<D2Enumeration>> "SubscriptionFilters.severityFloor"
 
 For alert topics — minimum severity delivered.
 
 Defined inline on `SubscriptionFilters`; the API names it by its owner and attribute.
 
-*Table A.157 -- Values contained in the enumeration "SubscriptionFilters.severityFloor"*
+*Table A.169 -- Values contained in the enumeration "SubscriptionFilters.severityFloor"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3955,26 +4240,26 @@ Defined inline on `SubscriptionFilters`; the API names it by its owner and attri
 | major | major | Alerts of major severity and above are delivered. † |
 | critical | critical | Only critical alerts are delivered. † |
 
-### A.3.97 The <<D2Enumeration>> "SupportInteraction.agentType"
+### A.3.108 The <<D2Enumeration>> "SupportInteraction.agentType"
 
 Values of agentType on SupportInteraction.
 
 Defined inline on `SupportInteraction`; the API names it by its owner and attribute.
 
-*Table A.158 -- Values contained in the enumeration "SupportInteraction.agentType"*
+*Table A.170 -- Values contained in the enumeration "SupportInteraction.agentType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | human | human | A person handled the interaction. † |
 | ai | ai | An AI agent handled the interaction. † |
 
-### A.3.98 The <<D2Enumeration>> "TollTransaction.transactionStatus"
+### A.3.109 The <<D2Enumeration>> "TollTransaction.transactionStatus"
 
 Values of transactionStatus on TollTransaction.
 
 Defined inline on `TollTransaction`; the API names it by its owner and attribute.
 
-*Table A.159 -- Values contained in the enumeration "TollTransaction.transactionStatus"*
+*Table A.171 -- Values contained in the enumeration "TollTransaction.transactionStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3985,13 +4270,13 @@ Defined inline on `TollTransaction`; the API names it by its owner and attribute
 | resolved | resolved | A dispute has been resolved. † |
 | voided | voided | Cancelled by the operator. † |
 
-### A.3.99 The <<D2Enumeration>> "UiActionRecord.outcome"
+### A.3.110 The <<D2Enumeration>> "UiActionRecord.outcome"
 
 Values of outcome on UiActionRecord.
 
 Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
 
-*Table A.160 -- Values contained in the enumeration "UiActionRecord.outcome"*
+*Table A.172 -- Values contained in the enumeration "UiActionRecord.outcome"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -3999,26 +4284,26 @@ Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
 | failed | failed | The action was attempted on the surface and did not succeed. † |
 | noAction | no action | The agent took no action; recorded so that the launch is accounted for. † |
 
-### A.3.100 The <<D2Enumeration>> "UiActionRecord.unavailable.reason"
+### A.3.111 The <<D2Enumeration>> "UiActionRecord.unavailable.reason"
 
 Values of unavailable.reason on UiActionRecord.
 
 Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
 
-*Table A.161 -- Values contained in the enumeration "UiActionRecord.unavailable.reason"*
+*Table A.173 -- Values contained in the enumeration "UiActionRecord.unavailable.reason"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | notSupported | not supported | The surface never knows this value (Part 25 §25.4). † |
 | notApplicable | not applicable | The value does not apply to this action. † |
 
-### A.3.101 The <<D2Enumeration>> "UiLaunch.status"
+### A.3.112 The <<D2Enumeration>> "UiLaunch.status"
 
 `issued` → `opened` on first use of the url or token (single use) → `closed` when the screen reports it is done, or `expired` when `expiresAt` passes unused. An opened launch not closed within the implementation's limit (RECOMMENDED 1 h) also becomes `expired` (Part 25 §25.3).
 
 Defined inline on `UiLaunch`; the API names it by its owner and attribute.
 
-*Table A.162 -- Values contained in the enumeration "UiLaunch.status"*
+*Table A.174 -- Values contained in the enumeration "UiLaunch.status"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4027,26 +4312,26 @@ Defined inline on `UiLaunch`; the API names it by its owner and attribute.
 | closed | closed | The surface reported the end of the session, or the implementation observed it; final. † |
 | expired | expired | Part 25 §25.3). |
 
-### A.3.102 The <<D2Enumeration>> "UiLaunchRequest.agentType"
+### A.3.113 The <<D2Enumeration>> "UiLaunchRequest.agentType"
 
 Values of agentType on UiLaunchRequest.
 
 Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute.
 
-*Table A.163 -- Values contained in the enumeration "UiLaunchRequest.agentType"*
+*Table A.175 -- Values contained in the enumeration "UiLaunchRequest.agentType"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | human | human | A person will use the surface. † |
 | ai | ai | An AI agent will use the surface. † |
 
-### A.3.103 The <<D2Enumeration>> "UiLaunchRequest.displayMode"
+### A.3.114 The <<D2Enumeration>> "UiLaunchRequest.displayMode"
 
 Values of displayMode on UiLaunchRequest.
 
 Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute.
 
-*Table A.164 -- Values contained in the enumeration "UiLaunchRequest.displayMode"*
+*Table A.176 -- Values contained in the enumeration "UiLaunchRequest.displayMode"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4054,13 +4339,13 @@ Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute
 | popup | popup | Show the surface in a pop-up window. † |
 | tab | tab | Show the surface in a new browser tab. † |
 
-### A.3.104 The <<D2Enumeration>> "UiSurface.displayModes"
+### A.3.115 The <<D2Enumeration>> "UiSurface.displayModes"
 
 Values of displayModes on UiSurface.
 
 Defined inline on `UiSurface`; the API names it by its owner and attribute.
 
-*Table A.165 -- Values contained in the enumeration "UiSurface.displayModes"*
+*Table A.177 -- Values contained in the enumeration "UiSurface.displayModes"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4068,26 +4353,26 @@ Defined inline on `UiSurface`; the API names it by its owner and attribute.
 | popup | popup | The surface may be shown in a pop-up window. † |
 | tab | tab | The surface may be shown in a new browser tab. † |
 
-### A.3.105 The <<D2Enumeration>> "UiSurface.launchModes"
+### A.3.116 The <<D2Enumeration>> "UiSurface.launchModes"
 
 Values of launchModes on UiSurface.
 
 Defined inline on `UiSurface`; the API names it by its owner and attribute.
 
-*Table A.166 -- Values contained in the enumeration "UiSurface.launchModes"*
+*Table A.178 -- Values contained in the enumeration "UiSurface.launchModes"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | handshake | handshake | The host posts a launch request with its APX token and opens the single-use URL returned (Part 25 §25.2). † |
 | signedToken | signed token | The host signs a launch token and sends it to the surface's launch URL by form post or URL fragment (Part 25 §25.2). † |
 
-### A.3.106 The <<D2Enumeration>> "ValetHandbackRequest.verificationMethod"
+### A.3.117 The <<D2Enumeration>> "ValetHandbackRequest.verificationMethod"
 
 Values of verificationMethod on ValetHandbackRequest.
 
 Defined inline on `ValetHandbackRequest`; the API names it by its owner and attribute.
 
-*Table A.167 -- Values contained in the enumeration "ValetHandbackRequest.verificationMethod"*
+*Table A.179 -- Values contained in the enumeration "ValetHandbackRequest.verificationMethod"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4097,13 +4382,13 @@ Defined inline on `ValetHandbackRequest`; the API names it by its owner and attr
 | id | id | An identity document was checked. † |
 | attendant | attendant | An attendant recognised the customer. † |
 
-### A.3.107 The <<D2Enumeration>> "ValetRetrievalRequest.channel"
+### A.3.118 The <<D2Enumeration>> "ValetRetrievalRequest.channel"
 
 Values of channel on ValetRetrievalRequest.
 
 Defined inline on `ValetRetrievalRequest`; the API names it by its owner and attribute.
 
-*Table A.168 -- Values contained in the enumeration "ValetRetrievalRequest.channel"*
+*Table A.180 -- Values contained in the enumeration "ValetRetrievalRequest.channel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4115,13 +4400,13 @@ Defined inline on `ValetRetrievalRequest`; the API names it by its owner and att
 | attendant | attendant | An attendant raised the request at the stand. † |
 | callCenter | call center | An agent at a contact centre raised the request. † |
 
-### A.3.108 The <<D2Enumeration>> "ValetTicket.customer.contactChannel.type"
+### A.3.119 The <<D2Enumeration>> "ValetTicket.customer.contactChannel.type"
 
 Values of customer.contactChannel.type on ValetTicket.
 
 Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
-*Table A.169 -- Values contained in the enumeration "ValetTicket.customer.contactChannel.type"*
+*Table A.181 -- Values contained in the enumeration "ValetTicket.customer.contactChannel.type"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4132,13 +4417,13 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 | email | email | The customer is reached by email. † |
 | none | none | The customer has given no channel to be reached on. † |
 
-### A.3.109 The <<D2Enumeration>> "ValetTicket.handback.verificationMethod"
+### A.3.120 The <<D2Enumeration>> "ValetTicket.handback.verificationMethod"
 
 Values of handback.verificationMethod on ValetTicket.
 
 Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
-*Table A.170 -- Values contained in the enumeration "ValetTicket.handback.verificationMethod"*
+*Table A.182 -- Values contained in the enumeration "ValetTicket.handback.verificationMethod"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4148,13 +4433,13 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 | id | id | An identity document was checked. † |
 | attendant | attendant | An attendant recognised the customer. † |
 
-### A.3.110 The <<D2Enumeration>> "ValetTicket.retrieval.channel"
+### A.3.121 The <<D2Enumeration>> "ValetTicket.retrieval.channel"
 
 Values of retrieval.channel on ValetTicket.
 
 Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
-*Table A.171 -- Values contained in the enumeration "ValetTicket.retrieval.channel"*
+*Table A.183 -- Values contained in the enumeration "ValetTicket.retrieval.channel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4166,13 +4451,13 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 | attendant | attendant | An attendant raised the request at the stand. † |
 | callCenter | call center | An agent at a contact centre raised the request. † |
 
-### A.3.111 The <<D2Enumeration>> "ValetTicket.valetStatus"
+### A.3.122 The <<D2Enumeration>> "ValetTicket.valetStatus"
 
 Values of valetStatus on ValetTicket.
 
 Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
-*Table A.172 -- Values contained in the enumeration "ValetTicket.valetStatus"*
+*Table A.184 -- Values contained in the enumeration "ValetTicket.valetStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4185,13 +4470,13 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 | closed | closed | The stay is settled (Part 22 §22.1). † |
 | cancelled | cancelled | The ticket was cancelled before custody was taken; this is final (Part 22 §22.1). † |
 
-### A.3.112 The <<D2Enumeration>> "ValidationInstrument.instrumentStatus"
+### A.3.123 The <<D2Enumeration>> "ValidationInstrument.instrumentStatus"
 
 Values of instrumentStatus on ValidationInstrument.
 
 Defined inline on `ValidationInstrument`; the API names it by its owner and attribute.
 
-*Table A.173 -- Values contained in the enumeration "ValidationInstrument.instrumentStatus"*
+*Table A.185 -- Values contained in the enumeration "ValidationInstrument.instrumentStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4200,26 +4485,26 @@ Defined inline on `ValidationInstrument`; the API names it by its owner and attr
 | void | void | The instrument has been withdrawn. † |
 | expired | expired | The instrument is past its validTo time (Part 20 §20.2). † |
 
-### A.3.113 The <<D2Enumeration>> "ValidationIssuance.issuanceStatus"
+### A.3.124 The <<D2Enumeration>> "ValidationIssuance.issuanceStatus"
 
 `void` after `POST …/issuances/{issuanceId}/void` (Part 20 §20.2 rule 5).
 
 Defined inline on `ValidationIssuance`; the API names it by its owner and attribute.
 
-*Table A.174 -- Values contained in the enumeration "ValidationIssuance.issuanceStatus"*
+*Table A.186 -- Values contained in the enumeration "ValidationIssuance.issuanceStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | issued | issued | The batch is in force. † |
 | void | void | The batch has been withdrawn; unredeemed instruments may not be used (Part 20 §20.2). † |
 
-### A.3.114 The <<D2Enumeration>> "ValidationIssuance.method"
+### A.3.125 The <<D2Enumeration>> "ValidationIssuance.method"
 
 Values of method on ValidationIssuance.
 
 Defined inline on `ValidationIssuance`; the API names it by its owner and attribute.
 
-*Table A.175 -- Values contained in the enumeration "ValidationIssuance.method"*
+*Table A.187 -- Values contained in the enumeration "ValidationIssuance.method"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4229,26 +4514,26 @@ Defined inline on `ValidationIssuance`; the API names it by its owner and attrib
 | digital | digital | A digital token held in an application. † |
 | api | api | Redemptions recorded directly by a merchant system, with no per-instrument code (Part 20 §20.2). † |
 
-### A.3.115 The <<D2Enumeration>> "ValidationIssuanceRequest.issuanceStatus"
+### A.3.126 The <<D2Enumeration>> "ValidationIssuanceRequest.issuanceStatus"
 
 Values of issuanceStatus on ValidationIssuanceRequest.
 
 Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and attribute.
 
-*Table A.176 -- Values contained in the enumeration "ValidationIssuanceRequest.issuanceStatus"*
+*Table A.188 -- Values contained in the enumeration "ValidationIssuanceRequest.issuanceStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | issued | issued | The batch is in force. † |
 | void | void | The batch has been withdrawn; unredeemed instruments may not be used (Part 20 §20.2). † |
 
-### A.3.116 The <<D2Enumeration>> "ValidationIssuanceRequest.method"
+### A.3.127 The <<D2Enumeration>> "ValidationIssuanceRequest.method"
 
 Values of method on ValidationIssuanceRequest.
 
 Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and attribute.
 
-*Table A.177 -- Values contained in the enumeration "ValidationIssuanceRequest.method"*
+*Table A.189 -- Values contained in the enumeration "ValidationIssuanceRequest.method"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4258,13 +4543,13 @@ Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and
 | digital | digital | A digital token held in an application. † |
 | api | api | Redemptions recorded directly by a merchant system, with no per-instrument code (Part 20 §20.2). † |
 
-### A.3.117 The <<D2Enumeration>> "ValidationProgram.billing.billingCycle"
+### A.3.128 The <<D2Enumeration>> "ValidationProgram.billing.billingCycle"
 
 Values of billing.billingCycle on ValidationProgram.
 
 Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
 
-*Table A.178 -- Values contained in the enumeration "ValidationProgram.billing.billingCycle"*
+*Table A.190 -- Values contained in the enumeration "ValidationProgram.billing.billingCycle"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4272,13 +4557,13 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 | weekly | weekly | Billed once a week. † |
 | perRedemption | per redemption | Billed for each redemption as it is applied. † |
 
-### A.3.118 The <<D2Enumeration>> "ValidationProgram.billing.model"
+### A.3.129 The <<D2Enumeration>> "ValidationProgram.billing.model"
 
 Values of billing.model on ValidationProgram.
 
 Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
 
-*Table A.179 -- Values contained in the enumeration "ValidationProgram.billing.model"*
+*Table A.191 -- Values contained in the enumeration "ValidationProgram.billing.model"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4286,13 +4571,13 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 | operatorAbsorbs | operator absorbs | The operator bears the cost and nothing is billable (Part 20 §20.6). † |
 | split | split | The merchant pays a share of the amount reduced (Part 20 §20.6). † |
 
-### A.3.119 The <<D2Enumeration>> "ValidationProgram.issuanceMethods"
+### A.3.130 The <<D2Enumeration>> "ValidationProgram.issuanceMethods"
 
 Values of issuanceMethods on ValidationProgram.
 
 Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
 
-*Table A.180 -- Values contained in the enumeration "ValidationProgram.issuanceMethods"*
+*Table A.192 -- Values contained in the enumeration "ValidationProgram.issuanceMethods"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4302,13 +4587,13 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 | digital | digital | A digital token held in an application. † |
 | api | api | Redemptions recorded directly by a merchant system, with no per-instrument code (Part 20 §20.2). † |
 
-### A.3.120 The <<D2Enumeration>> "ValidationProgram.programStatus"
+### A.3.131 The <<D2Enumeration>> "ValidationProgram.programStatus"
 
 Values of programStatus on ValidationProgram.
 
 Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
 
-*Table A.181 -- Values contained in the enumeration "ValidationProgram.programStatus"*
+*Table A.193 -- Values contained in the enumeration "ValidationProgram.programStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4316,13 +4601,13 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 | suspended | suspended | The program is temporarily stopped and redemptions are refused; it may be resumed (Part 20 §20.1). † |
 | ended | ended | The program has ended; this is final (Part 20 §20.1). † |
 
-### A.3.121 The <<D2Enumeration>> "ValidationRedemption.channel"
+### A.3.132 The <<D2Enumeration>> "ValidationRedemption.channel"
 
 Values of channel on ValidationRedemption.
 
 Defined inline on `ValidationRedemption`; the API names it by its owner and attribute.
 
-*Table A.182 -- Values contained in the enumeration "ValidationRedemption.channel"*
+*Table A.194 -- Values contained in the enumeration "ValidationRedemption.channel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4332,26 +4617,26 @@ Defined inline on `ValidationRedemption`; the API names it by its owner and attr
 | callCenter | call center | Applied by an agent through the applyValidation command (Part 20 §20.3). † |
 | api | api | Recorded directly by a connected system. † |
 
-### A.3.122 The <<D2Enumeration>> "ValidationRedemption.redemptionStatus"
+### A.3.133 The <<D2Enumeration>> "ValidationRedemption.redemptionStatus"
 
 Values of redemptionStatus on ValidationRedemption.
 
 Defined inline on `ValidationRedemption`; the API names it by its owner and attribute.
 
-*Table A.183 -- Values contained in the enumeration "ValidationRedemption.redemptionStatus"*
+*Table A.195 -- Values contained in the enumeration "ValidationRedemption.redemptionStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | applied | applied | The validation is applied to the ticket or session. † |
 | reversed | reversed | The validation was reversed (Part 20 §20.4). † |
 
-### A.3.123 The <<D2Enumeration>> "ValidationStatement.billingModel"
+### A.3.134 The <<D2Enumeration>> "ValidationStatement.billingModel"
 
 Values of billingModel on ValidationStatement.
 
 Defined inline on `ValidationStatement`; the API names it by its owner and attribute.
 
-*Table A.184 -- Values contained in the enumeration "ValidationStatement.billingModel"*
+*Table A.196 -- Values contained in the enumeration "ValidationStatement.billingModel"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4359,39 +4644,39 @@ Defined inline on `ValidationStatement`; the API names it by its owner and attri
 | operatorAbsorbs | operator absorbs | The operator bears the cost and nothing is billable (Part 20 §20.6). † |
 | split | split | The merchant pays a share of the amount reduced (Part 20 §20.6). † |
 
-### A.3.124 The <<D2Enumeration>> "ValidationStatement.lines.lineKind"
+### A.3.135 The <<D2Enumeration>> "ValidationStatement.lines.lineKind"
 
 `redemption` (default when absent) — a redemption applied in the period. `credit` — a redemption billed on an earlier closed statement and reversed since; `billable` is negative.
 
 Defined inline on `ValidationStatement`; the API names it by its owner and attribute.
 
-*Table A.185 -- Values contained in the enumeration "ValidationStatement.lines.lineKind"*
+*Table A.197 -- Values contained in the enumeration "ValidationStatement.lines.lineKind"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | redemption | redemption | default when absent) — a redemption applied in |
 | credit | credit | a redemption billed on an earlier |
 
-### A.3.125 The <<D2Enumeration>> "ValidationStatement.statementStatus"
+### A.3.136 The <<D2Enumeration>> "ValidationStatement.statementStatus"
 
 Values of statementStatus on ValidationStatement.
 
 Defined inline on `ValidationStatement`; the API names it by its owner and attribute.
 
-*Table A.186 -- Values contained in the enumeration "ValidationStatement.statementStatus"*
+*Table A.198 -- Values contained in the enumeration "ValidationStatement.statementStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | preview | preview | A computed preview for a period, with no identifier (Part 20 §20.6). † |
 | closed | closed | An immutable statement for a closed period that the operator invoices from (Part 20 §20.6). † |
 
-### A.3.126 The <<D2Enumeration>> "Violation.amountHistory.reason"
+### A.3.137 The <<D2Enumeration>> "Violation.amountHistory.reason"
 
 Values of amountHistory.reason on Violation.
 
 Defined inline on `Violation`; the API names it by its owner and attribute.
 
-*Table A.187 -- Values contained in the enumeration "Violation.amountHistory.reason"*
+*Table A.199 -- Values contained in the enumeration "Violation.amountHistory.reason"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4400,26 +4685,26 @@ Defined inline on `Violation`; the API names it by its owner and attribute.
 | appealReduced | appeal reduced | An appeal resolved as reduced lowered the amount. † |
 | cap | cap | The amount asked for at issue exceeded the penalty cap and was clamped to it (Part 19 §19.10). † |
 
-### A.3.127 The <<D2Enumeration>> "Violation.appeal.openedFrom"
+### A.3.138 The <<D2Enumeration>> "Violation.appeal.openedFrom"
 
 The state the appeal was opened from; `paid` is a pay-then-appeal (Part 19 §19.6). `upheld` and `reduced` return the violation to this state.
 
 Defined inline on `Violation`; the API names it by its owner and attribute.
 
-*Table A.188 -- Values contained in the enumeration "Violation.appeal.openedFrom"*
+*Table A.200 -- Values contained in the enumeration "Violation.appeal.openedFrom"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
 | issued | issued | The appeal was opened while the violation was issued and unpaid. † |
 | paid | paid | The appeal was opened after payment, a pay-then-appeal (Part 19 §19.6). † |
 
-### A.3.128 The <<D2Enumeration>> "Violation.violationStatus"
+### A.3.139 The <<D2Enumeration>> "Violation.violationStatus"
 
 Current lifecycle state (see schema description for transitions).
 
 Defined inline on `Violation`; the API names it by its owner and attribute.
 
-*Table A.189 -- Values contained in the enumeration "Violation.violationStatus"*
+*Table A.201 -- Values contained in the enumeration "Violation.violationStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4432,13 +4717,13 @@ Defined inline on `Violation`; the API names it by its owner and attribute.
 | closed | closed | The violation is finished, after payment or a successful appeal; this is final. † |
 | voided | voided | The violation was withdrawn, for example as issued in error or a duplicate; this is final (Part 19 §19.1). † |
 
-### A.3.129 The <<D2Enumeration>> "ViolationDetection.mode"
+### A.3.140 The <<D2Enumeration>> "ViolationDetection.mode"
 
 `automated` — a camera/sensor pipeline created the violation with no human in the loop. `guided` — the system surfaced a candidate (typically to a handheld) and an officer confirms on site. `manual` — an officer created the violation directly.
 
 Defined inline on `ViolationDetection`; the API names it by its owner and attribute.
 
-*Table A.190 -- Values contained in the enumeration "ViolationDetection.mode"*
+*Table A.202 -- Values contained in the enumeration "ViolationDetection.mode"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4446,13 +4731,13 @@ Defined inline on `ViolationDetection`; the API names it by its owner and attrib
 | guided | guided | the system surfaced a candidate |
 | manual | manual | an officer created the violation directly. |
 
-### A.3.130 The <<D2Enumeration>> "ViolationImport.violationStatus"
+### A.3.141 The <<D2Enumeration>> "ViolationImport.violationStatus"
 
 The APX state the source's status maps to. `paid` requires `amountPaid` at least `amount`; a part-paid violation is `issued` (Part 19 §19.6a). The source's own wording goes in the decoration's `sourceStatus`.
 
 Defined inline on `ViolationImport`; the API names it by its owner and attribute.
 
-*Table A.191 -- Values contained in the enumeration "ViolationImport.violationStatus"*
+*Table A.203 -- Values contained in the enumeration "ViolationImport.violationStatus"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4465,13 +4750,13 @@ Defined inline on `ViolationImport`; the API names it by its owner and attribute
 | closed | closed | The source reports the violation as finished; this is final. † |
 | voided | voided | The source reports the violation as withdrawn; this is final. † |
 
-### A.3.131 The <<D2Enumeration>> "ViolationReview.decision"
+### A.3.142 The <<D2Enumeration>> "ViolationReview.decision"
 
 Values of decision on ViolationReview.
 
 Defined inline on `ViolationReview`; the API names it by its owner and attribute.
 
-*Table A.192 -- Values contained in the enumeration "ViolationReview.decision"*
+*Table A.204 -- Values contained in the enumeration "ViolationReview.decision"*
 
 | Enumerated value name | Designation | Definition |
 | --- | --- | --- |
@@ -4486,7 +4771,7 @@ These lists extend APX string members without changing the schema, in the same w
 
 Used by: `LaneStatus.monthlyCredential.denialReason`, `CredentialAccessEvent.denialReason`, `AccessEvent.denialReason`. Seeds the APDS proposal AccessDenialReasonEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-access-denial-reasons.json` (Part 11).
 
-*Table A.193 -- Entries in the code list "apx-access-denial-reasons"*
+*Table A.205 -- Entries in the code list "apx-access-denial-reasons"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4506,7 +4791,7 @@ Used by: `LaneStatus.monthlyCredential.denialReason`, `CredentialAccessEvent.den
 
 Used by: `SubscriptionFilters.alertTypes`. Seeds the APDS proposal AlertTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-alert-types.json` (Part 11).
 
-*Table A.194 -- Entries in the code list "apx-alert-types"*
+*Table A.206 -- Entries in the code list "apx-alert-types"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4539,7 +4824,7 @@ Used by: `SubscriptionFilters.alertTypes`. Seeds the APDS proposal AlertTypeEnum
 
 Used by: Not referenced by a schema description. Seeds the APDS proposal AreaTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-area-types.json` (Part 11).
 
-*Table A.195 -- Entries in the code list "apx-area-types"*
+*Table A.207 -- Entries in the code list "apx-area-types"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4565,9 +4850,9 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal AreaTyp
 
 ### A.4.4 External code list "apx-command-types"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-command-types.json` (Part 11).
+Used by: `Device.acceptedCommands`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-command-types.json` (Part 11).
 
-*Table A.196 -- Entries in the code list "apx-command-types"*
+*Table A.208 -- Entries in the code list "apx-command-types"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4592,12 +4877,18 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | ejectTicket | Return the ticket or card held by the target device (a ticket stuck on cancel, a card the reader kept) to the customer (Part 6 §6.1). |
 | cancelTransaction | Abandon the transaction in progress at the target device and return it to idle, releasing any media it holds (Part 6 §6.1). |
 | reprintReceipt | Print the receipt of the last, or the referenced, payment again at the target device; parameter payment (Part 6 §6.1, Part 13 §13.1b). |
+| closeGate | Close (lower) the barrier or door at the target device. It releases a holdGateOpen on that barrier, as closeLane and setDeviceState do (Part 6 §6.1). |
+| issueTicket | Issue an entry ticket or token at the target ticket dispenser; the result names the ticket and, where the server opens one, the Session (Part 6 §6.1a). |
+| captureImage | Take a still image at the target camera or device now; the result carries an access-controlled link to it (Part 6 §6.1a, Part 9 §9.6). |
+| openAudioChannel | Open a two-way audio channel at the target intercom, for example to speak to a parker who did not press the button; optional parameter durationSeconds. The audio itself travels outside APX (Part 6 §6.1). |
+| activateLight | Switch or dim the target light; parameters on (boolean, default true), and optional level (0 to 100) and durationSeconds (Part 6 §6.1). |
+| activateCharger | Start charging on the target charger or connector for a set time or energy: parameter minutes or kWh, exactly one, and optional connectorIndex (Part 6 §6.1, Part 23 §23.9). |
 
 ### A.4.5 External code list "apx-comms-point-types"
 
 Used by: Not referenced by a schema description. Seeds the APDS proposal CommsPointTypeEnum (Tier 3). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-comms-point-types.json` (Part 11).
 
-*Table A.197 -- Entries in the code list "apx-comms-point-types"*
+*Table A.209 -- Entries in the code list "apx-comms-point-types"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4613,7 +4904,7 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal CommsPo
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-conformance-classes.json` (Part 11).
 
-*Table A.198 -- Entries in the code list "apx-conformance-classes"*
+*Table A.210 -- Entries in the code list "apx-conformance-classes"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4640,11 +4931,60 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | apx-ui-launch | Implements UI launch (Part 25): the handshake launch with single-use urls, the signed-token launch, the UiLaunch record and lifecycle, the loopback rule (native resource or UiActionRecord carrying the correlationId), discovery uiSurfaces, and the apx.ui.launch.changed.v1 and apx.ui.action.recorded.v1 topics. Requires the base classes and apx-discovery. |
 | apx-site-config | Implements site configuration (Part 26): the equipment-detail, camera, external-ids and place-operations decorations, the equipment and comms-point routes with their change feeds, identifier resolution, camera views by short-lived link, and the apx.equipment.changed.v1 and apx.commspoints.changed.v1 topics. Requires the base classes. |
 
-### A.4.7 External code list "apx-device-states"
+### A.4.7 External code list "apx-device-capabilities"
+
+Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-capabilities.json` (Part 11).
+
+*Table A.211 -- Entries in the code list "apx-device-capabilities"*
+
+| definedValue | Description |
+| --- | --- |
+| openGate | Open a barrier or door for one passage, or hold it open. Commands: vendGate, holdGateOpen, courtesyExit. |
+| closeGate | Close a barrier, or close the lane it guards. Commands: closeGate, closeLane. |
+| issueTicket | Issue a ticket or token, including a lost-ticket transaction. Commands: issueTicket, lostTicket. |
+| manageTransaction | Hold a parking transaction that can be priced, validated, matched to a session or cancelled. Commands: pushRate, pushNegotiatedRate, applyValidation, matchTicket, cancelTransaction. |
+| ejectMedia | Return a ticket or card the device holds. Commands: ejectTicket. |
+| printReceipt | Print a receipt. Commands: reprintReceipt. |
+| displayMessage | Show a message the system chooses. Commands: displayMessage. |
+| captureImage | Take a still image on request. Commands: captureImage. |
+| openAudioChannel | Open a two-way audio channel with the person at the device. Commands: openAudioChannel. |
+| activateLight | Switch or dim a light. Commands: activateLight. |
+| activateCharger | Start or stop charging, for a set time or energy. Commands: activateCharger, startCharging, stopCharging. |
+| unlockConnector | Release a charging cable. Commands: unlockConnector. |
+| setState | Move to a requested state, such as out of service. Commands: setDeviceState. |
+| restart | Restart on request. Commands: restartDevice. |
+| managePassback | Correct a credential's anti-passback state. Commands: resetPassback, forceIn, forceOut. |
+| acceptPayment | Take a payment. No command needs it; it says what the device can do. |
+| readCredential | Read a card, tag, barcode or PIN. No command needs it; it says what the device can do. |
+| readPlate | Read licence plates. No command needs it; it says what the device can do. |
+| detectVehicle | Detect a vehicle at a point or in a space. No command needs it; it says what the device can do. |
+| streamVideo | Deliver live video through a camera view (Part 26 §26.3). No command needs it; it says what the device can do. |
+| recordVideo | Record video for playback. No command needs it; it says what the device can do. |
+
+### A.4.8 External code list "apx-device-metrics"
+
+Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-metrics.json` (Part 11).
+
+*Table A.212 -- Entries in the code list "apx-device-metrics"*
+
+| definedValue | Description |
+| --- | --- |
+| gateVends | How many times the barrier or door opened in the period (unit count). |
+| ticketsIssued | How many tickets or tokens the device issued in the period (unit count). |
+| transactions | How many parking transactions the device completed in the period (unit count). |
+| paymentsTaken | How many payments the device took in the period (unit count). |
+| platesRead | How many plate reads the device produced in the period (unit count). |
+| faults | How many times the device entered the fault state in the period (unit count). |
+| commandsReceived | How many APX commands targeted the device in the period (unit count). |
+| uptime | How long the device was available or occupied in the period (unit s). |
+| availability | The share of the period the device was available or occupied (unit percent). |
+| energyDelivered | Energy a charger delivered in the period (unit kWh). |
+
+### A.4.9 External code list "apx-device-states"
 
 Used by: Not referenced by a schema description. Seeds the APDS proposal EquipmentStatusEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-states.json` (Part 11).
 
-*Table A.199 -- Entries in the code list "apx-device-states"*
+*Table A.213 -- Entries in the code list "apx-device-states"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4655,11 +4995,45 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal Equipme
 | fault | Device reports an error condition requiring attention. |
 | unknown | Device state cannot be determined (e.g. communication lost). |
 
-### A.4.8 External code list "apx-display-message-kinds"
+### A.4.10 External code list "apx-device-types"
+
+Used by: `DeviceDescription.customType`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-types.json` (Part 11).
+
+*Table A.214 -- Entries in the code list "apx-device-types"*
+
+| definedValue | Description |
+| --- | --- |
+| evCharger | An electric vehicle charger (APDS ElectricChargingEquipment); each connector may be a child device. No apx-equipment-roles code maps here; Part 23 describes chargers. |
+| camera | A camera anywhere on the site; its attributes are cameraAttributes, the apds-ext:apx:camera@1.0 shape. Roles: camera. |
+| intercom | A help point a parker talks through: an intercom with two-way audio or video, an analog dialer on a phone line, or an emergency call box. Roles: intercom, analogDialer, emergencyPhone. |
+| barrierGate | A barrier that stops vehicles or lets them pass: a barrier arm, an overhead or rolling door, a retractable bollard, or one-way traffic spikes. Roles: gate, overheadDoor, bollard, trafficSpikes. |
+| door | A pedestrian door a parker authenticates at, for example after hours to reach their car. Roles: accessDoor. |
+| paymentKiosk | A self-service pay station, in the exit lane or away from the lanes. Roles: exitPayStation, payOnFoot. |
+| digitalSign | A sign the system drives: a spaces-available count sign, an open or closed lane signal, a variable message sign. Roles: countSign, laneSignal. |
+| spaceSensor | A sensor that reports whether one parking space is occupied. No apx-equipment-roles code maps here. |
+| scale | A weighbridge or axle scale. No apx-equipment-roles code maps here. |
+| lighting | Lighting the system can switch or dim. No apx-equipment-roles code maps here. |
+| reader | A credential reader: an access or proximity card reader, an RFID or AVI tag reader, a QR or barcode reader. Roles: cardReader, tagReader, barcodeReader. |
+| validator | A merchant validation terminal. Roles: validationTerminal. |
+| display | A screen that shows messages to a driver or pedestrian, such as the message screen at a lane. Roles: laneDisplay. |
+| handheld | A handheld device carried by staff, such as an enforcement or valet handheld. No apx-equipment-roles code maps here. |
+| vehicleDetector | A sensor that detects a vehicle at a point: an in-ground loop, or a radar, ultrasonic or magnetic presence sensor. Roles: loopDetector, presenceSensor. |
+| custom | A device none of the other types fit; Device.customType then names it in the implementer's namespace. Types that come up often are added to this list in a later version. Roles: other. |
+| ticketDispenser | The entry station that issues a ticket or token. Roles: ticketDispenser. |
+| exitVerifier | The exit station that reads the ticket or credential and opens the gate. Roles: exitVerifier. |
+| turnstile | A turnstile at a pedestrian entrance. Roles: turnstile. |
+| cashierBooth | A staffed cashier booth and its terminal. Roles: cashierBooth. |
+| paymentTerminal | A standalone card or tap terminal that is not a self-service kiosk. Roles: paymentTerminal. |
+| laneController | A lane computer or controller. Roles: laneController. |
+| facilityServer | The on-site PARCS server. Roles: facilityServer. |
+| videoRecorder | A DVR or NVR that records cameras; a camera's recorder points here. Roles: videoRecorder. |
+| videoGateway | The on-site gateway that issues short-lived camera links and keeps the cameras' passwords on site (Part 26 §26.3). Roles: videoGateway. |
+
+### A.4.11 External code list "apx-display-message-kinds"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-display-message-kinds.json` (Part 11).
 
-*Table A.200 -- Entries in the code list "apx-display-message-kinds"*
+*Table A.215 -- Entries in the code list "apx-display-message-kinds"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4673,11 +5047,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | idle | Either sign: the resting message shown when no vehicle is being served. |
 | fallback | Either sign: the message shown when the system that drives the sign cannot decide which message applies (no read, no rights data). |
 
-### A.4.9 External code list "apx-equipment-roles"
+### A.4.12 External code list "apx-equipment-roles"
 
-Used by: Not referenced by a schema description. Seeds the APDS proposal EquipmentTypeEnum (Tier 1), EquipmentRoleEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-equipment-roles.json` (Part 11).
+Used by: `DeviceDescription.role`. Seeds the APDS proposal EquipmentTypeEnum (Tier 1), EquipmentRoleEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-equipment-roles.json` (Part 11).
 
-*Table A.201 -- Entries in the code list "apx-equipment-roles"*
+*Table A.216 -- Entries in the code list "apx-equipment-roles"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4712,11 +5086,11 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal Equipme
 | videoGateway | On-site infrastructure: the gateway that issues short-lived camera links (Part 26 §26.4). |
 | other | Hardware none of the other codes fit. A code, not free text; propose a new code rather than describing the item in prose. |
 
-### A.4.10 External code list "apx-escalation-roles"
+### A.4.13 External code list "apx-escalation-roles"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-escalation-roles.json` (Part 11).
 
-*Table A.202 -- Entries in the code list "apx-escalation-roles"*
+*Table A.217 -- Entries in the code list "apx-escalation-roles"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4727,11 +5101,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | maintenance | The maintenance or service provider for the equipment. |
 | other | A role none of the other codes fit. A code, not free text. |
 
-### A.4.11 External code list "apx-features"
+### A.4.14 External code list "apx-features"
 
 Used by: `DiscoveryDocument.features`, `ApxConfiguration.features`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-features.json` (Part 11).
 
-*Table A.203 -- Entries in the code list "apx-features"*
+*Table A.218 -- Entries in the code list "apx-features"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4740,12 +5114,13 @@ Used by: `DiscoveryDocument.features`, `ApxConfiguration.features`. Published as
 | negotiatedAmounts | apx-control optional feature, offered only with negotiatedRates: pushNegotiatedRate may state any amount for the current ticket, with agent and reason required (Part 6 §6.6; Annex A APX-CTL-16). |
 | cameraViews | apx-site-config optional feature: POST /v1/cameras/{id}/views issues short-lived live and snapshot links bound to the agent (Part 26 §26.4). |
 | cameraPlayback | apx-site-config optional feature, offered only with cameraViews: a view of kind playback over a from/to range within the camera's retention (Part 26 §26.4). |
+| deviceMessages | apx-control optional feature: the device message routes GET /v1/devices/{id}/history (status periods), /metrics (named counters) and /messages (one query across events, status, metrics and logs) (Part 6 §6.4a; Annex A APX-CTL-20). |
 
-### A.4.12 External code list "apx-interaction-outcomes"
+### A.4.15 External code list "apx-interaction-outcomes"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-interaction-outcomes.json` (Part 11).
 
-*Table A.204 -- Entries in the code list "apx-interaction-outcomes"*
+*Table A.219 -- Entries in the code list "apx-interaction-outcomes"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4757,11 +5132,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | abandoned | The customer left or the contact ended before a resolution. |
 | callbackScheduled | The customer will be called back; raises customerCallbackRequested when the site must do it. |
 
-### A.4.13 External code list "apx-issue-types"
+### A.4.16 External code list "apx-issue-types"
 
 Used by: Not referenced by a schema description. Seeds the APDS proposal SupportIssueTypeEnum (Tier 3). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-issue-types.json` (Part 11).
 
-*Table A.205 -- Entries in the code list "apx-issue-types"*
+*Table A.220 -- Entries in the code list "apx-issue-types"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4800,11 +5175,11 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal Support
 | vehicleIncident | A vehicle was damaged, broken into or towed at the place; raises a damageReported alert. |
 | equipmentTest | A technician testing the equipment, not a customer; excluded from service figures. |
 
-### A.4.14 External code list "apx-payment-line-codes"
+### A.4.17 External code list "apx-payment-line-codes"
 
 Used by: `PaymentDetail.lines`. Seeds the APDS proposal PaymentTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-payment-line-codes.json` (Part 11).
 
-*Table A.206 -- Entries in the code list "apx-payment-line-codes"*
+*Table A.221 -- Entries in the code list "apx-payment-line-codes"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4817,11 +5192,11 @@ Used by: `PaymentDetail.lines`. Seeds the APDS proposal PaymentTypeEnum (Tier 2)
 | idle | An EV charging idle charge (Part 23 §23.5). A paymentType payment line. |
 | energy | An EV charging energy charge (Part 23 §23.5). A paymentType payment line. |
 
-### A.4.15 External code list "apx-plate-list-categories"
+### A.4.18 External code list "apx-plate-list-categories"
 
 Used by: `PlateList.category`. Seeds the APDS proposal PlateListCategoryEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-plate-list-categories.json` (Part 11).
 
-*Table A.207 -- Entries in the code list "apx-plate-list-categories"*
+*Table A.222 -- Entries in the code list "apx-plate-list-categories"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4830,11 +5205,11 @@ Used by: `PlateList.category`. Seeds the APDS proposal PlateListCategoryEnum (Ti
 | scofflaw | Credentials with unpaid notices or a standing refusal from the list owner; a match raises scofflawArrival and, where refuseService, refuses service at the lane. |
 | enforcementVehicle | The list owner's own enforcement and service vehicles, whose visits are recorded but never enforced or screened. |
 
-### A.4.16 External code list "apx-read-review-reasons"
+### A.4.19 External code list "apx-read-review-reasons"
 
 Used by: `LprReadDetail.review.reasons`. Seeds the APDS proposal ReadReviewReasonEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-read-review-reasons.json` (Part 11).
 
-*Table A.208 -- Entries in the code list "apx-read-review-reasons"*
+*Table A.223 -- Entries in the code list "apx-read-review-reasons"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4845,11 +5220,11 @@ Used by: `LprReadDetail.review.reasons`. Seeds the APDS proposal ReadReviewReaso
 | enforcementHandoff | The read is about to be handed to an enforcement system that requires reviewed evidence. |
 | conflictingReads | Reads of the same passage (one captureGroup) disagree on the plate, country, or state/province. |
 
-### A.4.17 External code list "apx-refund-reasons"
+### A.4.20 External code list "apx-refund-reasons"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-refund-reasons.json` (Part 11).
 
-*Table A.209 -- Entries in the code list "apx-refund-reasons"*
+*Table A.224 -- Entries in the code list "apx-refund-reasons"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4859,11 +5234,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | serviceFailure | The customer paid for something the facility did not deliver (a reservation not honoured, a stay cut short by a fault). |
 | courtesy | A goodwill refund with no fault found. |
 
-### A.4.18 External code list "apx-session-end-reasons"
+### A.4.21 External code list "apx-session-end-reasons"
 
 Used by: `SessionClosure.endReason`. Seeds the APDS proposal SessionEndReasonEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-session-end-reasons.json` (Part 11).
 
-*Table A.210 -- Entries in the code list "apx-session-end-reasons"*
+*Table A.225 -- Entries in the code list "apx-session-end-reasons"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4878,11 +5253,11 @@ Used by: `SessionClosure.endReason`. Seeds the APDS proposal SessionEndReasonEnu
 | operator | A person closed the Session. |
 | review | A reviewer paired the exit read that closed the Session. |
 
-### A.4.19 External code list "apx-stay-compliance-flags"
+### A.4.22 External code list "apx-stay-compliance-flags"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-stay-compliance-flags.json` (Part 11).
 
-*Table A.211 -- Entries in the code list "apx-stay-compliance-flags"*
+*Table A.226 -- Entries in the code list "apx-stay-compliance-flags"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4892,11 +5267,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | onList | The plate was on a plate list at the place during the stay (Part 24). |
 | paid | A payment covered part of the stay; set beside a status such as lateStart whose coverage began too late. |
 
-### A.4.20 External code list "apx-stay-compliance-statuses"
+### A.4.23 External code list "apx-stay-compliance-statuses"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-stay-compliance-statuses.json` (Part 11).
 
-*Table A.212 -- Entries in the code list "apx-stay-compliance-statuses"*
+*Table A.227 -- Entries in the code list "apx-stay-compliance-statuses"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4917,11 +5292,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | reviewRequired | Family: withheld. Would be a violation, but a person must look first; pendingStatus names which (Part 5 §5.9 rule 2). |
 | paidLate | Family: other. Paid after exit, settling the amount: paid, but not compliant. |
 
-### A.4.21 External code list "apx-toll-dispute-reasons"
+### A.4.24 External code list "apx-toll-dispute-reasons"
 
 Used by: `TollTransaction.dispute.reason`, `TollDisputeOpen.reason`. Seeds the APDS proposal TollDisputeReasonEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-toll-dispute-reasons.json` (Part 11).
 
-*Table A.213 -- Entries in the code list "apx-toll-dispute-reasons"*
+*Table A.228 -- Entries in the code list "apx-toll-dispute-reasons"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4931,11 +5306,11 @@ Used by: `TollTransaction.dispute.reason`, `TollDisputeOpen.reason`. Seeds the A
 | notLiable | The party is not liable for the passage (exempt vehicle, sold or stolen vehicle, rental transfer). |
 | other | Any other reason; the dispute `detail` explains it. |
 
-### A.4.22 External code list "apx-toll-dispute-resolutions"
+### A.4.25 External code list "apx-toll-dispute-resolutions"
 
 Used by: `TollTransaction.dispute.resolution`, `TollDisputeResolution.resolution`. Seeds the APDS proposal TollDisputeResolutionEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-toll-dispute-resolutions.json` (Part 11).
 
-*Table A.214 -- Entries in the code list "apx-toll-dispute-resolutions"*
+*Table A.229 -- Entries in the code list "apx-toll-dispute-resolutions"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4944,11 +5319,11 @@ Used by: `TollTransaction.dispute.resolution`, `TollDisputeResolution.resolution
 | adjusted | A new amount is owed; the resolution carries `adjustedPricing` and the original is kept in `dispute.originalPricing`. |
 | withdrawn | The disputing party abandoned the dispute; the charge stands. |
 
-### A.4.23 External code list "apx-topics"
+### A.4.26 External code list "apx-topics"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-topics.json` (Part 11).
 
-*Table A.215 -- Entries in the code list "apx-topics"*
+*Table A.230 -- Entries in the code list "apx-topics"*
 
 | definedValue | Description |
 | --- | --- |
@@ -4988,11 +5363,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | apx.approvals.changed.v1 | An approval request was created, decided, or expired (data: ApprovalRequest; subject: the request; place-bound). An approver's system subscribes to it for its queue. Required for apx-resolution when approvals are offered (Part 17 §17.8). |
 | apx.displays.shown.v1 | A sign showed a message and the system that drove it recorded it (data: DisplayRecord; subject: the display; place-bound on its place). Carries no message text and no plate. Required for apx-site-config (Part 26 §26.9). |
 
-### A.4.24 External code list "apx-ui-surfaces"
+### A.4.27 External code list "apx-ui-surfaces"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-ui-surfaces.json` (Part 11).
 
-*Table A.216 -- Entries in the code list "apx-ui-surfaces"*
+*Table A.231 -- Entries in the code list "apx-ui-surfaces"*
 
 | definedValue | Description |
 | --- | --- |
@@ -5012,11 +5387,11 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 | place.console | The vendor's console for one place: lanes, devices, counts. Subject: HierarchyElement (the place). |
 | module.home | The vendor's home screen for a module, with no subject. General surface. |
 
-### A.4.25 External code list "apx-violation-types"
+### A.4.28 External code list "apx-violation-types"
 
 Used by: `Violation.violationType`, `EligibilityResult.suggestedViolationType`, `ViolationSource.violationCode`, `ViolationImport.violationType`. Seeds the APDS proposal ViolationTypeEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-violation-types.json` (Part 11).
 
-*Table A.217 -- Entries in the code list "apx-violation-types"*
+*Table A.232 -- Entries in the code list "apx-violation-types"*
 
 | definedValue | Description |
 | --- | --- |

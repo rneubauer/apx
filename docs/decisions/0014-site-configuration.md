@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Accepted. Superseded in part by [ADR 0021](0021-device-model.md) (2026-12-07): the device model allows an
+optional `networkAddress` for private, trusted exchanges, and deprecates the equipment detail's `role` and
+`builtInto` in favour of `deviceType` and `parentDevice`.
 
 ## Date
 
