@@ -42,7 +42,8 @@ const OBSERVATION_CLASSES = /^(Observation|Image|Location|Confidence|CharacterCo
 
 const PRIMITIVE_FORMATS = { 'date-time': 'DateTime', date: 'Date', uuid: 'Uuid', uri: 'Url', email: 'Email', duration: 'Duration' };
 const PRIMITIVES = { string: 'String', integer: 'Integer', number: 'Decimal', boolean: 'Boolean' };
-const REGISTRY_REF = /`(apx-[a-z-]+)`/g;
+// A registry named in a description, with or without backticks.
+const REGISTRY_REF = /(?<![\w-])(apx-[a-z]+(?:-[a-z]+)*)(?![\w-])/g;
 
 const load = (path) => yaml.load(readFileSync(path, 'utf8').replace(/\r\n/g, '\n'));
 const refName = (ref) => ref.split('/').pop();

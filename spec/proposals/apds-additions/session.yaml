@@ -446,6 +446,7 @@ packages:
     enumerations:
       - name: SessionReadRoleEnum
         change: new
+        level: B
         designation: Session read role
         definition: The part an observation played in a Session.
         tier: 1
@@ -466,6 +467,7 @@ packages:
             definition: The vehicle seen inside the Place, for example during a patrol or by a bay camera.
       - name: SessionEndReasonEnum
         change: new
+        level: B
         designation: Session end reason
         definition: Why a Session ended.
         tier: 1
@@ -509,6 +511,7 @@ packages:
             definition: A person reviewing the observations paired an exit with the Session and closed it.
       - name: SessionLifecycleEnum
         change: new
+        level: B
         designation: Session lifecycle
         definition: How settled a Session is.
         tier: 2
@@ -529,6 +532,7 @@ packages:
             definition: The Session is under review.
       - name: AccessOutcomeEnum
         change: new
+        level: B
         designation: Access outcome
         definition: The result of an access attempt.
         tier: 1
@@ -543,6 +547,7 @@ packages:
             definition: Access was refused.
       - name: AccessDenialReasonEnum
         change: new
+        level: B
         designation: Access denial reason
         definition: Why an access attempt was refused.
         tier: 1
@@ -593,6 +598,7 @@ packages:
             definition: The credential is valid at this Place, but not at this time.
       - name: MatchTypeEnum
         change: new
+        level: B
         designation: Match type
         definition: The kind of link between a Session and another record.
         tier: 3
@@ -619,6 +625,7 @@ packages:
             definition: Any other kind of link.
       - name: MatchDecisionEnum
         change: new
+        level: B
         designation: Match decision
         definition: Who made a link.
         tier: 3
@@ -633,6 +640,7 @@ packages:
             definition: A person made the link.
       - name: ValidationRedemptionStatusEnum
         change: new
+        level: B
         designation: Validation redemption status
         definition: Whether a validation redemption stands.
         tier: 1
@@ -647,6 +655,7 @@ packages:
             definition: The validation was reversed.
       - name: ValetStatusEnum
         change: new
+        level: B
         designation: Valet status
         definition: The stage of a vehicle in valet custody.
         tier: 2
@@ -679,6 +688,7 @@ packages:
             definition: The ticket was cancelled before custody was taken.
       - name: HandbackVerificationEnum
         change: new
+        level: B
         designation: Handback verification
         definition: How the person collecting a valeted vehicle was verified.
         tier: 2

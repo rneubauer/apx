@@ -542,6 +542,7 @@ classDiagram
   Extensions --> "0..1" CameraDetail : apds-ext apx camera 1.0
   Extensions --> "0..1" ExternalIdentifiers : apds-ext apx external-ids 1.0
   Extensions --> "0..1" PlaceOperations : apds-ext apx place-operations 1.0
+  Extensions --> "0..1" DeviceDescription : apds-ext apx device 1.0
   RecordInfo ..> "0..1" Contact : creator
   class DeviceStatus
   <<APX>> DeviceStatus
@@ -573,6 +574,8 @@ classDiagram
   <<APX>> ExternalIdentifiers
   class PlaceOperations
   <<APX>> PlaceOperations
+  class DeviceDescription
+  <<APX>> DeviceDescription
   class Contact
   <<APDS>> Contact
 ```
@@ -617,7 +620,7 @@ classDiagram
 | `CodeListValue` | A value drawn from an APX or implementer UserDefinedCodeList — carries the defined value plus an optional ReferencedCodeListEntry-style pointer to the list that defines it. | 2 | APX only |
 | `CredentialDigest` | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | 4 | APX only |
 | `EventEnvelope` | The single envelope for all APX asynchronous delivery (webhooks and SSE). Attribute names are aligned with CloudEvents 1.0 (informative mapping in the standard's annex); `subject` carries an APDS Reference so events bind to APDS/APX entities natively. | 12 | APX only |
-| `Extensions` | The official APDS extension container (Use Case Document §C.2.5). Keys MUST follow `apds-ext:<namespace>:<class>@<major>.<minor>`. Implementations MUST preserve unknown extension keys on round-trip (tolerant reader, faithful writer). An APX decoration key, wherever the container appears, MUST carry a value valid against that decoration's schema (Part 4 §4.3); other keys are any object. | 17 | APX only |
+| `Extensions` | The official APDS extension container (Use Case Document §C.2.5). Keys MUST follow `apds-ext:<namespace>:<class>@<major>.<minor>`. Implementations MUST preserve unknown extension keys on round-trip (tolerant reader, faithful writer). An APX decoration key, wherever the container appears, MUST carry a value valid against that decoration's schema (Part 4 §4.3); other keys are any object. | 18 | APX only |
 | `Problem` | RFC 9457 problem details. APX problem `type` URIs are registered in the APX problem-type registry. Used for all APX error responses; APDS-native routes may alternatively use the APDS ResponseStatus shape. | 5 | APX only |
 | `RecordInfo` | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 8 | Offered for later: RecordType (Tier 3) |
 
@@ -841,6 +844,7 @@ classDiagram
 | Code list | Entries | Examples |
 | --- | --- | --- |
 | `apx-features` | 6 | `negotiatedRates`, `ticketMatching`, `negotiatedAmounts`, `cameraViews` |
+| `apx-ui-surfaces` | 15 | `lane.console`, `session.detail`, `reservation.detail`, `reservation.search` |
 
 ### 3 Data exchange
 
@@ -1459,6 +1463,8 @@ classDiagram
 | Code list | Entries | Examples |
 | --- | --- | --- |
 | `apx-session-end-reasons` | 10 | `exitRead`, `reentry`, `stale`, `parentExit` |
+| `apx-stay-compliance-flags` | 5 | `paidAfterExit`, `matchedFuzzy`, `endInferred`, `onList` |
+| `apx-stay-compliance-statuses` | 16 | `unscored`, `stale`, `fromList`, `permit` |
 
 ### 4 Subscriptions and events
 
@@ -1971,6 +1977,7 @@ classDiagram
   <<D2Class>> BarrierGateAttributes
   class Device {
     +Uuid id
+    +Integer version
     +String deviceState
     +DateTime lastCommunication
     +DateTime stateChangedTime
@@ -2260,7 +2267,7 @@ classDiagram
 | `BarrierGateAttributes` | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | 2 | APX only |
 | `Command` | A request for an operational action against a lane/device/place. Perishable (expiryTime), idempotent (Idempotency-Key), fully audited (immutable statusHistory). | 29 | APX only |
 | `CommandResult` | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 7 | APX only |
-| `Device` | One piece of hardware as APX serves it at `GET /v1/devices/{id}` (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right now (`DeviceStatus`), joined in one record, plus the commands it accepts from the caller. The device is still an APDS SupplementalEquipment (or ElectricChargingEquipment) in the place hierarchy, and `id` is that element's id; this record adds to it and never reshapes it. The `DeviceStatus` members keep their meaning, so a client written for the 0.17 device status reads a Device unchanged. | 15 | APX only |
+| `Device` | One piece of hardware as APX serves it at `GET /v1/devices/{id}` (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right now (`DeviceStatus`), joined in one record, plus the commands it accepts from the caller. The device is still an APDS SupplementalEquipment (or ElectricChargingEquipment) in the place hierarchy, and `id` is that element's id; this record adds to it and never reshapes it. The `DeviceStatus` members keep their meaning, so a client written for the 0.17 device status reads a Device unchanged. | 16 | APX only |
 | `DeviceDescription` | What a device is, where it is, what it can do and who owns and maintains it (Part 6 §6.9). Served as part of `Device`, and carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3), the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1). Every member is optional. | 37 | APX only |
 | `DeviceMessage` | One message about a device, as `GET /v1/devices/{id}/messages` returns them (Part 6 §6.4a): an `event` (an alert or a published event), a `status` period, a `metric`, or a `log` line, in time order. Exactly the member that matches `messageType` is present. The links to the Session, Credential, AssignedRight and Observation the message concerns are optional (Part 6 §6.1c). | 14 | APX only |
 | `DeviceMetric` | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | 6 | APX only |
@@ -2299,7 +2306,11 @@ classDiagram
 | Code list | Entries | Examples |
 | --- | --- | --- |
 | `apx-access-denial-reasons` | 11 | `credentialSuspended`, `credentialLost`, `credentialRevoked`, `credentialReplaced` |
+| `apx-area-types` | 19 | `lane`, `entryPlaza`, `exitPlaza`, `ramp` |
 | `apx-command-types` | 27 | `vendGate`, `holdGateOpen`, `closeLane`, `lostTicket` |
+| `apx-device-capabilities` | 21 | `openGate`, `closeGate`, `issueTicket`, `manageTransaction` |
+| `apx-device-metrics` | 10 | `gateVends`, `ticketsIssued`, `transactions`, `paymentsTaken` |
+| `apx-device-states` | 6 | `available`, `occupied`, `inoperative`, `outOfService` |
 | `apx-device-types` | 25 | `evCharger`, `camera`, `intercom`, `barrierGate` |
 | `apx-equipment-roles` | 30 | `gate`, `overheadDoor`, `bollard`, `trafficSpikes` |
 
@@ -2779,7 +2790,13 @@ classDiagram
 
 #### External code lists used in Site configuration
 
-None.
+| Code list | Entries | Examples |
+| --- | --- | --- |
+| `apx-area-types` | 19 | `lane`, `entryPlaza`, `exitPlaza`, `ramp` |
+| `apx-comms-point-types` | 7 | `intercom`, `analogDialer`, `postedNumber`, `kiosk` |
+| `apx-display-message-kinds` | 9 | `transientEntrance`, `monthlyEntrance`, `entranceRefused`, `transientExitPaid` |
+| `apx-equipment-roles` | 30 | `gate`, `overheadDoor`, `bollard`, `trafficSpikes` |
+| `apx-escalation-roles` | 6 | `siteManager`, `attendant`, `security`, `operatorOnCall` |
 
 ### 7 Alerts
 
@@ -3017,7 +3034,9 @@ classDiagram
 
 #### External code lists used in Alerts
 
-None.
+| Code list | Entries | Examples |
+| --- | --- | --- |
+| `apx-alert-types` | 24 | `noCheckOut`, `wrongSpace`, `occupiedWithoutCheckIn`, `iceInEvSpace` |
 
 ### 8 Accounts and payments
 
@@ -6677,7 +6696,13 @@ classDiagram
 
 #### External code lists used in Resolution and customer support
 
-None.
+| Code list | Entries | Examples |
+| --- | --- | --- |
+| `apx-command-types` | 27 | `vendGate`, `holdGateOpen`, `closeLane`, `lostTicket` |
+| `apx-escalation-roles` | 6 | `siteManager`, `attendant`, `security`, `operatorOnCall` |
+| `apx-interaction-outcomes` | 7 | `resolved`, `vended`, `transferred`, `escalated` |
+| `apx-issue-types` | 34 | `gateVendFailed`, `paymentDeclined`, `validationMissing`, `rateDispute` |
+| `apx-ui-surfaces` | 15 | `lane.console`, `session.detail`, `reservation.detail`, `reservation.search` |
 
 ### 18 UI launch
 
@@ -6958,7 +6983,10 @@ classDiagram
 
 #### External code lists used in UI launch
 
-None.
+| Code list | Entries | Examples |
+| --- | --- | --- |
+| `apx-command-types` | 27 | `vendGate`, `holdGateOpen`, `closeLane`, `lostTicket` |
+| `apx-ui-surfaces` | 15 | `lane.console`, `session.detail`, `reservation.detail`, `reservation.search` |
 
 ### 19 EV charging
 
@@ -7356,16 +7384,22 @@ to an APDS entity rides in that entity's `extensions` container, under a
 key `apds-ext:apx:<class>@<M.m>`, and its value is validated against the
 APX schema the `Extensions` schema binds to that key (APX Part 4 §4.3).
 
-Measured against the DATEX II extension taxonomy the APDS Information
+Measured against the DATEX II extension levels the APDS Information
 Model adopts (APX Part 10 §10.3):
 
-- **Level B.** The APX decorations on APDS entities are backward
-  compatible. A valid decorated instance is a valid APDS 4.1 instance,
-  and a plain APDS consumer ignores the decoration.
-- **Level C-adjacent.** The APX companion API (commands, alerts, the
-  subscription superset, discovery and the other resources) adds new
-  interaction roots that APDS consumers never see. They reference APDS
-  entities by Reference only.
+- **Level A.** APDS 4.1 classes, datatypes and enumerations used as
+  published.
+- **Level B.** The APX decorations on APDS entities, the classes they
+  use, and specialisations of APDS classes. A valid decorated instance is
+  a valid APDS 4.1 instance, and a plain APDS consumer ignores the
+  decoration.
+- **Level C.** The APX companion API (commands, alerts, the subscription
+  superset, discovery and the other resources): new interaction roots
+  that APDS consumers never see. They reference APDS entities by
+  Reference only.
+
+Every class, member, enumeration and code list in the Data Dictionary
+states its level.
 
 APX declares `extensionName: apx` and `extensionVersion` in the
 `x-apds-extension` member of the OpenAPI `info` block, following the
@@ -7381,12 +7415,18 @@ root concepts (APX Data Specification, Introduction).
 APDS has substantively adopted the CEN DATEX II modelling approach of EN
 16157-1 and describes its model as a Level C model in those terms. APX
 does not change that model. APX itself is defined as an OpenAPI 3.1
-document with JSON Schema 2020-12 schemas (APX Part 1 §1.1). The class
-diagrams in this document are a view generated from those schemas; APX
-does not claim to be a platform-independent UML model under the EN
-16157-1 rules. The elements proposed to APDS are written in the APDS UML
-form, which aligns with EN 16157-1, so that they can sit in the APDS model
-unchanged if adopted.
+document with JSON Schema 2020-12 schemas (APX Part 1 §1.1), and that
+document stays normative. Since 0.18.0 APX also publishes its data
+elements as a UML model in XMI 2.1, `spec/uml/apx-data-elements.xmi`,
+generated from the OpenAPI document, the registries and the proposals,
+in the form DATEX II uses for import into Enterprise Architect (APX Part
+10 §10.6). It uses the DATEX II stereotypes, marks each element's
+extension level, and gives each registry its DATEX II extensible
+enumeration form (APX Part 11 §11.5). New APX names follow the DATEX II
+naming rules (APX Part 10 §10.5); `spec/uml/datex-audit.md` reports how
+the existing names, identities and texts measure up. The elements
+proposed to APDS are written in the APDS UML form, which aligns with EN
+16157-1, so that they can sit in the APDS model unchanged if adopted.
 
 ## Extending APX
 

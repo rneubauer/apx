@@ -157,6 +157,8 @@ function checkClass(where, c, vocab, seen) {
 
 function checkEnumeration(where, e, vocab, seen) {
   checkCommon(where, e, vocab, seen);
+  if (!['B', 'C'].includes(e.level)) fail(where, 'level must be B or C');
+  if (e.change === 'extend' && e.level !== 'B') fail(where, 'new values for an APDS enumeration are a Level B extension');
   const existing = vocab.enumValues[e.name];
   if (e.change === 'extend' && !existing) fail(where, 'not an APDS 4.1 enumeration');
   if (!e.values?.length) fail(where, 'no values');
@@ -223,7 +225,7 @@ function countLine(items) {
 
 function summaryTable(items) {
   return table(['Element', 'Change', 'Package', 'Tier', 'Level', 'Status'], items.map((i) => [
-    `\`${i.item.name}\``, changeLabel(i.item, i.kind), i.p.name, i.item.tier, i.kind === 'class' ? i.item.level : '—', status(i),
+    `\`${i.item.name}\``, changeLabel(i.item, i.kind), i.p.name, i.item.tier, i.item.level, status(i),
   ]));
 }
 
@@ -296,8 +298,9 @@ function renderInformationModel(domains, frags, edition) {
 function packageTables(p, num, next) {
   const classes = p.classes ?? [];
   const specs = classes.filter((c) => c.parent);
-  const assoc = classes.flatMap((c) => (c.associations ?? []).map((a) => [c.name, a.end, a.designation, a.definition, a.multiplicity, a.target]));
-  const attrs = classes.flatMap((c) => (c.attributes ?? []).map((a) => [c.name, a.name, a.designation, a.definition, a.multiplicity, a.type]));
+  // A member takes the extension level of its class (spec/proposals/README.md).
+  const assoc = classes.flatMap((c) => (c.associations ?? []).map((a) => [c.name, a.end, a.designation, a.definition, a.multiplicity, a.target, c.level]));
+  const attrs = classes.flatMap((c) => (c.attributes ?? []).map((a) => [c.name, a.name, a.designation, a.definition, a.multiplicity, a.type, c.level]));
   const block = (n, title, rows, head) => [
     `**A.1.${num}.${n} ${title} of the "${p.name}" package**`, '',
     rows.length ? `*Table A.${next()} -- ${title} of the "${p.name}" package*\n\n${table(head, rows)}`
@@ -305,11 +308,11 @@ function packageTables(p, num, next) {
   ];
   return [
     ...block(2, 'Classes', classes.map((c) => [c.name, c.change === 'new' ? 'new' : 'extends APDS', c.designation,
-      c.definition, c.stereotype ?? '(existing)', c.abstract ? 'yes' : 'no']),
-    ['Class name', 'Change', 'Designation', 'Definition', 'Stereotype', 'Abstract']),
+      c.definition, c.stereotype ?? '(existing)', c.abstract ? 'yes' : 'no', c.level]),
+    ['Class name', 'Change', 'Designation', 'Definition', 'Stereotype', 'Abstract', 'Level']),
     ...block(3, 'Specializations', specs.map((c) => [c.name, c.parent]), ['Class name', 'Parent class name']),
-    ...block(4, 'Associations', assoc, ['Class name', 'Association end', 'Designation', 'Definition', 'Multiplicity', 'Target']),
-    ...block(5, 'Attributes', attrs, ['Class name', 'Attribute name', 'Designation', 'Definition', 'Multiplicity', 'Type']),
+    ...block(4, 'Associations', assoc, ['Class name', 'Association end', 'Designation', 'Definition', 'Multiplicity', 'Target', 'Level']),
+    ...block(5, 'Attributes', attrs, ['Class name', 'Attribute name', 'Designation', 'Definition', 'Multiplicity', 'Type', 'Level']),
   ];
 }
 
@@ -328,6 +331,7 @@ function renderEnumeration(e, num, next) {
   return [
     `### A.3.${num} The <<D2Enumeration>> "${e.name}"${note}`, '',
     e.definition.trim(), '',
+    `Extension level: ${e.level}${extend ? ' (new values for an APDS enumeration, the DATEX II Level B enumeration extension)' : ''}.`, '',
     `*Table A.${next()} -- Values ${extend ? 'proposed for' : 'contained in'} the enumeration "${e.name}"*`, '',
     table(['Enumerated value name', 'Designation', 'Definition'], e.values.map((v) => [v.name, v.designation, v.definition])), '',
   ].join('\n');

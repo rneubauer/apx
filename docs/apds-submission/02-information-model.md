@@ -115,38 +115,38 @@ This annex is informative. It makes no request of APDS. It describes the 126 fur
 | Element | Change | Package | Tier | Level | Status |
 | --- | --- | --- | --- | --- | --- |
 | `EquipmentStatus` | New class | SupplementalFacility | 1 | B | Offered for later |
-| `EquipmentStatusEnum` | New enumeration | SupplementalFacility | 1 | — | Offered for later |
+| `EquipmentStatusEnum` | New enumeration | SupplementalFacility | 1 | B | Offered for later |
 | `CredentialAssigned` | Additions to an APDS class | Right | 1 | B | Offered for later |
 | `CredentialMedia` | New class | Right | 1 | B | Offered for later |
 | `CredentialSuspension` | New class | Right | 1 | B | Offered for later |
 | `PresentedCredential` | New class | Right | 1 | B | Offered for later |
-| `CredentialStatusEnum` | New enumeration | Right | 1 | — | Offered for later |
-| `CredentialMediaFormEnum` | New enumeration | Right | 1 | — | Offered for later |
-| `DepositStatusEnum` | New enumeration | Right | 1 | — | Offered for later |
+| `CredentialStatusEnum` | New enumeration | Right | 1 | B | Offered for later |
+| `CredentialMediaFormEnum` | New enumeration | Right | 1 | B | Offered for later |
+| `DepositStatusEnum` | New enumeration | Right | 1 | B | Offered for later |
 | `Session` | Additions to an APDS class | Session | 1 | B | Offered for later |
 | `SessionRead` | New class | Session | 1 | B | Offered for later |
 | `SessionClosure` | New class | Session | 1 | B | Offered for later |
 | `AccessEvent` | New class | Session | 1 | B | Offered for later |
 | `ValidationRedemption` | New class | Session | 1 | B | Offered for later |
-| `SessionReadRoleEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `SessionEndReasonEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `AccessOutcomeEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `AccessDenialReasonEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `ValidationRedemptionStatusEnum` | New enumeration | Session | 1 | — | Offered for later |
+| `SessionReadRoleEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `SessionEndReasonEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `AccessOutcomeEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `AccessDenialReasonEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `ValidationRedemptionStatusEnum` | New enumeration | Session | 1 | B | Offered for later |
 | `ObservationElement` | Additions to an APDS class | Observation | 1 | B | Offered for later |
 | `AttributeRead` | New class | Observation | 1 | B | Offered for later |
 | `AlternateRead` | New class | Observation | 1 | B | Offered for later |
-| `ReadAttributeEnum` | New enumeration | Observation | 1 | — | Offered for later |
-| `VehicleMovementEnum` | New enumeration | Observation | 1 | — | Offered for later |
-| `InteractionChannelEnum` | New enumeration | CommonClasses | 1 | — | Offered for later |
+| `ReadAttributeEnum` | New enumeration | Observation | 1 | B | Offered for later |
+| `VehicleMovementEnum` | New enumeration | Observation | 1 | B | Offered for later |
+| `InteractionChannelEnum` | New enumeration | CommonClasses | 1 | C | Offered for later |
 | `Violation` | New class | Enforcement | 1 | C | Offered for later |
 | `ViolationDetection` | New class | Enforcement | 1 | C | Offered for later |
 | `Notice` | New class | Enforcement | 1 | C | Offered for later |
-| `ViolationTypeEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `ViolationStatusEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `DetectionModeEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `NoticeKindEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `NoticeDeliveryMethodEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
+| `ViolationTypeEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `ViolationStatusEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `DetectionModeEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `NoticeKindEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `NoticeDeliveryMethodEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
 
 ### Tier 2: proven in APX, could follow
 
@@ -154,102 +154,102 @@ This annex is informative. It makes no request of APDS. It describes the 126 fur
 | --- | --- | --- | --- | --- | --- |
 | `VehicularAccess` | Additions to an APDS class | VehicularAccess | 2 | B | Offered for later |
 | `LaneCamera` | New class | VehicularAccess | 2 | B | Offered for later |
-| `CameraFacingEnum` | New enumeration | VehicularAccess | 2 | — | Offered for later |
+| `CameraFacingEnum` | New enumeration | VehicularAccess | 2 | B | Offered for later |
 | `Signage` | New class | Signage | 2 | B | Offered for later |
-| `SignTypeEnum` | New enumeration | Signage | 2 | — | Offered for later |
+| `SignTypeEnum` | New enumeration | Signage | 2 | B | Offered for later |
 | `SupplementalEquipment` | Additions to an APDS class | EquipmentDetail | 2 | B | Offered for later |
 | `Camera` | New class | EquipmentDetail | 2 | B | Offered for later |
-| `EquipmentRoleEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
-| `AreaTypeEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
-| `CameraMountingEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
-| `CameraViewEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
+| `EquipmentRoleEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
+| `AreaTypeEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
+| `CameraMountingEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
+| `CameraViewEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
 | `RateTable` | Additions to an APDS class | Rates | 2 | B | Offered for later |
 | `ValidationBenefit` | New class | Rates | 2 | B | Offered for later |
 | `AssignedRight` | Additions to an APDS class | Right | 2 | B | Offered for later |
 | `OverageBilling` | New class | Right | 2 | B | Offered for later |
 | `RightHolder` | Additions to an APDS class | Right | 2 | B | Offered for later |
 | `Payment` | Additions to an APDS class | Right | 2 | B | Offered for later |
-| `ReservationStateEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `OverageBillingModeEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `AccountStatusEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `PaymentStatusEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `CaptureStatusEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `RightTypeEnum` | New values for an APDS enumeration | Right | 2 | — | Offered for later |
-| `PaymentTypeEnum` | New values for an APDS enumeration | Right | 2 | — | Offered for later |
+| `ReservationStateEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `OverageBillingModeEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `AccountStatusEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `PaymentStatusEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `CaptureStatusEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `RightTypeEnum` | New values for an APDS enumeration | Right | 2 | B | Offered for later |
+| `PaymentTypeEnum` | New values for an APDS enumeration | Right | 2 | B | Offered for later |
 | `ValidationProgram` | New class | Validation | 2 | B | Offered for later |
 | `ValidationRules` | New class | Validation | 2 | B | Offered for later |
 | `ValidationIssuance` | New class | Validation | 2 | B | Offered for later |
 | `ValidationInstrument` | New class | Validation | 2 | B | Offered for later |
-| `ValidationIssuanceMethodEnum` | New enumeration | Validation | 2 | — | Offered for later |
-| `ValidationIssuanceStatusEnum` | New enumeration | Validation | 2 | — | Offered for later |
-| `ValidationInstrumentStatusEnum` | New enumeration | Validation | 2 | — | Offered for later |
+| `ValidationIssuanceMethodEnum` | New enumeration | Validation | 2 | B | Offered for later |
+| `ValidationIssuanceStatusEnum` | New enumeration | Validation | 2 | B | Offered for later |
+| `ValidationInstrumentStatusEnum` | New enumeration | Validation | 2 | B | Offered for later |
 | `PlateList` | New class | PlateList | 2 | B | Offered for later |
 | `PlateListPlaceFlags` | New class | PlateList | 2 | B | Offered for later |
 | `PlateListEntry` | New class | PlateList | 2 | B | Offered for later |
-| `PlateListCategoryEnum` | New enumeration | PlateList | 2 | — | Offered for later |
+| `PlateListCategoryEnum` | New enumeration | PlateList | 2 | B | Offered for later |
 | `ValetTicket` | New class | Session | 2 | B | Offered for later |
-| `SessionLifecycleEnum` | New enumeration | Session | 2 | — | Offered for later |
-| `ValetStatusEnum` | New enumeration | Session | 2 | — | Offered for later |
-| `HandbackVerificationEnum` | New enumeration | Session | 2 | — | Offered for later |
+| `SessionLifecycleEnum` | New enumeration | Session | 2 | B | Offered for later |
+| `ValetStatusEnum` | New enumeration | Session | 2 | B | Offered for later |
+| `HandbackVerificationEnum` | New enumeration | Session | 2 | B | Offered for later |
 | `ReadReview` | New class | Observation | 2 | B | Offered for later |
 | `Image` | Additions to an APDS class | Observation | 2 | B | Offered for later |
 | `ImageRegion` | New class | Observation | 2 | B | Offered for later |
 | `ConditionReport` | New class | Observation | 2 | B | Offered for later |
 | `DamageItem` | New class | Observation | 2 | B | Offered for later |
-| `ImageTypeEnum` | New values for an APDS enumeration | Observation | 2 | — | Offered for later |
-| `PlateFaceEnum` | New enumeration | Observation | 2 | — | Offered for later |
-| `ReadReviewStateEnum` | New enumeration | Observation | 2 | — | Offered for later |
-| `ReadReviewReasonEnum` | New enumeration | Observation | 2 | — | Offered for later |
-| `DamageSeverityEnum` | New enumeration | Observation | 2 | — | Offered for later |
+| `ImageTypeEnum` | New values for an APDS enumeration | Observation | 2 | B | Offered for later |
+| `PlateFaceEnum` | New enumeration | Observation | 2 | B | Offered for later |
+| `ReadReviewStateEnum` | New enumeration | Observation | 2 | B | Offered for later |
+| `ReadReviewReasonEnum` | New enumeration | Observation | 2 | B | Offered for later |
+| `DamageSeverityEnum` | New enumeration | Observation | 2 | B | Offered for later |
 | `TollTransaction` | New class | Tolling | 2 | B | Offered for later |
 | `TollDispute` | New class | Tolling | 2 | B | Offered for later |
-| `TollTransactionStatusEnum` | New enumeration | Tolling | 2 | — | Offered for later |
-| `TollDisputeReasonEnum` | New enumeration | Tolling | 2 | — | Offered for later |
-| `TollDisputeResolutionEnum` | New enumeration | Tolling | 2 | — | Offered for later |
-| `RecordEndReasonEnum` | New enumeration | CommonClasses | 2 | — | Offered for later |
+| `TollTransactionStatusEnum` | New enumeration | Tolling | 2 | B | Offered for later |
+| `TollDisputeReasonEnum` | New enumeration | Tolling | 2 | B | Offered for later |
+| `TollDisputeResolutionEnum` | New enumeration | Tolling | 2 | B | Offered for later |
+| `RecordEndReasonEnum` | New enumeration | CommonClasses | 2 | C | Offered for later |
 | `Appeal` | New class | Enforcement | 2 | C | Offered for later |
 | `EnforcementPolicy` | New class | Enforcement | 2 | C | Offered for later |
 | `NoticeDeliveryRule` | New class | Enforcement | 2 | C | Offered for later |
 | `EscalationStep` | New class | Enforcement | 2 | C | Offered for later |
-| `AppealReasonEnum` | New enumeration | Enforcement | 2 | — | Offered for later |
-| `AppealResolutionEnum` | New enumeration | Enforcement | 2 | — | Offered for later |
+| `AppealReasonEnum` | New enumeration | Enforcement | 2 | C | Offered for later |
+| `AppealResolutionEnum` | New enumeration | Enforcement | 2 | C | Offered for later |
 | `Alert` | New class | Operations | 2 | C | Offered for later |
-| `AlertTypeEnum` | New enumeration | Operations | 2 | — | Offered for later |
-| `AlertSeverityEnum` | New enumeration | Operations | 2 | — | Offered for later |
-| `AlertStatusEnum` | New enumeration | Operations | 2 | — | Offered for later |
+| `AlertTypeEnum` | New enumeration | Operations | 2 | C | Offered for later |
+| `AlertSeverityEnum` | New enumeration | Operations | 2 | C | Offered for later |
+| `AlertStatusEnum` | New enumeration | Operations | 2 | C | Offered for later |
 
 ### Tier 3: for discussion
 
 | Element | Change | Package | Tier | Level | Status |
 | --- | --- | --- | --- | --- | --- |
 | `CommsPoint` | New class | CommsPoint | 3 | B | Offered for later |
-| `CommsPointTypeEnum` | New enumeration | CommsPoint | 3 | — | Offered for later |
+| `CommsPointTypeEnum` | New enumeration | CommsPoint | 3 | B | Offered for later |
 | `DemandType` | Additions to an APDS class | Demand | 3 | B | Offered for later |
 | `RateSold` | New class | Right | 3 | B | Offered for later |
-| `RateProductEnum` | New enumeration | Right | 3 | — | Offered for later |
-| `RateClassEnum` | New enumeration | Right | 3 | — | Offered for later |
+| `RateProductEnum` | New enumeration | Right | 3 | B | Offered for later |
+| `RateClassEnum` | New enumeration | Right | 3 | B | Offered for later |
 | `ValidationBilling` | New class | Validation | 3 | B | Offered for later |
-| `ValidationBillingModelEnum` | New enumeration | Validation | 3 | — | Offered for later |
-| `ValidationBillingCycleEnum` | New enumeration | Validation | 3 | — | Offered for later |
+| `ValidationBillingModelEnum` | New enumeration | Validation | 3 | B | Offered for later |
+| `ValidationBillingCycleEnum` | New enumeration | Validation | 3 | B | Offered for later |
 | `MatchEvidence` | New class | Session | 3 | B | Offered for later |
-| `MatchTypeEnum` | New enumeration | Session | 3 | — | Offered for later |
-| `MatchDecisionEnum` | New enumeration | Session | 3 | — | Offered for later |
+| `MatchTypeEnum` | New enumeration | Session | 3 | B | Offered for later |
+| `MatchDecisionEnum` | New enumeration | Session | 3 | B | Offered for later |
 | `ChargingPointStatus` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ConnectorStatus` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ChargingBayPresence` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ChargingSession` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ChargingCost` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ChargingIdleTerms` | New class | EnergyInfrastructure | 3 | B | Offered for later |
-| `BayPresenceEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `BayPresenceSourceEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `ChargingSessionStatusEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `ChargingStopReasonEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `ChargingSettlementModeEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
+| `BayPresenceEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `BayPresenceSourceEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `ChargingSessionStatusEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `ChargingStopReasonEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `ChargingSettlementModeEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
 | `RecordType` | Additions to an APDS class | CommonClasses | 3 | B | Offered for later |
 | `PenaltyLimit` | New class | Enforcement | 3 | C | Offered for later |
 | `SupportInteraction` | New class | Operations | 3 | C | Offered for later |
-| `SupportAgentTypeEnum` | New enumeration | Operations | 3 | — | Offered for later |
-| `SupportIssueTypeEnum` | New enumeration | Operations | 3 | — | Offered for later |
+| `SupportAgentTypeEnum` | New enumeration | Operations | 3 | C | Offered for later |
+| `SupportIssueTypeEnum` | New enumeration | Operations | 3 | C | Offered for later |
 
 ## Data model
 
@@ -447,21 +447,21 @@ the operator or by APX. No new code list mechanism is needed.
 | Element | Change | Package | Tier | Level | Status |
 | --- | --- | --- | --- | --- | --- |
 | `EquipmentStatus` | New class | SupplementalFacility | 1 | B | Offered for later |
-| `EquipmentStatusEnum` | New enumeration | SupplementalFacility | 1 | — | Offered for later |
-| `EquipmentTypeEnum` | New values for an APDS enumeration | SupplementalFacility | 1 | — | Requested |
+| `EquipmentStatusEnum` | New enumeration | SupplementalFacility | 1 | B | Offered for later |
+| `EquipmentTypeEnum` | New values for an APDS enumeration | SupplementalFacility | 1 | B | Requested |
 | `VehicularAccess` | Additions to an APDS class | VehicularAccess | 2 | B | Offered for later |
 | `LaneCamera` | New class | VehicularAccess | 2 | B | Offered for later |
-| `CameraFacingEnum` | New enumeration | VehicularAccess | 2 | — | Offered for later |
+| `CameraFacingEnum` | New enumeration | VehicularAccess | 2 | B | Offered for later |
 | `Signage` | New class | Signage | 2 | B | Offered for later |
-| `SignTypeEnum` | New enumeration | Signage | 2 | — | Offered for later |
+| `SignTypeEnum` | New enumeration | Signage | 2 | B | Offered for later |
 | `SupplementalEquipment` | Additions to an APDS class | EquipmentDetail | 2 | B | Offered for later |
 | `Camera` | New class | EquipmentDetail | 2 | B | Offered for later |
-| `EquipmentRoleEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
-| `AreaTypeEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
-| `CameraMountingEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
-| `CameraViewEnum` | New enumeration | EquipmentDetail | 2 | — | Offered for later |
+| `EquipmentRoleEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
+| `AreaTypeEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
+| `CameraMountingEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
+| `CameraViewEnum` | New enumeration | EquipmentDetail | 2 | B | Offered for later |
 | `CommsPoint` | New class | CommsPoint | 3 | B | Offered for later |
-| `CommsPointTypeEnum` | New enumeration | CommsPoint | 3 | — | Offered for later |
+| `CommsPointTypeEnum` | New enumeration | CommsPoint | 3 | B | Offered for later |
 
 ### Occupancy
 
@@ -824,32 +824,32 @@ does elsewhere. APX uses this starting set today.
 | `RightHolder` | Additions to an APDS class | Right | 2 | B | Offered for later |
 | `Payment` | Additions to an APDS class | Right | 2 | B | Offered for later |
 | `RateSold` | New class | Right | 3 | B | Offered for later |
-| `CredentialStatusEnum` | New enumeration | Right | 1 | — | Offered for later |
-| `CredentialMediaFormEnum` | New enumeration | Right | 1 | — | Offered for later |
-| `DepositStatusEnum` | New enumeration | Right | 1 | — | Offered for later |
-| `ReservationStateEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `OverageBillingModeEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `AccountStatusEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `PaymentStatusEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `CaptureStatusEnum` | New enumeration | Right | 2 | — | Offered for later |
-| `RateProductEnum` | New enumeration | Right | 3 | — | Offered for later |
-| `RateClassEnum` | New enumeration | Right | 3 | — | Offered for later |
-| `RightTypeEnum` | New values for an APDS enumeration | Right | 2 | — | Offered for later |
-| `PaymentTypeEnum` | New values for an APDS enumeration | Right | 2 | — | Offered for later |
+| `CredentialStatusEnum` | New enumeration | Right | 1 | B | Offered for later |
+| `CredentialMediaFormEnum` | New enumeration | Right | 1 | B | Offered for later |
+| `DepositStatusEnum` | New enumeration | Right | 1 | B | Offered for later |
+| `ReservationStateEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `OverageBillingModeEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `AccountStatusEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `PaymentStatusEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `CaptureStatusEnum` | New enumeration | Right | 2 | B | Offered for later |
+| `RateProductEnum` | New enumeration | Right | 3 | B | Offered for later |
+| `RateClassEnum` | New enumeration | Right | 3 | B | Offered for later |
+| `RightTypeEnum` | New values for an APDS enumeration | Right | 2 | B | Offered for later |
+| `PaymentTypeEnum` | New values for an APDS enumeration | Right | 2 | B | Offered for later |
 | `ValidationProgram` | New class | Validation | 2 | B | Offered for later |
 | `ValidationRules` | New class | Validation | 2 | B | Offered for later |
 | `ValidationBilling` | New class | Validation | 3 | B | Offered for later |
 | `ValidationIssuance` | New class | Validation | 2 | B | Offered for later |
 | `ValidationInstrument` | New class | Validation | 2 | B | Offered for later |
-| `ValidationIssuanceMethodEnum` | New enumeration | Validation | 2 | — | Offered for later |
-| `ValidationIssuanceStatusEnum` | New enumeration | Validation | 2 | — | Offered for later |
-| `ValidationInstrumentStatusEnum` | New enumeration | Validation | 2 | — | Offered for later |
-| `ValidationBillingModelEnum` | New enumeration | Validation | 3 | — | Offered for later |
-| `ValidationBillingCycleEnum` | New enumeration | Validation | 3 | — | Offered for later |
+| `ValidationIssuanceMethodEnum` | New enumeration | Validation | 2 | B | Offered for later |
+| `ValidationIssuanceStatusEnum` | New enumeration | Validation | 2 | B | Offered for later |
+| `ValidationInstrumentStatusEnum` | New enumeration | Validation | 2 | B | Offered for later |
+| `ValidationBillingModelEnum` | New enumeration | Validation | 3 | B | Offered for later |
+| `ValidationBillingCycleEnum` | New enumeration | Validation | 3 | B | Offered for later |
 | `PlateList` | New class | PlateList | 2 | B | Offered for later |
 | `PlateListPlaceFlags` | New class | PlateList | 2 | B | Offered for later |
 | `PlateListEntry` | New class | PlateList | 2 | B | Offered for later |
-| `PlateListCategoryEnum` | New enumeration | PlateList | 2 | — | Offered for later |
+| `PlateListCategoryEnum` | New enumeration | PlateList | 2 | B | Offered for later |
 
 ### Session
 
@@ -1028,16 +1028,16 @@ the group.
 | `MatchEvidence` | New class | Session | 3 | B | Offered for later |
 | `ValidationRedemption` | New class | Session | 1 | B | Offered for later |
 | `ValetTicket` | New class | Session | 2 | B | Offered for later |
-| `SessionReadRoleEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `SessionEndReasonEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `SessionLifecycleEnum` | New enumeration | Session | 2 | — | Offered for later |
-| `AccessOutcomeEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `AccessDenialReasonEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `MatchTypeEnum` | New enumeration | Session | 3 | — | Offered for later |
-| `MatchDecisionEnum` | New enumeration | Session | 3 | — | Offered for later |
-| `ValidationRedemptionStatusEnum` | New enumeration | Session | 1 | — | Offered for later |
-| `ValetStatusEnum` | New enumeration | Session | 2 | — | Offered for later |
-| `HandbackVerificationEnum` | New enumeration | Session | 2 | — | Offered for later |
+| `SessionReadRoleEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `SessionEndReasonEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `SessionLifecycleEnum` | New enumeration | Session | 2 | B | Offered for later |
+| `AccessOutcomeEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `AccessDenialReasonEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `MatchTypeEnum` | New enumeration | Session | 3 | B | Offered for later |
+| `MatchDecisionEnum` | New enumeration | Session | 3 | B | Offered for later |
+| `ValidationRedemptionStatusEnum` | New enumeration | Session | 1 | B | Offered for later |
+| `ValetStatusEnum` | New enumeration | Session | 2 | B | Offered for later |
+| `HandbackVerificationEnum` | New enumeration | Session | 2 | B | Offered for later |
 
 ### Observation
 
@@ -1222,18 +1222,18 @@ it yet.
 | `ImageRegion` | New class | Observation | 2 | B | Offered for later |
 | `ConditionReport` | New class | Observation | 2 | B | Offered for later |
 | `DamageItem` | New class | Observation | 2 | B | Offered for later |
-| `ImageTypeEnum` | New values for an APDS enumeration | Observation | 2 | — | Offered for later |
-| `ReadAttributeEnum` | New enumeration | Observation | 1 | — | Offered for later |
-| `VehicleMovementEnum` | New enumeration | Observation | 1 | — | Offered for later |
-| `PlateFaceEnum` | New enumeration | Observation | 2 | — | Offered for later |
-| `ReadReviewStateEnum` | New enumeration | Observation | 2 | — | Offered for later |
-| `ReadReviewReasonEnum` | New enumeration | Observation | 2 | — | Offered for later |
-| `DamageSeverityEnum` | New enumeration | Observation | 2 | — | Offered for later |
+| `ImageTypeEnum` | New values for an APDS enumeration | Observation | 2 | B | Offered for later |
+| `ReadAttributeEnum` | New enumeration | Observation | 1 | B | Offered for later |
+| `VehicleMovementEnum` | New enumeration | Observation | 1 | B | Offered for later |
+| `PlateFaceEnum` | New enumeration | Observation | 2 | B | Offered for later |
+| `ReadReviewStateEnum` | New enumeration | Observation | 2 | B | Offered for later |
+| `ReadReviewReasonEnum` | New enumeration | Observation | 2 | B | Offered for later |
+| `DamageSeverityEnum` | New enumeration | Observation | 2 | B | Offered for later |
 | `TollTransaction` | New class | Tolling | 2 | B | Offered for later |
 | `TollDispute` | New class | Tolling | 2 | B | Offered for later |
-| `TollTransactionStatusEnum` | New enumeration | Tolling | 2 | — | Offered for later |
-| `TollDisputeReasonEnum` | New enumeration | Tolling | 2 | — | Offered for later |
-| `TollDisputeResolutionEnum` | New enumeration | Tolling | 2 | — | Offered for later |
+| `TollTransactionStatusEnum` | New enumeration | Tolling | 2 | B | Offered for later |
+| `TollDisputeReasonEnum` | New enumeration | Tolling | 2 | B | Offered for later |
+| `TollDisputeResolutionEnum` | New enumeration | Tolling | 2 | B | Offered for later |
 
 ### EnergyInfrastructure
 
@@ -1358,11 +1358,11 @@ are carried as `ExternalIdentifier` values and are not interpreted.
 | `ChargingSession` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ChargingCost` | New class | EnergyInfrastructure | 3 | B | Offered for later |
 | `ChargingIdleTerms` | New class | EnergyInfrastructure | 3 | B | Offered for later |
-| `BayPresenceEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `BayPresenceSourceEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `ChargingSessionStatusEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `ChargingStopReasonEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
-| `ChargingSettlementModeEnum` | New enumeration | EnergyInfrastructure | 3 | — | Offered for later |
+| `BayPresenceEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `BayPresenceSourceEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `ChargingSessionStatusEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `ChargingStopReasonEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
+| `ChargingSettlementModeEnum` | New enumeration | EnergyInfrastructure | 3 | B | Offered for later |
 
 ### PkCommon
 
@@ -1433,8 +1433,8 @@ ReferencedCodeListEntry without change to APDS.
 | Element | Change | Package | Tier | Level | Status |
 | --- | --- | --- | --- | --- | --- |
 | `RecordType` | Additions to an APDS class | CommonClasses | 3 | B | Offered for later |
-| `RecordEndReasonEnum` | New enumeration | CommonClasses | 2 | — | Offered for later |
-| `InteractionChannelEnum` | New enumeration | CommonClasses | 1 | — | Offered for later |
+| `RecordEndReasonEnum` | New enumeration | CommonClasses | 2 | C | Offered for later |
+| `InteractionChannelEnum` | New enumeration | CommonClasses | 1 | C | Offered for later |
 
 ### Enforcement
 
@@ -1625,13 +1625,13 @@ APX publishes its violation types as such a list today.
 | `NoticeDeliveryRule` | New class | Enforcement | 2 | C | Offered for later |
 | `PenaltyLimit` | New class | Enforcement | 3 | C | Offered for later |
 | `EscalationStep` | New class | Enforcement | 2 | C | Offered for later |
-| `ViolationTypeEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `ViolationStatusEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `DetectionModeEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `NoticeKindEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `NoticeDeliveryMethodEnum` | New enumeration | Enforcement | 1 | — | Offered for later |
-| `AppealReasonEnum` | New enumeration | Enforcement | 2 | — | Offered for later |
-| `AppealResolutionEnum` | New enumeration | Enforcement | 2 | — | Offered for later |
+| `ViolationTypeEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `ViolationStatusEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `DetectionModeEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `NoticeKindEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `NoticeDeliveryMethodEnum` | New enumeration | Enforcement | 1 | C | Offered for later |
+| `AppealReasonEnum` | New enumeration | Enforcement | 2 | C | Offered for later |
+| `AppealResolutionEnum` | New enumeration | Enforcement | 2 | C | Offered for later |
 
 ### Operations
 
@@ -1740,11 +1740,11 @@ that every receiver ranks alerts the same way.
 | --- | --- | --- | --- | --- | --- |
 | `Alert` | New class | Operations | 2 | C | Offered for later |
 | `SupportInteraction` | New class | Operations | 3 | C | Offered for later |
-| `AlertTypeEnum` | New enumeration | Operations | 2 | — | Offered for later |
-| `AlertSeverityEnum` | New enumeration | Operations | 2 | — | Offered for later |
-| `AlertStatusEnum` | New enumeration | Operations | 2 | — | Offered for later |
-| `SupportAgentTypeEnum` | New enumeration | Operations | 3 | — | Offered for later |
-| `SupportIssueTypeEnum` | New enumeration | Operations | 3 | — | Offered for later |
+| `AlertTypeEnum` | New enumeration | Operations | 2 | C | Offered for later |
+| `AlertSeverityEnum` | New enumeration | Operations | 2 | C | Offered for later |
+| `AlertStatusEnum` | New enumeration | Operations | 2 | C | Offered for later |
+| `SupportAgentTypeEnum` | New enumeration | Operations | 3 | C | Offered for later |
+| `SupportIssueTypeEnum` | New enumeration | Operations | 3 | C | Offered for later |
 
 ## Conformance with the APDS extension rules
 

@@ -316,6 +316,7 @@ packages:
     enumerations:
       - name: ImageTypeEnum
         change: extend
+        level: B
         designation: Image type
         definition: The nature of the captured image.
         tier: 2
@@ -332,6 +333,7 @@ packages:
             definition: A wide view of the scene around the vehicle, wider than the overview.
       - name: ReadAttributeEnum
         change: new
+        level: B
         designation: Read attribute
         definition: The attributes of a vehicle a recognition engine can recognise.
         tier: 1
@@ -364,6 +366,7 @@ packages:
             definition: The vehicle body type as the engine reports it, such as sedan or bus.
       - name: VehicleMovementEnum
         change: new
+        level: B
         designation: Vehicle movement
         definition: The motion of a vehicle relative to the camera that observed it.
         tier: 1
@@ -386,6 +389,7 @@ packages:
             definition: The motion could not be determined.
       - name: PlateFaceEnum
         change: new
+        level: B
         designation: Plate face
         definition: Which plate of a vehicle was read.
         tier: 2
@@ -403,6 +407,7 @@ packages:
             definition: The engine cannot tell.
       - name: ReadReviewStateEnum
         change: new
+        level: B
         designation: Read review state
         definition: Where an observation is in human review.
         tier: 2
@@ -426,6 +431,7 @@ packages:
             definition: No rule sent the read to review.
       - name: ReadReviewReasonEnum
         change: new
+        level: B
         designation: Read review reason
         definition: Why an observation was sent to human review.
         tier: 2
@@ -456,6 +462,7 @@ packages:
             definition: Reads of the same passage disagree on the plate, country or state.
       - name: DamageSeverityEnum
         change: new
+        level: B
         designation: Damage severity
         definition: How serious a damage finding is.
         tier: 2
@@ -574,6 +581,7 @@ packages:
     enumerations:
       - name: TollTransactionStatusEnum
         change: new
+        level: B
         designation: Toll transaction status
         definition: The lifecycle stage of a toll charge.
         tier: 2
@@ -600,6 +608,7 @@ packages:
             definition: Cancelled by the operator.
       - name: TollDisputeReasonEnum
         change: new
+        level: B
         designation: Toll dispute reason
         definition: Why a toll charge was challenged.
         tier: 2
@@ -627,6 +636,7 @@ packages:
             definition: Any other reason.
       - name: TollDisputeResolutionEnum
         change: new
+        level: B
         designation: Toll dispute resolution
         definition: How a toll dispute was resolved.
         tier: 2

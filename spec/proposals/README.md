@@ -66,6 +66,7 @@ packages:
     enumerations:
       - name: SessionEndReasonEnum
         change: new                 # new | extend (extend = add values to an existing APDS enumeration)
+        level: B                    # B or C; extend is always B. B when only Level B classes use it
         designation: Session end reason
         definition: Why a Session ended.
         tier: 1
@@ -91,6 +92,11 @@ Rules the generator enforces:
   names must exist, and their new attributes or values must not.
 - Multiplicities match `m..n`. Names use the APDS casing rules.
 - Each proposed name is defined once across all files.
+- Every class and enumeration has a `level`, its DATEX II extension
+  level (APX Part 10 §10.3): `B` or `C`. New values for an APDS
+  enumeration are always `B`. Attributes and association ends take the
+  level of their class. The generated Data Dictionary shows the level in
+  every table, and `tools/build-uml.mjs` writes it into the UML model.
 - `ask`, when present, is `minimal`, and only on a Tier 1 entry. Leave it
   out for everything offered for later. Adding `ask` to an entry widens
   the request to APDS, so it needs a maintainer's approval.

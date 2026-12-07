@@ -37,6 +37,11 @@ The tables use the columns of the APDS 4.1 Data Dictionary:
 10. **Type:** the datatype, class or enumeration of the attribute. Where
     an attribute is a reference, the referenced class follows in
     parentheses, as in APDS.
+11. **Level:** the DATEX II extension level (EN 16157-1): B when a valid
+    extended instance is still a valid APDS 4.1 instance, C when the
+    element adds a new root concept. An attribute or association end
+    takes the level of its class. Each enumeration states its level
+    under its heading. Like Change, this column is added for review.
 
 **Status of the entries.** Only the entry for `EquipmentTypeEnum` is requested of APDS; the heading says so. Every other entry is informative: it is one of the APX extensions available for later adoption, which APX already carries and does not need in APDS to operate.
 
@@ -52,9 +57,9 @@ The tables use the columns of the APDS 4.1 Data Dictionary:
 
 *Table A.1 -- Classes of the "CommonClasses" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| RecordType | extends APDS | Record type | A class defining information relating to a specific record. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| RecordType | extends APDS | Record type | A class defining information relating to a specific record. | D2Class | no | B |
 
 **A.1.1.3 Specializations of the "CommonClasses" package**
 
@@ -68,9 +73,9 @@ There are no proposed associations in the "CommonClasses" package.
 
 *Table A.2 -- Attributes of the "CommonClasses" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| RecordType | origin | Origin | Identifier of the system that first created the record, when it differs from the system distributing it. | 0..1 | PkCommon.String |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| RecordType | origin | Origin | Identifier of the system that first created the record, when it differs from the system distributing it. | 0..1 | PkCommon.String | B |
 
 ### A.1.2 "CommsPoint" package (new)
 
@@ -82,9 +87,9 @@ There are no proposed associations in the "CommonClasses" package.
 
 *Table A.3 -- Classes of the "CommsPoint" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| CommsPoint | new | Comms point | Any way a parker reaches help from a lane or a Place: an intercom, an analog dialer, a posted telephone number, a kiosk, a QR code or an app. | D2VersionedIdentifiable | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| CommsPoint | new | Comms point | Any way a parker reaches help from a lane or a Place: an intercom, an analog dialer, a posted telephone number, a kiosk, a QR code or an app. | D2VersionedIdentifiable | no | B |
 
 **A.1.2.3 Specializations of the "CommsPoint" package**
 
@@ -94,26 +99,26 @@ There are no proposed specializations in the "CommsPoint" package.
 
 *Table A.4 -- Associations of the "CommsPoint" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| CommsPoint | placeId | Place | The Place the point serves. | 1..1 | PkCommon.Reference (Place.Place) |
-| CommsPoint | servesAccess | Serves access | The vehicular access (lane) the point serves, where it serves exactly one. | 0..1 | PkCommon.Reference (Place.VehicularAccess) |
-| CommsPoint | equipmentId | Equipment | The item of supplemental equipment the point is, where it is inventoried hardware. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| CommsPoint | opensBarrier | Opens barrier | The gate or door an agent opens for a parker at this point. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| CommsPoint | coverage | Coverage | When the point is answered. | 0..* | PkCommon.Period |
-| CommsPoint | recordType | Record type | Record type for the associated CommsPoint | 0..1 | PkCommon.RecordType |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| CommsPoint | placeId | Place | The Place the point serves. | 1..1 | PkCommon.Reference (Place.Place) | B |
+| CommsPoint | servesAccess | Serves access | The vehicular access (lane) the point serves, where it serves exactly one. | 0..1 | PkCommon.Reference (Place.VehicularAccess) | B |
+| CommsPoint | equipmentId | Equipment | The item of supplemental equipment the point is, where it is inventoried hardware. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| CommsPoint | opensBarrier | Opens barrier | The gate or door an agent opens for a parker at this point. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| CommsPoint | coverage | Coverage | When the point is answered. | 0..* | PkCommon.Period | B |
+| CommsPoint | recordType | Record type | Record type for the associated CommsPoint | 0..1 | PkCommon.RecordType | B |
 
 **A.1.2.5 Attributes of the "CommsPoint" package**
 
 *Table A.5 -- Attributes of the "CommsPoint" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| CommsPoint | commsPointType | Comms point type | The kind of help point. | 1..1 | Place.CommsPointTypeEnum |
-| CommsPoint | phoneNumber | Phone number | The number that is called when help is requested, in international format: dialled by the parker for a posted number, or by the intercom or dialer itself when its button is pushed. | 0..1 | PkCommon.String |
-| CommsPoint | callerId | Caller id | The number the device calls out as, in international format. | 0..1 | PkCommon.String |
-| CommsPoint | commsDeviceId | Comms device id | The identifier the call systems use for this point when they identify it by neither caller id nor dialled number. | 0..1 | PkCommon.String |
-| CommsPoint | language | Language | The languages in which the point is answered. | 0..* | PkCommon.LanguageCode |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| CommsPoint | commsPointType | Comms point type | The kind of help point. | 1..1 | Place.CommsPointTypeEnum | B |
+| CommsPoint | phoneNumber | Phone number | The number that is called when help is requested, in international format: dialled by the parker for a posted number, or by the intercom or dialer itself when its button is pushed. | 0..1 | PkCommon.String | B |
+| CommsPoint | callerId | Caller id | The number the device calls out as, in international format. | 0..1 | PkCommon.String | B |
+| CommsPoint | commsDeviceId | Comms device id | The identifier the call systems use for this point when they identify it by neither caller id nor dialled number. | 0..1 | PkCommon.String | B |
+| CommsPoint | language | Language | The languages in which the point is answered. | 0..* | PkCommon.LanguageCode | B |
 
 ### A.1.3 "Demand" package
 
@@ -125,9 +130,9 @@ There are no proposed specializations in the "CommsPoint" package.
 
 *Table A.6 -- Classes of the "Demand" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| DemandType | extends APDS | Demand type | Defines occupancy at a hierarchy element without specific space details; an aggregate count of demand activity within the Place hierarchy. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| DemandType | extends APDS | Demand type | Defines occupancy at a hierarchy element without specific space details; an aggregate count of demand activity within the Place hierarchy. | D2Class | no | B |
 
 **A.1.3.3 Specializations of the "Demand" package**
 
@@ -141,13 +146,13 @@ There are no proposed associations in the "Demand" package.
 
 *Table A.7 -- Attributes of the "Demand" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| DemandType | periodStartTime | Period start | The start of the period this record summarises, when it describes a period rather than a moment. | 0..1 | PkCommon.DateTime |
-| DemandType | periodEndTime | Period end | The end of the period this record summarises. | 0..1 | PkCommon.DateTime |
-| DemandType | maximumCount | Maximum count | The highest number of utilized or occupied spaces recorded during the period. | 0..1 | PkCommon.NonNegativeInteger |
-| DemandType | averageCount | Average count | The time-weighted average number of utilized or occupied spaces during the period. | 0..1 | PkCommon.Float |
-| DemandType | sampleCount | Sample count | The number of individual demand readings the period summary is calculated from. | 0..1 | PkCommon.NonNegativeInteger |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| DemandType | periodStartTime | Period start | The start of the period this record summarises, when it describes a period rather than a moment. | 0..1 | PkCommon.DateTime | B |
+| DemandType | periodEndTime | Period end | The end of the period this record summarises. | 0..1 | PkCommon.DateTime | B |
+| DemandType | maximumCount | Maximum count | The highest number of utilized or occupied spaces recorded during the period. | 0..1 | PkCommon.NonNegativeInteger | B |
+| DemandType | averageCount | Average count | The time-weighted average number of utilized or occupied spaces during the period. | 0..1 | PkCommon.Float | B |
+| DemandType | sampleCount | Sample count | The number of individual demand readings the period summary is calculated from. | 0..1 | PkCommon.NonNegativeInteger | B |
 
 ### A.1.4 "EnergyInfrastructure" package
 
@@ -159,14 +164,14 @@ There are no proposed associations in the "Demand" package.
 
 *Table A.8 -- Classes of the "EnergyInfrastructure" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| ChargingBayPresence | new | Charging bay presence | What is physically in the bay in front of a charging point, as observed by a camera, a ground sensor, the charger itself or an attendant. | D2Class | no |
-| ChargingCost | new | Charging cost | The cost of a charge as known to the parking operation, by component; an absent component is unknown rather than zero. | D2Class | no |
-| ChargingIdleTerms | new | Charging idle terms | The idle rule that applied to a charge, recorded when the charge was authorized so that a later change of rule does not re-price it. | D2Class | no |
-| ChargingPointStatus | new | Charging point status | The live status of one refill point, the dynamic counterpart of the static RefillPoint publication it is linked to by refillPointIndex. | D2Class | no |
-| ChargingSession | new | Charging session | One charge of one vehicle at one charging point, from authorization to unplugging, as the parking operation sees it. | D2VersionedIdentifiable | no |
-| ConnectorStatus | new | Connector status | The live status of one Connector of an electric charging point. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ChargingBayPresence | new | Charging bay presence | What is physically in the bay in front of a charging point, as observed by a camera, a ground sensor, the charger itself or an attendant. | D2Class | no | B |
+| ChargingCost | new | Charging cost | The cost of a charge as known to the parking operation, by component; an absent component is unknown rather than zero. | D2Class | no | B |
+| ChargingIdleTerms | new | Charging idle terms | The idle rule that applied to a charge, recorded when the charge was authorized so that a later change of rule does not re-price it. | D2Class | no | B |
+| ChargingPointStatus | new | Charging point status | The live status of one refill point, the dynamic counterpart of the static RefillPoint publication it is linked to by refillPointIndex. | D2Class | no | B |
+| ChargingSession | new | Charging session | One charge of one vehicle at one charging point, from authorization to unplugging, as the parking operation sees it. | D2VersionedIdentifiable | no | B |
+| ConnectorStatus | new | Connector status | The live status of one Connector of an electric charging point. | D2Class | no | B |
 
 **A.1.4.3 Specializations of the "EnergyInfrastructure" package**
 
@@ -176,68 +181,68 @@ There are no proposed specializations in the "EnergyInfrastructure" package.
 
 *Table A.9 -- Associations of the "EnergyInfrastructure" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| ChargingPointStatus | connectorStatus | Connector status | Connector status for the associated ChargingPointStatus | 0..* | EnergyInfrastructure.ConnectorStatus |
-| ChargingPointStatus | bayPresence | Bay presence | Bay presence for the associated ChargingPointStatus | 0..1 | EnergyInfrastructure.ChargingBayPresence |
-| ChargingSession | identifiedCredential | Identified credential | Identified credential for the associated ChargingSession | 0..1 | Right.Credential |
-| ChargingSession | chargingCost | Charging cost | Charging cost for the associated ChargingSession | 0..1 | EnergyInfrastructure.ChargingCost |
-| ChargingSession | idleTerms | Idle terms | Idle terms for the associated ChargingSession | 0..1 | EnergyInfrastructure.ChargingIdleTerms |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ChargingPointStatus | connectorStatus | Connector status | Connector status for the associated ChargingPointStatus | 0..* | EnergyInfrastructure.ConnectorStatus | B |
+| ChargingPointStatus | bayPresence | Bay presence | Bay presence for the associated ChargingPointStatus | 0..1 | EnergyInfrastructure.ChargingBayPresence | B |
+| ChargingSession | identifiedCredential | Identified credential | Identified credential for the associated ChargingSession | 0..1 | Right.Credential | B |
+| ChargingSession | chargingCost | Charging cost | Charging cost for the associated ChargingSession | 0..1 | EnergyInfrastructure.ChargingCost | B |
+| ChargingSession | idleTerms | Idle terms | Idle terms for the associated ChargingSession | 0..1 | EnergyInfrastructure.ChargingIdleTerms | B |
 
 **A.1.4.5 Attributes of the "EnergyInfrastructure" package**
 
 *Table A.10 -- Attributes of the "EnergyInfrastructure" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| ChargingBayPresence | presence | Presence | What the bay contains. | 1..1 | EnergyInfrastructure.BayPresenceEnum |
-| ChargingBayPresence | presenceSource | Presence source | The source of evidence the presence was derived from; the strongest source when several are combined. | 0..1 | EnergyInfrastructure.BayPresenceSourceEnum |
-| ChargingBayPresence | observedTime | Observed time | The date/time of the observation the presence is based on. | 0..1 | PkCommon.DateTime |
-| ChargingBayPresence | sinceTime | Since time | The date/time at which the current presence began. | 0..1 | PkCommon.DateTime |
-| ChargingBayPresence | confidence | Confidence | The observing system's confidence in the presence, from 0 to 1. | 0..1 | PkCommon.Decimal |
-| ChargingBayPresence | evCapable | EV capable | Whether the vehicle in the bay appears able to charge, where the observing system can tell. | 0..1 | PkCommon.Boolean |
-| ChargingBayPresence | observationId | Observation id | The Observation that carries the camera or sensor evidence for the presence. | 0..1 | PkCommon.VersionedReference (Observation.ObservationElement) |
-| ChargingCost | energyCost | Energy cost | The cost of the energy delivered. | 0..1 | PkCommon.AmountInCurrency |
-| ChargingCost | timeCost | Time cost | The cost of time connected while charging. | 0..1 | PkCommon.AmountInCurrency |
-| ChargingCost | idleCost | Idle cost | The cost of idle time after charging ended. | 0..1 | PkCommon.AmountInCurrency |
-| ChargingCost | feeCost | Fee cost | Fixed fees for the charge, such as a session fee. | 0..1 | PkCommon.AmountInCurrency |
-| ChargingCost | totalCost | Total cost | The total cost of the charge. | 0..1 | PkCommon.AmountInCurrency |
-| ChargingCost | pricedTime | Priced time | The date/time the cost was calculated. | 0..1 | PkCommon.DateTime |
-| ChargingIdleTerms | gracePeriod | Grace period | The time after charging ends before idle time begins. | 0..1 | PkCommon.Duration |
-| ChargingIdleTerms | idleRate | Idle rate | The amount charged per idle time unit. | 0..1 | PkCommon.AmountInCurrency |
-| ChargingIdleTerms | idleRateUnit | Idle rate unit | The time unit the idle rate applies to. | 0..1 | PkCommon.UnitOfTimeEnum |
-| ChargingIdleTerms | maximumIdle | Maximum idle | The idle time after which the vehicle may be subject to enforcement. | 0..1 | PkCommon.Duration |
-| ChargingPointStatus | equipmentId | Equipment | The SupplementalEquipment that holds the refill point. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| ChargingPointStatus | refillPointIndex | Refill point index | The index of the static RefillPoint this status describes, as used to link static and dynamic publications. | 0..1 | PkCommon.Integer |
-| ChargingPointStatus | status | Status | The current status of the refill point as a whole; where connectors differ, the busiest connector determines it. | 1..1 | EnergyInfrastructure.RefillPointStatusEnum |
-| ChargingPointStatus | spaceId | Space id | The Space (bay) served by the refill point, where the facility is space-mapped. | 0..1 | PkCommon.VersionedReference (Place.Space) |
-| ChargingPointStatus | reservedAssignedRightId | Reserved for | The AssignedRight that holds the refill point under a reservation, if any. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| ChargingPointStatus | chargingSessionId | Current charging session | The ChargingSession in progress at the refill point, if any. | 0..1 | PkCommon.VersionedReference (EnergyInfrastructure.ChargingSession) |
-| ChargingPointStatus | statusChangeTime | Status change time | The date/time at which the current status began. | 0..1 | PkCommon.DateTime |
-| ChargingPointStatus | lastCommunicationTime | Last communication | The date/time the refill point was last heard from. | 0..1 | PkCommon.DateTime |
-| ChargingSession | elementId | Place | The element of the Place hierarchy where the charge took place. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| ChargingSession | equipmentId | Equipment | The SupplementalEquipment that holds the refill point used. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| ChargingSession | refillPointIndex | Refill point index | The index of the RefillPoint used. | 0..1 | PkCommon.Integer |
-| ChargingSession | connectorIndex | Connector index | The one-based position of the connector used in the ElectricChargingPoint's list of connectors. | 0..1 | PkCommon.NonNegativeInteger |
-| ChargingSession | chargingStatus | Charging status | The current state of the charge. | 1..1 | EnergyInfrastructure.ChargingSessionStatusEnum |
-| ChargingSession | sessionId | Parking session | The Session for the parking stay during which the charge happened. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| ChargingSession | assignedRightId | Assigned right id | The AssignedRight that entitled the charge, such as a charging reservation or a permit. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| ChargingSession | authenticationMethod | Authentication method | How the charge was authorized. | 0..1 | EnergyInfrastructure.AuthenticationAndIdentificationEnum |
-| ChargingSession | authorizedTime | Authorized time | The date/time the charge was authorized. | 0..1 | PkCommon.DateTime |
-| ChargingSession | pluggedInTime | Plugged in time | The date/time the vehicle was connected. | 0..1 | PkCommon.DateTime |
-| ChargingSession | chargingStartTime | Charging start | The date/time energy delivery began. | 0..1 | PkCommon.DateTime |
-| ChargingSession | chargingEndTime | Charging end | The date/time energy delivery ended. | 0..1 | PkCommon.DateTime |
-| ChargingSession | idleStartTime | Idle start | The date/time the vehicle began occupying the charging point without charging, after any grace period. | 0..1 | PkCommon.DateTime |
-| ChargingSession | unpluggedTime | Unplugged time | The date/time the vehicle was disconnected. | 0..1 | PkCommon.DateTime |
-| ChargingSession | energyDelivered | Energy delivered | The energy delivered, in the delivery unit of the refill point (normally kilowatt-hours). | 0..1 | PkCommon.Decimal |
-| ChargingSession | stateOfCharge | State of charge | The vehicle's state of charge as last reported, as a percentage. | 0..1 | PkCommon.Percentage |
-| ChargingSession | stopReason | Stop reason | Why energy delivery ended. | 0..1 | EnergyInfrastructure.ChargingStopReasonEnum |
-| ChargingSession | settlementMode | Settlement mode | How the cost of the charge is collected. | 0..1 | EnergyInfrastructure.ChargingSettlementModeEnum |
-| ChargingSession | paymentId | Payment id | The Payment that settled the charge, when it was paid directly. | 0..1 | PkCommon.VersionedReference (Right.Payment) |
-| ChargingSession | externalIdentifier | External identifier | Identifiers the charging network uses for the same charge, such as a charger transaction id or a roaming session id, carried without interpretation. | 0..* | PkCommon.ExternalIdentifier |
-| ConnectorStatus | connectorIndex | Connector index | The one-based position of the connector in the static ElectricChargingPoint's list of connectors. | 1..1 | PkCommon.NonNegativeInteger |
-| ConnectorStatus | status | Status | The current status of the connector. | 1..1 | EnergyInfrastructure.RefillPointStatusEnum |
-| ConnectorStatus | currentPower | Current power | The power in Watts being delivered through the connector at the time of the status. | 0..1 | EnergyInfrastructure.Watt |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ChargingBayPresence | presence | Presence | What the bay contains. | 1..1 | EnergyInfrastructure.BayPresenceEnum | B |
+| ChargingBayPresence | presenceSource | Presence source | The source of evidence the presence was derived from; the strongest source when several are combined. | 0..1 | EnergyInfrastructure.BayPresenceSourceEnum | B |
+| ChargingBayPresence | observedTime | Observed time | The date/time of the observation the presence is based on. | 0..1 | PkCommon.DateTime | B |
+| ChargingBayPresence | sinceTime | Since time | The date/time at which the current presence began. | 0..1 | PkCommon.DateTime | B |
+| ChargingBayPresence | confidence | Confidence | The observing system's confidence in the presence, from 0 to 1. | 0..1 | PkCommon.Decimal | B |
+| ChargingBayPresence | evCapable | EV capable | Whether the vehicle in the bay appears able to charge, where the observing system can tell. | 0..1 | PkCommon.Boolean | B |
+| ChargingBayPresence | observationId | Observation id | The Observation that carries the camera or sensor evidence for the presence. | 0..1 | PkCommon.VersionedReference (Observation.ObservationElement) | B |
+| ChargingCost | energyCost | Energy cost | The cost of the energy delivered. | 0..1 | PkCommon.AmountInCurrency | B |
+| ChargingCost | timeCost | Time cost | The cost of time connected while charging. | 0..1 | PkCommon.AmountInCurrency | B |
+| ChargingCost | idleCost | Idle cost | The cost of idle time after charging ended. | 0..1 | PkCommon.AmountInCurrency | B |
+| ChargingCost | feeCost | Fee cost | Fixed fees for the charge, such as a session fee. | 0..1 | PkCommon.AmountInCurrency | B |
+| ChargingCost | totalCost | Total cost | The total cost of the charge. | 0..1 | PkCommon.AmountInCurrency | B |
+| ChargingCost | pricedTime | Priced time | The date/time the cost was calculated. | 0..1 | PkCommon.DateTime | B |
+| ChargingIdleTerms | gracePeriod | Grace period | The time after charging ends before idle time begins. | 0..1 | PkCommon.Duration | B |
+| ChargingIdleTerms | idleRate | Idle rate | The amount charged per idle time unit. | 0..1 | PkCommon.AmountInCurrency | B |
+| ChargingIdleTerms | idleRateUnit | Idle rate unit | The time unit the idle rate applies to. | 0..1 | PkCommon.UnitOfTimeEnum | B |
+| ChargingIdleTerms | maximumIdle | Maximum idle | The idle time after which the vehicle may be subject to enforcement. | 0..1 | PkCommon.Duration | B |
+| ChargingPointStatus | equipmentId | Equipment | The SupplementalEquipment that holds the refill point. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| ChargingPointStatus | refillPointIndex | Refill point index | The index of the static RefillPoint this status describes, as used to link static and dynamic publications. | 0..1 | PkCommon.Integer | B |
+| ChargingPointStatus | status | Status | The current status of the refill point as a whole; where connectors differ, the busiest connector determines it. | 1..1 | EnergyInfrastructure.RefillPointStatusEnum | B |
+| ChargingPointStatus | spaceId | Space id | The Space (bay) served by the refill point, where the facility is space-mapped. | 0..1 | PkCommon.VersionedReference (Place.Space) | B |
+| ChargingPointStatus | reservedAssignedRightId | Reserved for | The AssignedRight that holds the refill point under a reservation, if any. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | B |
+| ChargingPointStatus | chargingSessionId | Current charging session | The ChargingSession in progress at the refill point, if any. | 0..1 | PkCommon.VersionedReference (EnergyInfrastructure.ChargingSession) | B |
+| ChargingPointStatus | statusChangeTime | Status change time | The date/time at which the current status began. | 0..1 | PkCommon.DateTime | B |
+| ChargingPointStatus | lastCommunicationTime | Last communication | The date/time the refill point was last heard from. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | elementId | Place | The element of the Place hierarchy where the charge took place. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| ChargingSession | equipmentId | Equipment | The SupplementalEquipment that holds the refill point used. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| ChargingSession | refillPointIndex | Refill point index | The index of the RefillPoint used. | 0..1 | PkCommon.Integer | B |
+| ChargingSession | connectorIndex | Connector index | The one-based position of the connector used in the ElectricChargingPoint's list of connectors. | 0..1 | PkCommon.NonNegativeInteger | B |
+| ChargingSession | chargingStatus | Charging status | The current state of the charge. | 1..1 | EnergyInfrastructure.ChargingSessionStatusEnum | B |
+| ChargingSession | sessionId | Parking session | The Session for the parking stay during which the charge happened. | 0..1 | PkCommon.VersionedReference (Session.Session) | B |
+| ChargingSession | assignedRightId | Assigned right id | The AssignedRight that entitled the charge, such as a charging reservation or a permit. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | B |
+| ChargingSession | authenticationMethod | Authentication method | How the charge was authorized. | 0..1 | EnergyInfrastructure.AuthenticationAndIdentificationEnum | B |
+| ChargingSession | authorizedTime | Authorized time | The date/time the charge was authorized. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | pluggedInTime | Plugged in time | The date/time the vehicle was connected. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | chargingStartTime | Charging start | The date/time energy delivery began. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | chargingEndTime | Charging end | The date/time energy delivery ended. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | idleStartTime | Idle start | The date/time the vehicle began occupying the charging point without charging, after any grace period. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | unpluggedTime | Unplugged time | The date/time the vehicle was disconnected. | 0..1 | PkCommon.DateTime | B |
+| ChargingSession | energyDelivered | Energy delivered | The energy delivered, in the delivery unit of the refill point (normally kilowatt-hours). | 0..1 | PkCommon.Decimal | B |
+| ChargingSession | stateOfCharge | State of charge | The vehicle's state of charge as last reported, as a percentage. | 0..1 | PkCommon.Percentage | B |
+| ChargingSession | stopReason | Stop reason | Why energy delivery ended. | 0..1 | EnergyInfrastructure.ChargingStopReasonEnum | B |
+| ChargingSession | settlementMode | Settlement mode | How the cost of the charge is collected. | 0..1 | EnergyInfrastructure.ChargingSettlementModeEnum | B |
+| ChargingSession | paymentId | Payment id | The Payment that settled the charge, when it was paid directly. | 0..1 | PkCommon.VersionedReference (Right.Payment) | B |
+| ChargingSession | externalIdentifier | External identifier | Identifiers the charging network uses for the same charge, such as a charger transaction id or a roaming session id, carried without interpretation. | 0..* | PkCommon.ExternalIdentifier | B |
+| ConnectorStatus | connectorIndex | Connector index | The one-based position of the connector in the static ElectricChargingPoint's list of connectors. | 1..1 | PkCommon.NonNegativeInteger | B |
+| ConnectorStatus | status | Status | The current status of the connector. | 1..1 | EnergyInfrastructure.RefillPointStatusEnum | B |
+| ConnectorStatus | currentPower | Current power | The power in Watts being delivered through the connector at the time of the status. | 0..1 | EnergyInfrastructure.Watt | B |
 
 ### A.1.5 "Enforcement" package (new)
 
@@ -249,16 +254,16 @@ There are no proposed specializations in the "EnergyInfrastructure" package.
 
 *Table A.11 -- Classes of the "Enforcement" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| Appeal | new | Appeal | A challenge to a violation by the keeper or driver, and its outcome. | D2Class | no |
-| EnforcementPolicy | new | Enforcement policy | A machine-readable summary of the rules that govern issuing notices and setting penalties at an element of a Place, applying to that element and everything below it unless overridden. | D2VersionedIdentifiable | no |
-| EscalationStep | new | Escalation step | One increase to the amount of a violation that applies once a set time has passed since the notice was issued while it remains unpaid. | D2Class | no |
-| Notice | new | Notice | The warning, notice or citation issued to the keeper or driver of a vehicle for a violation. | D2Class | no |
-| NoticeDeliveryRule | new | Notice delivery rule | Which notice delivery methods are lawful for which detection modes, by when, and with what minimum evidence. | D2Class | no |
-| PenaltyLimit | new | Penalty limit | The ceiling on the amount payable for a violation, with the basis on which it applies. | D2Class | no |
-| Violation | new | Violation | A finding that a vehicle at an element of a Place, at a given time, was not covered by a valid right or broke an operating restriction. | D2VersionedIdentifiable | no |
-| ViolationDetection | new | Violation detection | How a violation was found and by whom or what. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Appeal | new | Appeal | A challenge to a violation by the keeper or driver, and its outcome. | D2Class | no | C |
+| EnforcementPolicy | new | Enforcement policy | A machine-readable summary of the rules that govern issuing notices and setting penalties at an element of a Place, applying to that element and everything below it unless overridden. | D2VersionedIdentifiable | no | C |
+| EscalationStep | new | Escalation step | One increase to the amount of a violation that applies once a set time has passed since the notice was issued while it remains unpaid. | D2Class | no | C |
+| Notice | new | Notice | The warning, notice or citation issued to the keeper or driver of a vehicle for a violation. | D2Class | no | C |
+| NoticeDeliveryRule | new | Notice delivery rule | Which notice delivery methods are lawful for which detection modes, by when, and with what minimum evidence. | D2Class | no | C |
+| PenaltyLimit | new | Penalty limit | The ceiling on the amount payable for a violation, with the basis on which it applies. | D2Class | no | C |
+| Violation | new | Violation | A finding that a vehicle at an element of a Place, at a given time, was not covered by a valid right or broke an operating restriction. | D2VersionedIdentifiable | no | C |
+| ViolationDetection | new | Violation detection | How a violation was found and by whom or what. | D2Class | no | C |
 
 **A.1.5.3 Specializations of the "Enforcement" package**
 
@@ -268,85 +273,85 @@ There are no proposed specializations in the "Enforcement" package.
 
 *Table A.12 -- Associations of the "Enforcement" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| EnforcementPolicy | validity | Validity | Validity for the associated EnforcementPolicy | 1..1 | PkCommon.Validity |
-| EnforcementPolicy | deliveryRule | Delivery rule | Delivery rule for the associated EnforcementPolicy | 0..* | Enforcement.NoticeDeliveryRule |
-| EnforcementPolicy | penaltyLimit | Penalty limit | Penalty limit for the associated EnforcementPolicy | 0..1 | Enforcement.PenaltyLimit |
-| EnforcementPolicy | escalationStep | Escalation step | Escalation step for the associated EnforcementPolicy | 0..* | Enforcement.EscalationStep |
-| Violation | detection | Detection | Detection for the associated Violation | 1..1 | Enforcement.ViolationDetection |
-| Violation | identifiedCredential | Identified credential | Identified credential for the associated Violation | 0..1 | Right.Credential |
-| Violation | identifiedVehicle | Identified vehicle | Identified vehicle for the associated Violation | 0..1 | PkCommon.VehicleAncillaryIdentification |
-| Violation | evidence | Evidence | Evidence for the associated Violation | 0..* | Observation.Image |
-| Violation | location | Location | Location for the associated Violation | 0..1 | Observation.Location |
-| Violation | notice | Notice | Notice for the associated Violation | 0..1 | Enforcement.Notice |
-| Violation | appeal | Appeal | Appeal for the associated Violation | 0..1 | Enforcement.Appeal |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| EnforcementPolicy | validity | Validity | Validity for the associated EnforcementPolicy | 1..1 | PkCommon.Validity | C |
+| EnforcementPolicy | deliveryRule | Delivery rule | Delivery rule for the associated EnforcementPolicy | 0..* | Enforcement.NoticeDeliveryRule | C |
+| EnforcementPolicy | penaltyLimit | Penalty limit | Penalty limit for the associated EnforcementPolicy | 0..1 | Enforcement.PenaltyLimit | C |
+| EnforcementPolicy | escalationStep | Escalation step | Escalation step for the associated EnforcementPolicy | 0..* | Enforcement.EscalationStep | C |
+| Violation | detection | Detection | Detection for the associated Violation | 1..1 | Enforcement.ViolationDetection | C |
+| Violation | identifiedCredential | Identified credential | Identified credential for the associated Violation | 0..1 | Right.Credential | C |
+| Violation | identifiedVehicle | Identified vehicle | Identified vehicle for the associated Violation | 0..1 | PkCommon.VehicleAncillaryIdentification | C |
+| Violation | evidence | Evidence | Evidence for the associated Violation | 0..* | Observation.Image | C |
+| Violation | location | Location | Location for the associated Violation | 0..1 | Observation.Location | C |
+| Violation | notice | Notice | Notice for the associated Violation | 0..1 | Enforcement.Notice | C |
+| Violation | appeal | Appeal | Appeal for the associated Violation | 0..1 | Enforcement.Appeal | C |
 
 **A.1.5.5 Attributes of the "Enforcement" package**
 
 *Table A.13 -- Attributes of the "Enforcement" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| Appeal | appealReason | Appeal reason | The grounds on which the appeal was made. | 1..1 | Enforcement.AppealReasonEnum |
-| Appeal | openedTime | Opened time | The date/time the appeal was opened. | 1..1 | PkCommon.DateTime |
-| Appeal | openedFrom | Opened from | The status of the violation when the appeal was opened, which distinguishes an appeal after payment from one before. | 0..1 | Enforcement.ViolationStatusEnum |
-| Appeal | appellantId | Appellant | The Contact for the party making the appeal, when identified. | 0..1 | PkCommon.VersionedReference (PkCommon.Contact) |
-| Appeal | details | Details | Free-text statement of the appeal. | 0..1 | PkCommon.MultilingualString |
-| Appeal | resolution | Resolution | The outcome of the appeal. | 0..1 | Enforcement.AppealResolutionEnum |
-| Appeal | resolvedTime | Resolved time | The date/time the appeal was decided. | 0..1 | PkCommon.DateTime |
-| Appeal | adjustedAmount | Adjusted amount | The new amount payable when the appeal reduced it. | 0..1 | PkCommon.AmountInCurrency |
-| Appeal | refundPaymentId | Refund payment | The Payment that returned money after an appeal following payment was reduced or dismissed. | 0..1 | PkCommon.VersionedReference (Right.Payment) |
-| EnforcementPolicy | elementId | Place | The element of the Place hierarchy the policy applies to. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| EnforcementPolicy | name | Name | A name for the policy. | 0..1 | PkCommon.MultilingualString |
-| EnforcementPolicy | jurisdiction | Jurisdiction | The legal jurisdiction the rules come from, as an ISO 3166-2 subdivision code. | 0..1 | PkCommon.SubdivisionCode |
-| EnforcementPolicy | legalCitation | Legal citation | The statute, ordinance or regulation the rules summarize. | 0..1 | PkCommon.String |
-| EnforcementPolicy | legalReference | Legal reference | A link to the governing text. | 0..1 | PkCommon.Url |
-| EnforcementPolicy | appealWindow | Appeal window | The period after a notice is issued during which an appeal must be accepted. | 0..1 | PkCommon.Duration |
-| EnforcementPolicy | paymentGracePeriod | Payment grace period | The period after a notice is issued before any escalation may apply. | 0..1 | PkCommon.Duration |
-| EnforcementPolicy | signageRequired | Signage required | Whether a notice may be issued only where Signage was in force when the violation was observed. | 0..1 | PkCommon.Boolean |
-| EnforcementPolicy | unreviewedIssuancePermitted | Unreviewed issuance permitted | Whether a notice may be issued for an automated finding without review by a person. | 0..1 | PkCommon.Boolean |
-| EnforcementPolicy | entryGracePeriod | Entry grace period | The period after entry before a right must cover a stay. Absent means no grace after entry; zero states that there is none. | 0..1 | PkCommon.Duration |
-| EnforcementPolicy | exitGracePeriod | Exit grace period | The period after the last right covering a stay ends before the stay must be over. Absent means no grace before exit; zero states that there is none. | 0..1 | PkCommon.Duration |
-| EnforcementPolicy | endReason | End reason | Why the policy is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum |
-| EnforcementPolicy | signageId | Signage | The signs posted to give notice of this policy. | 0..* | PkCommon.VersionedReference (Place.Signage) |
-| EscalationStep | stepIdentifier | Step identifier | A stable identifier for the step. | 1..1 | PkCommon.String |
-| EscalationStep | afterPeriod | After period | The time after the notice was issued at which the step applies; time spent under appeal does not count. | 1..1 | PkCommon.Duration |
-| EscalationStep | addAmount | Add amount | A fixed amount added by the step. | 0..1 | PkCommon.AmountInCurrency |
-| EscalationStep | addPercentage | Add percentage | A percentage of the current amount added by the step. | 0..1 | PkCommon.Percentage |
-| EscalationStep | description | Description | A description of the step. | 0..1 | PkCommon.MultilingualString |
-| Notice | noticeNumber | Notice number | The number printed on, or sent with, the notice. | 1..1 | PkCommon.String |
-| Notice | issuedTime | Issued time | The date/time the notice was issued. | 1..1 | PkCommon.DateTime |
-| Notice | noticeKind | Notice kind | What kind of notice was issued. | 0..1 | Enforcement.NoticeKindEnum |
-| Notice | deliveryMethod | Delivery method | How the notice reached the keeper or driver. | 0..1 | Enforcement.NoticeDeliveryMethodEnum |
-| Notice | issuerId | Issuer | The Organisation on whose authority the notice was issued. | 0..1 | PkCommon.VersionedReference (PkCommon.Organisation) |
-| NoticeDeliveryRule | detectionMode | Detection mode | The detection modes the rule applies to. | 1..* | Enforcement.DetectionModeEnum |
-| NoticeDeliveryRule | deliveryMethod | Delivery method | The delivery methods that are lawful for those detection modes. | 1..* | Enforcement.NoticeDeliveryMethodEnum |
-| NoticeDeliveryRule | noticeDeadline | Notice deadline | The latest time after the violation was observed at which a notice by these methods may lawfully be issued. | 0..1 | PkCommon.Duration |
-| NoticeDeliveryRule | minimumObservations | Minimum observations | The fewest Observations the violation must carry before such a notice is lawful. | 0..1 | PkCommon.NonNegativeInteger |
-| NoticeDeliveryRule | minimumImages | Minimum images | The fewest evidence Images the violation must carry before such a notice is lawful. | 0..1 | PkCommon.NonNegativeInteger |
-| NoticeDeliveryRule | locationRequired | Location required | Whether the violation must carry a location before such a notice is lawful. | 0..1 | PkCommon.Boolean |
-| PenaltyLimit | maximumAmount | Maximum amount | The highest amount that may be set when the notice is issued. | 0..1 | PkCommon.AmountInCurrency |
-| PenaltyLimit | limitBasis | Limit basis | How the maximum amount applies, for example to the amount at issue or to the total including escalation, and the rule or law that sets it. | 0..1 | PkCommon.MultilingualString |
-| Violation | violationType | Violation type | The kind of violation found. | 1..1 | Enforcement.ViolationTypeEnum |
-| Violation | violationStatus | Violation status | The current state of the violation in its lifecycle. | 1..1 | Enforcement.ViolationStatusEnum |
-| Violation | detectedTime | Detected time | The date/time at which the violation was observed. | 1..1 | PkCommon.DateTime |
-| Violation | elementId | Place | The element of the Place hierarchy where the violation was observed. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| Violation | spaceId | Space id | The specific Space, when the finding is resolved to a space. | 0..1 | PkCommon.VersionedReference (Place.Space) |
-| Violation | observationId | Observation id | The Observations the finding is built from, such as plate reads or sensor events. | 0..* | PkCommon.VersionedReference (Observation.ObservationElement) |
-| Violation | sessionId | Related session | The Session the vehicle was in, when one exists. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| Violation | assignedRightId | Related assigned right | The AssignedRight that came closest to covering the stay, such as an expired permit or a reservation for another zone. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| Violation | amount | Amount | The amount payable on the violation, after any escalation or appeal reduction. | 0..1 | PkCommon.AmountInCurrency |
-| Violation | amountPaid | Amount paid | The total received so far against the amount. | 0..1 | PkCommon.AmountInCurrency |
-| Violation | dueTime | Due time | The date/time by which payment falls due. | 0..1 | PkCommon.DateTime |
-| Violation | paymentId | Payment id | The Payments applied to the violation, in order. | 0..* | PkCommon.VersionedReference (Right.Payment) |
-| Violation | policyId | Policy | The EnforcementPolicy that governed the notice, at the version in force when it was issued. | 0..1 | PkCommon.VersionedReference (Enforcement.EnforcementPolicy) |
-| Violation | signageId | Signage | The Signage in force at the place when the violation was observed, at the versions then in force. | 0..* | PkCommon.VersionedReference (Place.Signage) |
-| ViolationDetection | detectionMode | Detection mode | Whether the violation was found automatically, by an officer guided by a system, or by an officer alone. | 1..1 | Enforcement.DetectionModeEnum |
-| ViolationDetection | equipmentId | Detector | The SupplementalEquipment that detected the violation, such as a camera or a handheld device. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| ViolationDetection | officerId | Officer | The Contact for the enforcement officer who detected or confirmed the violation. | 0..1 | PkCommon.VersionedReference (PkCommon.Contact) |
-| ViolationDetection | confidence | Confidence | The detector's confidence in the finding, from 0 to 1. | 0..1 | PkCommon.Decimal |
-| ViolationDetection | rule | Rule | The identifier of the enforcement rule that produced an automated finding. | 0..1 | PkCommon.String |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Appeal | appealReason | Appeal reason | The grounds on which the appeal was made. | 1..1 | Enforcement.AppealReasonEnum | C |
+| Appeal | openedTime | Opened time | The date/time the appeal was opened. | 1..1 | PkCommon.DateTime | C |
+| Appeal | openedFrom | Opened from | The status of the violation when the appeal was opened, which distinguishes an appeal after payment from one before. | 0..1 | Enforcement.ViolationStatusEnum | C |
+| Appeal | appellantId | Appellant | The Contact for the party making the appeal, when identified. | 0..1 | PkCommon.VersionedReference (PkCommon.Contact) | C |
+| Appeal | details | Details | Free-text statement of the appeal. | 0..1 | PkCommon.MultilingualString | C |
+| Appeal | resolution | Resolution | The outcome of the appeal. | 0..1 | Enforcement.AppealResolutionEnum | C |
+| Appeal | resolvedTime | Resolved time | The date/time the appeal was decided. | 0..1 | PkCommon.DateTime | C |
+| Appeal | adjustedAmount | Adjusted amount | The new amount payable when the appeal reduced it. | 0..1 | PkCommon.AmountInCurrency | C |
+| Appeal | refundPaymentId | Refund payment | The Payment that returned money after an appeal following payment was reduced or dismissed. | 0..1 | PkCommon.VersionedReference (Right.Payment) | C |
+| EnforcementPolicy | elementId | Place | The element of the Place hierarchy the policy applies to. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | C |
+| EnforcementPolicy | name | Name | A name for the policy. | 0..1 | PkCommon.MultilingualString | C |
+| EnforcementPolicy | jurisdiction | Jurisdiction | The legal jurisdiction the rules come from, as an ISO 3166-2 subdivision code. | 0..1 | PkCommon.SubdivisionCode | C |
+| EnforcementPolicy | legalCitation | Legal citation | The statute, ordinance or regulation the rules summarize. | 0..1 | PkCommon.String | C |
+| EnforcementPolicy | legalReference | Legal reference | A link to the governing text. | 0..1 | PkCommon.Url | C |
+| EnforcementPolicy | appealWindow | Appeal window | The period after a notice is issued during which an appeal must be accepted. | 0..1 | PkCommon.Duration | C |
+| EnforcementPolicy | paymentGracePeriod | Payment grace period | The period after a notice is issued before any escalation may apply. | 0..1 | PkCommon.Duration | C |
+| EnforcementPolicy | signageRequired | Signage required | Whether a notice may be issued only where Signage was in force when the violation was observed. | 0..1 | PkCommon.Boolean | C |
+| EnforcementPolicy | unreviewedIssuancePermitted | Unreviewed issuance permitted | Whether a notice may be issued for an automated finding without review by a person. | 0..1 | PkCommon.Boolean | C |
+| EnforcementPolicy | entryGracePeriod | Entry grace period | The period after entry before a right must cover a stay. Absent means no grace after entry; zero states that there is none. | 0..1 | PkCommon.Duration | C |
+| EnforcementPolicy | exitGracePeriod | Exit grace period | The period after the last right covering a stay ends before the stay must be over. Absent means no grace before exit; zero states that there is none. | 0..1 | PkCommon.Duration | C |
+| EnforcementPolicy | endReason | End reason | Why the policy is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum | C |
+| EnforcementPolicy | signageId | Signage | The signs posted to give notice of this policy. | 0..* | PkCommon.VersionedReference (Place.Signage) | C |
+| EscalationStep | stepIdentifier | Step identifier | A stable identifier for the step. | 1..1 | PkCommon.String | C |
+| EscalationStep | afterPeriod | After period | The time after the notice was issued at which the step applies; time spent under appeal does not count. | 1..1 | PkCommon.Duration | C |
+| EscalationStep | addAmount | Add amount | A fixed amount added by the step. | 0..1 | PkCommon.AmountInCurrency | C |
+| EscalationStep | addPercentage | Add percentage | A percentage of the current amount added by the step. | 0..1 | PkCommon.Percentage | C |
+| EscalationStep | description | Description | A description of the step. | 0..1 | PkCommon.MultilingualString | C |
+| Notice | noticeNumber | Notice number | The number printed on, or sent with, the notice. | 1..1 | PkCommon.String | C |
+| Notice | issuedTime | Issued time | The date/time the notice was issued. | 1..1 | PkCommon.DateTime | C |
+| Notice | noticeKind | Notice kind | What kind of notice was issued. | 0..1 | Enforcement.NoticeKindEnum | C |
+| Notice | deliveryMethod | Delivery method | How the notice reached the keeper or driver. | 0..1 | Enforcement.NoticeDeliveryMethodEnum | C |
+| Notice | issuerId | Issuer | The Organisation on whose authority the notice was issued. | 0..1 | PkCommon.VersionedReference (PkCommon.Organisation) | C |
+| NoticeDeliveryRule | detectionMode | Detection mode | The detection modes the rule applies to. | 1..* | Enforcement.DetectionModeEnum | C |
+| NoticeDeliveryRule | deliveryMethod | Delivery method | The delivery methods that are lawful for those detection modes. | 1..* | Enforcement.NoticeDeliveryMethodEnum | C |
+| NoticeDeliveryRule | noticeDeadline | Notice deadline | The latest time after the violation was observed at which a notice by these methods may lawfully be issued. | 0..1 | PkCommon.Duration | C |
+| NoticeDeliveryRule | minimumObservations | Minimum observations | The fewest Observations the violation must carry before such a notice is lawful. | 0..1 | PkCommon.NonNegativeInteger | C |
+| NoticeDeliveryRule | minimumImages | Minimum images | The fewest evidence Images the violation must carry before such a notice is lawful. | 0..1 | PkCommon.NonNegativeInteger | C |
+| NoticeDeliveryRule | locationRequired | Location required | Whether the violation must carry a location before such a notice is lawful. | 0..1 | PkCommon.Boolean | C |
+| PenaltyLimit | maximumAmount | Maximum amount | The highest amount that may be set when the notice is issued. | 0..1 | PkCommon.AmountInCurrency | C |
+| PenaltyLimit | limitBasis | Limit basis | How the maximum amount applies, for example to the amount at issue or to the total including escalation, and the rule or law that sets it. | 0..1 | PkCommon.MultilingualString | C |
+| Violation | violationType | Violation type | The kind of violation found. | 1..1 | Enforcement.ViolationTypeEnum | C |
+| Violation | violationStatus | Violation status | The current state of the violation in its lifecycle. | 1..1 | Enforcement.ViolationStatusEnum | C |
+| Violation | detectedTime | Detected time | The date/time at which the violation was observed. | 1..1 | PkCommon.DateTime | C |
+| Violation | elementId | Place | The element of the Place hierarchy where the violation was observed. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | C |
+| Violation | spaceId | Space id | The specific Space, when the finding is resolved to a space. | 0..1 | PkCommon.VersionedReference (Place.Space) | C |
+| Violation | observationId | Observation id | The Observations the finding is built from, such as plate reads or sensor events. | 0..* | PkCommon.VersionedReference (Observation.ObservationElement) | C |
+| Violation | sessionId | Related session | The Session the vehicle was in, when one exists. | 0..1 | PkCommon.VersionedReference (Session.Session) | C |
+| Violation | assignedRightId | Related assigned right | The AssignedRight that came closest to covering the stay, such as an expired permit or a reservation for another zone. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | C |
+| Violation | amount | Amount | The amount payable on the violation, after any escalation or appeal reduction. | 0..1 | PkCommon.AmountInCurrency | C |
+| Violation | amountPaid | Amount paid | The total received so far against the amount. | 0..1 | PkCommon.AmountInCurrency | C |
+| Violation | dueTime | Due time | The date/time by which payment falls due. | 0..1 | PkCommon.DateTime | C |
+| Violation | paymentId | Payment id | The Payments applied to the violation, in order. | 0..* | PkCommon.VersionedReference (Right.Payment) | C |
+| Violation | policyId | Policy | The EnforcementPolicy that governed the notice, at the version in force when it was issued. | 0..1 | PkCommon.VersionedReference (Enforcement.EnforcementPolicy) | C |
+| Violation | signageId | Signage | The Signage in force at the place when the violation was observed, at the versions then in force. | 0..* | PkCommon.VersionedReference (Place.Signage) | C |
+| ViolationDetection | detectionMode | Detection mode | Whether the violation was found automatically, by an officer guided by a system, or by an officer alone. | 1..1 | Enforcement.DetectionModeEnum | C |
+| ViolationDetection | equipmentId | Detector | The SupplementalEquipment that detected the violation, such as a camera or a handheld device. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | C |
+| ViolationDetection | officerId | Officer | The Contact for the enforcement officer who detected or confirmed the violation. | 0..1 | PkCommon.VersionedReference (PkCommon.Contact) | C |
+| ViolationDetection | confidence | Confidence | The detector's confidence in the finding, from 0 to 1. | 0..1 | PkCommon.Decimal | C |
+| ViolationDetection | rule | Rule | The identifier of the enforcement rule that produced an automated finding. | 0..1 | PkCommon.String | C |
 
 ### A.1.6 "EquipmentDetail" package
 
@@ -358,10 +363,10 @@ There are no proposed specializations in the "Enforcement" package.
 
 *Table A.14 -- Classes of the "EquipmentDetail" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| Camera | new | Camera | An item of supplemental equipment that is a camera, anywhere in a Place: on a lane, a ramp, a level, in a lobby, a stairwell or an elevator, or inside another item such as a payment machine. | D2Class | no |
-| SupplementalEquipment | extends APDS | Supplemental equipment | One type of supplemental equipment, which is available on some site. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Camera | new | Camera | An item of supplemental equipment that is a camera, anywhere in a Place: on a lane, a ramp, a level, in a lobby, a stairwell or an elevator, or inside another item such as a payment machine. | D2Class | no | B |
+| SupplementalEquipment | extends APDS | Supplemental equipment | One type of supplemental equipment, which is available on some site. | D2Class | no | B |
 
 **A.1.6.3 Specializations of the "EquipmentDetail" package**
 
@@ -376,36 +381,36 @@ There are no proposed specializations in the "Enforcement" package.
 
 *Table A.16 -- Associations of the "EquipmentDetail" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| Camera | recorder | Recorder | The video recorder that keeps this camera's pictures. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| SupplementalEquipment | servesAccess | Serves access | The vehicular access (lane) the item serves, where it serves exactly one. | 0..1 | PkCommon.Reference (Place.VehicularAccess) |
-| SupplementalEquipment | builtInto | Built into | The item of equipment this item is built into, such as a camera inside a payment machine. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| SupplementalEquipment | controls | Controls | The barrier, door or gate this item opens, such as the exit verifier that opens a gate. | 0..* | PkCommon.Reference (Place.SupplementalEquipment) |
-| SupplementalEquipment | serviceProvider | Service provider | The organisation that services the item. | 0..1 | PkCommon.Reference (PkCommon.Organisation) |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Camera | recorder | Recorder | The video recorder that keeps this camera's pictures. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| SupplementalEquipment | servesAccess | Serves access | The vehicular access (lane) the item serves, where it serves exactly one. | 0..1 | PkCommon.Reference (Place.VehicularAccess) | B |
+| SupplementalEquipment | builtInto | Built into | The item of equipment this item is built into, such as a camera inside a payment machine. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| SupplementalEquipment | controls | Controls | The barrier, door or gate this item opens, such as the exit verifier that opens a gate. | 0..* | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| SupplementalEquipment | serviceProvider | Service provider | The organisation that services the item. | 0..1 | PkCommon.Reference (PkCommon.Organisation) | B |
 
 **A.1.6.5 Attributes of the "EquipmentDetail" package**
 
 *Table A.17 -- Attributes of the "EquipmentDetail" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| Camera | mounting | Mounting | How the camera is mounted. | 0..1 | Place.CameraMountingEnum |
-| Camera | view | View | What the camera looks at; one camera may cover more than one. | 1..* | Place.CameraViewEnum |
-| Camera | facing | Facing | Whether a camera on a lane, plaza or ramp looks into or out of the Place. | 0..1 | Place.CameraFacingEnum |
-| Camera | primary | Primary | Whether this is the camera to show first for its lane or area. | 0..1 | PkCommon.Boolean |
-| Camera | panTiltZoom | Pan, tilt and zoom | Whether the camera can be panned, tilted and zoomed. | 0..1 | PkCommon.Boolean |
-| Camera | retentionDays | Retention days | How many days the camera's recordings are kept. | 0..1 | PkCommon.NonNegativeInteger |
-| SupplementalEquipment | equipmentRole | Equipment role | What the item does on the lane or in the Place, from a fixed list; it adds to equipmentType and never contradicts it. | 0..1 | Place.EquipmentRoleEnum |
-| SupplementalEquipment | manufacturer | Manufacturer | The maker of the item, as named on it. | 0..1 | PkCommon.String |
-| SupplementalEquipment | model | Model | The maker's model designation of the item. | 0..1 | PkCommon.String |
-| SupplementalEquipment | serialNumber | Serial number | The maker's serial number of the item. | 0..1 | PkCommon.String |
-| SupplementalEquipment | macAddress | MAC address | A hardware address of the item, one per network interface, as twelve lower-case hexadecimal digits without separators; a hardware identity, useful when the serial label is missing. | 0..* | PkCommon.String |
-| SupplementalEquipment | firmwareVersion | Firmware version | The firmware release running on the item. | 0..1 | PkCommon.String |
-| SupplementalEquipment | softwareVersion | Software version | The application software release running on the item, where it runs one. | 0..1 | PkCommon.String |
-| SupplementalEquipment | installationDate | Installation date | The date the item went into service. | 0..1 | PkCommon.Date |
-| SupplementalEquipment | areaType | Area type | The kind of area of the Place the item stands in. | 0..1 | Place.AreaTypeEnum |
-| SupplementalEquipment | levelName | Level name | The label of the level the item stands on, as it is signed. | 0..1 | PkCommon.String |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Camera | mounting | Mounting | How the camera is mounted. | 0..1 | Place.CameraMountingEnum | B |
+| Camera | view | View | What the camera looks at; one camera may cover more than one. | 1..* | Place.CameraViewEnum | B |
+| Camera | facing | Facing | Whether a camera on a lane, plaza or ramp looks into or out of the Place. | 0..1 | Place.CameraFacingEnum | B |
+| Camera | primary | Primary | Whether this is the camera to show first for its lane or area. | 0..1 | PkCommon.Boolean | B |
+| Camera | panTiltZoom | Pan, tilt and zoom | Whether the camera can be panned, tilted and zoomed. | 0..1 | PkCommon.Boolean | B |
+| Camera | retentionDays | Retention days | How many days the camera's recordings are kept. | 0..1 | PkCommon.NonNegativeInteger | B |
+| SupplementalEquipment | equipmentRole | Equipment role | What the item does on the lane or in the Place, from a fixed list; it adds to equipmentType and never contradicts it. | 0..1 | Place.EquipmentRoleEnum | B |
+| SupplementalEquipment | manufacturer | Manufacturer | The maker of the item, as named on it. | 0..1 | PkCommon.String | B |
+| SupplementalEquipment | model | Model | The maker's model designation of the item. | 0..1 | PkCommon.String | B |
+| SupplementalEquipment | serialNumber | Serial number | The maker's serial number of the item. | 0..1 | PkCommon.String | B |
+| SupplementalEquipment | macAddress | MAC address | A hardware address of the item, one per network interface, as twelve lower-case hexadecimal digits without separators; a hardware identity, useful when the serial label is missing. | 0..* | PkCommon.String | B |
+| SupplementalEquipment | firmwareVersion | Firmware version | The firmware release running on the item. | 0..1 | PkCommon.String | B |
+| SupplementalEquipment | softwareVersion | Software version | The application software release running on the item, where it runs one. | 0..1 | PkCommon.String | B |
+| SupplementalEquipment | installationDate | Installation date | The date the item went into service. | 0..1 | PkCommon.Date | B |
+| SupplementalEquipment | areaType | Area type | The kind of area of the Place the item stands in. | 0..1 | Place.AreaTypeEnum | B |
+| SupplementalEquipment | levelName | Level name | The label of the level the item stands on, as it is signed. | 0..1 | PkCommon.String | B |
 
 ### A.1.7 "Observation" package
 
@@ -417,16 +422,16 @@ There are no proposed specializations in the "Enforcement" package.
 
 *Table A.18 -- Classes of the "Observation" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| AlternateRead | new | Alternate read | Another candidate plate the recognition engine considered for the same capture. | D2Class | no |
-| AttributeRead | new | Attribute read | One recognised attribute of an observed vehicle with its own confidence. | D2Class | no |
-| ConditionReport | new | Condition report | The condition of a vehicle as recorded by an attendant or scanning device, for example when taken into or released from valet custody. | D2Class | no |
-| DamageItem | new | Damage item | One finding of damage to an area of a vehicle. | D2Class | no |
-| Image | extends APDS | Image | Class containing information relating to still or moving image observation evidence or a reference to such observation evidence. | D2Class | no |
-| ImageRegion | new | Image region | A rectangle within an image, given as fractions of the image height and width. | D2Class | no |
-| ObservationElement | extends APDS | Observation element | A specific collection of observation details intended to be used for one specific observation instance. | D2VersionedIdentifiable | no |
-| ReadReview | new | Read review | The human-review state of an observation. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AlternateRead | new | Alternate read | Another candidate plate the recognition engine considered for the same capture. | D2Class | no | B |
+| AttributeRead | new | Attribute read | One recognised attribute of an observed vehicle with its own confidence. | D2Class | no | B |
+| ConditionReport | new | Condition report | The condition of a vehicle as recorded by an attendant or scanning device, for example when taken into or released from valet custody. | D2Class | no | B |
+| DamageItem | new | Damage item | One finding of damage to an area of a vehicle. | D2Class | no | B |
+| Image | extends APDS | Image | Class containing information relating to still or moving image observation evidence or a reference to such observation evidence. | D2Class | no | B |
+| ImageRegion | new | Image region | A rectangle within an image, given as fractions of the image height and width. | D2Class | no | B |
+| ObservationElement | extends APDS | Observation element | A specific collection of observation details intended to be used for one specific observation instance. | D2VersionedIdentifiable | no | B |
+| ReadReview | new | Read review | The human-review state of an observation. | D2Class | no | B |
 
 **A.1.7.3 Specializations of the "Observation" package**
 
@@ -436,49 +441,49 @@ There are no proposed specializations in the "Observation" package.
 
 *Table A.19 -- Associations of the "Observation" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| ConditionReport | damageItem | Damage item | Damage item for the associated ConditionReport | 0..* | Observation.DamageItem |
-| Image | plateRegion | Plate region | Plate region for the associated Image | 0..1 | Observation.ImageRegion |
-| ObservationElement | attributeRead | Attribute read | Attribute read for the associated ObservationElement | 0..* | Observation.AttributeRead |
-| ObservationElement | alternateRead | Alternate read | Alternate read for the associated ObservationElement, best first | 0..* | Observation.AlternateRead |
-| ObservationElement | readReview | Read review | Read review for the associated ObservationElement | 0..1 | Observation.ReadReview |
-| ReadReview | originalRead | Original read | The engine's values and confidences before the first correction, for the associated ReadReview | 0..* | Observation.AttributeRead |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ConditionReport | damageItem | Damage item | Damage item for the associated ConditionReport | 0..* | Observation.DamageItem | B |
+| Image | plateRegion | Plate region | Plate region for the associated Image | 0..1 | Observation.ImageRegion | B |
+| ObservationElement | attributeRead | Attribute read | Attribute read for the associated ObservationElement | 0..* | Observation.AttributeRead | B |
+| ObservationElement | alternateRead | Alternate read | Alternate read for the associated ObservationElement, best first | 0..* | Observation.AlternateRead | B |
+| ObservationElement | readReview | Read review | Read review for the associated ObservationElement | 0..1 | Observation.ReadReview | B |
+| ReadReview | originalRead | Original read | The engine's values and confidences before the first correction, for the associated ReadReview | 0..* | Observation.AttributeRead | B |
 
 **A.1.7.5 Attributes of the "Observation" package**
 
 *Table A.20 -- Attributes of the "Observation" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| AlternateRead | plate | Plate | The candidate plate string. | 1..1 | PkCommon.String |
-| AlternateRead | stateProvince | State province | The candidate issuing state, province or other subdivision. | 0..1 | PkCommon.String |
-| AlternateRead | confidence | Confidence | Confidence of the candidate, rescaled to a value between 0 and 1, with 1 being greatest confidence. | 0..1 | PkCommon.Decimal |
-| AttributeRead | readAttribute | Read attribute | Which attribute was recognised. | 1..1 | Observation.ReadAttributeEnum |
-| AttributeRead | value | Value | The recognised value; for plate, country, state, make, model and colour it equals the value carried in the observed credential or vehicle ancillary identification. | 1..1 | PkCommon.String |
-| AttributeRead | confidence | Confidence | Confidence of the recognised value, rescaled to a value between 0 and 1, with 1 being greatest confidence. | 0..1 | PkCommon.Decimal |
-| ConditionReport | notes | Notes | Free-text observations of the vehicle's condition. | 0..1 | PkCommon.MultilingualString |
-| ConditionReport | imageLink | Image link | Resource locator to a photograph or scan of the vehicle. | 0..* | PkCommon.Url |
-| ConditionReport | recordedTime | Recorded time | The date/time the report was recorded. | 0..1 | PkCommon.DateTime |
-| ConditionReport | recordedBy | Recorded by | An identifier of the attendant or device that recorded the report. | 0..1 | PkCommon.String |
-| ConditionReport | customerAcknowledged | Customer acknowledged | Indicates whether the customer acknowledged the report. | 0..1 | PkCommon.Boolean |
-| DamageItem | vehicleArea | Vehicle area | The area of the vehicle, such as front bumper or driver door, from an operator code list. | 1..1 | PkCommon.String |
-| DamageItem | description | Description | Free-text description of the damage. | 0..1 | PkCommon.MultilingualString |
-| DamageItem | severity | Severity | How serious the damage is. | 0..1 | Observation.DamageSeverityEnum |
-| DamageItem | imageLink | Image link | Resource locator to a photograph of the damage. | 0..1 | PkCommon.Url |
-| DamageItem | recordedTime | Recorded time | The date/time the finding was recorded, when added after the report was first made. | 0..1 | PkCommon.DateTime |
-| ImageRegion | top | Top | The top edge as a fraction of the image height, from 0 to 1. | 1..1 | PkCommon.Decimal |
-| ImageRegion | left | Left | The left edge as a fraction of the image width, from 0 to 1. | 1..1 | PkCommon.Decimal |
-| ImageRegion | bottom | Bottom | The bottom edge as a fraction of the image height, from 0 to 1. | 1..1 | PkCommon.Decimal |
-| ImageRegion | right | Right | The right edge as a fraction of the image width, from 0 to 1. | 1..1 | PkCommon.Decimal |
-| ObservationElement | accessDirection | Access direction | Whether the vehicle was entering or leaving the Place, as reported by the recognition system; absent means unknown. | 0..1 | Place.AccessTypeEnum |
-| ObservationElement | movement | Movement | The vehicle's motion relative to the camera. | 0..1 | Observation.VehicleMovementEnum |
-| ObservationElement | plateFace | Plate face | Which plate of the vehicle was read. | 0..1 | Observation.PlateFaceEnum |
-| ObservationElement | speed | Speed | The vehicle's speed in kilometres per hour, when measured. | 0..1 | PkCommon.Float |
-| ReadReview | reviewState | Review state | Where the observation is in review. | 1..1 | Observation.ReadReviewStateEnum |
-| ReadReview | reviewReason | Review reason | Why the observation was sent to review. | 0..* | Observation.ReadReviewReasonEnum |
-| ReadReview | decidedTime | Decided time | The date/time the reviewer decided. | 0..1 | PkCommon.DateTime |
-| ReadReview | decidedBy | Decided by | An identifier of the reviewer. | 0..1 | PkCommon.String |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AlternateRead | plate | Plate | The candidate plate string. | 1..1 | PkCommon.String | B |
+| AlternateRead | stateProvince | State province | The candidate issuing state, province or other subdivision. | 0..1 | PkCommon.String | B |
+| AlternateRead | confidence | Confidence | Confidence of the candidate, rescaled to a value between 0 and 1, with 1 being greatest confidence. | 0..1 | PkCommon.Decimal | B |
+| AttributeRead | readAttribute | Read attribute | Which attribute was recognised. | 1..1 | Observation.ReadAttributeEnum | B |
+| AttributeRead | value | Value | The recognised value; for plate, country, state, make, model and colour it equals the value carried in the observed credential or vehicle ancillary identification. | 1..1 | PkCommon.String | B |
+| AttributeRead | confidence | Confidence | Confidence of the recognised value, rescaled to a value between 0 and 1, with 1 being greatest confidence. | 0..1 | PkCommon.Decimal | B |
+| ConditionReport | notes | Notes | Free-text observations of the vehicle's condition. | 0..1 | PkCommon.MultilingualString | B |
+| ConditionReport | imageLink | Image link | Resource locator to a photograph or scan of the vehicle. | 0..* | PkCommon.Url | B |
+| ConditionReport | recordedTime | Recorded time | The date/time the report was recorded. | 0..1 | PkCommon.DateTime | B |
+| ConditionReport | recordedBy | Recorded by | An identifier of the attendant or device that recorded the report. | 0..1 | PkCommon.String | B |
+| ConditionReport | customerAcknowledged | Customer acknowledged | Indicates whether the customer acknowledged the report. | 0..1 | PkCommon.Boolean | B |
+| DamageItem | vehicleArea | Vehicle area | The area of the vehicle, such as front bumper or driver door, from an operator code list. | 1..1 | PkCommon.String | B |
+| DamageItem | description | Description | Free-text description of the damage. | 0..1 | PkCommon.MultilingualString | B |
+| DamageItem | severity | Severity | How serious the damage is. | 0..1 | Observation.DamageSeverityEnum | B |
+| DamageItem | imageLink | Image link | Resource locator to a photograph of the damage. | 0..1 | PkCommon.Url | B |
+| DamageItem | recordedTime | Recorded time | The date/time the finding was recorded, when added after the report was first made. | 0..1 | PkCommon.DateTime | B |
+| ImageRegion | top | Top | The top edge as a fraction of the image height, from 0 to 1. | 1..1 | PkCommon.Decimal | B |
+| ImageRegion | left | Left | The left edge as a fraction of the image width, from 0 to 1. | 1..1 | PkCommon.Decimal | B |
+| ImageRegion | bottom | Bottom | The bottom edge as a fraction of the image height, from 0 to 1. | 1..1 | PkCommon.Decimal | B |
+| ImageRegion | right | Right | The right edge as a fraction of the image width, from 0 to 1. | 1..1 | PkCommon.Decimal | B |
+| ObservationElement | accessDirection | Access direction | Whether the vehicle was entering or leaving the Place, as reported by the recognition system; absent means unknown. | 0..1 | Place.AccessTypeEnum | B |
+| ObservationElement | movement | Movement | The vehicle's motion relative to the camera. | 0..1 | Observation.VehicleMovementEnum | B |
+| ObservationElement | plateFace | Plate face | Which plate of the vehicle was read. | 0..1 | Observation.PlateFaceEnum | B |
+| ObservationElement | speed | Speed | The vehicle's speed in kilometres per hour, when measured. | 0..1 | PkCommon.Float | B |
+| ReadReview | reviewState | Review state | Where the observation is in review. | 1..1 | Observation.ReadReviewStateEnum | B |
+| ReadReview | reviewReason | Review reason | Why the observation was sent to review. | 0..* | Observation.ReadReviewReasonEnum | B |
+| ReadReview | decidedTime | Decided time | The date/time the reviewer decided. | 0..1 | PkCommon.DateTime | B |
+| ReadReview | decidedBy | Decided by | An identifier of the reviewer. | 0..1 | PkCommon.String | B |
 
 ### A.1.8 "Operations" package (new)
 
@@ -490,10 +495,10 @@ There are no proposed specializations in the "Observation" package.
 
 *Table A.21 -- Classes of the "Operations" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| Alert | new | Alert | An operational condition at an element of a Place or a piece of equipment that needs attention. | D2VersionedIdentifiable | no |
-| SupportInteraction | new | Support interaction | One customer-service contact with a person or an automated agent about a parking matter. | D2VersionedIdentifiable | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Alert | new | Alert | An operational condition at an element of a Place or a piece of equipment that needs attention. | D2VersionedIdentifiable | no | C |
+| SupportInteraction | new | Support interaction | One customer-service contact with a person or an automated agent about a parking matter. | D2VersionedIdentifiable | no | C |
 
 **A.1.8.3 Specializations of the "Operations" package**
 
@@ -503,38 +508,38 @@ There are no proposed specializations in the "Operations" package.
 
 *Table A.22 -- Associations of the "Operations" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| SupportInteraction | identifiedCredential | Identified credential | Identified credential for the associated SupportInteraction | 0..1 | Right.Credential |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| SupportInteraction | identifiedCredential | Identified credential | Identified credential for the associated SupportInteraction | 0..1 | Right.Credential | C |
 
 **A.1.8.5 Attributes of the "Operations" package**
 
 *Table A.23 -- Attributes of the "Operations" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| Alert | alertType | Alert type | The kind of condition. | 1..1 | Operations.AlertTypeEnum |
-| Alert | severity | Severity | How serious the condition is. | 1..1 | Operations.AlertSeverityEnum |
-| Alert | alertStatus | Alert status | The current state of the alert in its lifecycle. | 1..1 | Operations.AlertStatusEnum |
-| Alert | detectionTime | Detection time | The date/time the condition was detected. | 1..1 | PkCommon.DateTime |
-| Alert | occurrenceTime | Occurrence time | The date/time the condition actually began, which may precede its detection. | 0..1 | PkCommon.DateTime |
-| Alert | expiryTime | Expiry time | The date/time after which the alert lapses if it has not been resolved. | 0..1 | PkCommon.DateTime |
-| Alert | elementId | Place | The element of the Place hierarchy where the condition was detected. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| Alert | equipmentId | Source equipment | The SupplementalEquipment that reported or is affected by the condition. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| Alert | relatedEntityId | Related entity | The record the condition concerns, such as a Session, an AssignedRight or a Violation. | 0..1 | PkCommon.Reference |
-| Alert | description | Description | A human-readable description of the condition. | 0..1 | PkCommon.MultilingualString |
-| SupportInteraction | channel | Channel | How the contact was made. | 1..1 | PkCommon.InteractionChannelEnum |
-| SupportInteraction | agentType | Agent type | Whether the contact was handled by a person or an automated agent. | 1..1 | Operations.SupportAgentTypeEnum |
-| SupportInteraction | startTime | Start time | The date/time the contact began. | 1..1 | PkCommon.DateTime |
-| SupportInteraction | endTime | End time | The date/time the contact ended. | 0..1 | PkCommon.DateTime |
-| SupportInteraction | elementId | Place | The element of the Place hierarchy the contact concerned. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| SupportInteraction | issueType | Issue type | The kind of problem the contact was about. | 0..1 | Operations.SupportIssueTypeEnum |
-| SupportInteraction | summary | Summary | A short summary of the outcome, not a transcript. | 0..1 | PkCommon.MultilingualString |
-| SupportInteraction | sessionId | Session id | The Session the contact concerned, if any. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| SupportInteraction | assignedRightId | Assigned right id | The AssignedRight the contact concerned, if any. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| SupportInteraction | rightHolderId | Right holder id | The RightHolder the contact concerned, if any. | 0..1 | PkCommon.Reference (Right.RightHolder) |
-| SupportInteraction | resolved | Resolved | Whether the problem was resolved during the contact. | 0..1 | PkCommon.Boolean |
-| SupportInteraction | externalIdentifier | External identifier | The identifier the contact centre's own system uses for the contact. | 0..1 | PkCommon.ExternalIdentifier |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Alert | alertType | Alert type | The kind of condition. | 1..1 | Operations.AlertTypeEnum | C |
+| Alert | severity | Severity | How serious the condition is. | 1..1 | Operations.AlertSeverityEnum | C |
+| Alert | alertStatus | Alert status | The current state of the alert in its lifecycle. | 1..1 | Operations.AlertStatusEnum | C |
+| Alert | detectionTime | Detection time | The date/time the condition was detected. | 1..1 | PkCommon.DateTime | C |
+| Alert | occurrenceTime | Occurrence time | The date/time the condition actually began, which may precede its detection. | 0..1 | PkCommon.DateTime | C |
+| Alert | expiryTime | Expiry time | The date/time after which the alert lapses if it has not been resolved. | 0..1 | PkCommon.DateTime | C |
+| Alert | elementId | Place | The element of the Place hierarchy where the condition was detected. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | C |
+| Alert | equipmentId | Source equipment | The SupplementalEquipment that reported or is affected by the condition. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | C |
+| Alert | relatedEntityId | Related entity | The record the condition concerns, such as a Session, an AssignedRight or a Violation. | 0..1 | PkCommon.Reference | C |
+| Alert | description | Description | A human-readable description of the condition. | 0..1 | PkCommon.MultilingualString | C |
+| SupportInteraction | channel | Channel | How the contact was made. | 1..1 | PkCommon.InteractionChannelEnum | C |
+| SupportInteraction | agentType | Agent type | Whether the contact was handled by a person or an automated agent. | 1..1 | Operations.SupportAgentTypeEnum | C |
+| SupportInteraction | startTime | Start time | The date/time the contact began. | 1..1 | PkCommon.DateTime | C |
+| SupportInteraction | endTime | End time | The date/time the contact ended. | 0..1 | PkCommon.DateTime | C |
+| SupportInteraction | elementId | Place | The element of the Place hierarchy the contact concerned. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | C |
+| SupportInteraction | issueType | Issue type | The kind of problem the contact was about. | 0..1 | Operations.SupportIssueTypeEnum | C |
+| SupportInteraction | summary | Summary | A short summary of the outcome, not a transcript. | 0..1 | PkCommon.MultilingualString | C |
+| SupportInteraction | sessionId | Session id | The Session the contact concerned, if any. | 0..1 | PkCommon.VersionedReference (Session.Session) | C |
+| SupportInteraction | assignedRightId | Assigned right id | The AssignedRight the contact concerned, if any. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | C |
+| SupportInteraction | rightHolderId | Right holder id | The RightHolder the contact concerned, if any. | 0..1 | PkCommon.Reference (Right.RightHolder) | C |
+| SupportInteraction | resolved | Resolved | Whether the problem was resolved during the contact. | 0..1 | PkCommon.Boolean | C |
+| SupportInteraction | externalIdentifier | External identifier | The identifier the contact centre's own system uses for the contact. | 0..1 | PkCommon.ExternalIdentifier | C |
 
 ### A.1.9 "PlateList" package (new)
 
@@ -546,11 +551,11 @@ There are no proposed specializations in the "Operations" package.
 
 *Table A.24 -- Classes of the "PlateList" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| PlateList | new | Plate list | A list of credentials, typically licence plates, kept by an operator or authority, with a category and the behaviour that applies when a listed credential is seen at each Place. | D2VersionedIdentifiable | no |
-| PlateListEntry | new | Plate list entry | One credential on a plate list, with when it is in force and why it was listed. | D2VersionedIdentifiable | no |
-| PlateListPlaceFlags | new | Plate list place flags | What a plate list does at one element of the Place Hierarchy. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| PlateList | new | Plate list | A list of credentials, typically licence plates, kept by an operator or authority, with a category and the behaviour that applies when a listed credential is seen at each Place. | D2VersionedIdentifiable | no | B |
+| PlateListEntry | new | Plate list entry | One credential on a plate list, with when it is in force and why it was listed. | D2VersionedIdentifiable | no | B |
+| PlateListPlaceFlags | new | Plate list place flags | What a plate list does at one element of the Place Hierarchy. | D2Class | no | B |
 
 **A.1.9.3 Specializations of the "PlateList" package**
 
@@ -560,35 +565,35 @@ There are no proposed specializations in the "PlateList" package.
 
 *Table A.25 -- Associations of the "PlateList" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| PlateList | validity | Validity | Validity for the associated PlateList: when it applies and whether it is active, planned or suspended. | 1..1 | PkCommon.Validity |
-| PlateList | placeFlags | Place flags | Place flags for the associated PlateList | 0..* | Right.PlateListPlaceFlags |
-| PlateListEntry | listedCredential | Listed credential | Listed credential for the associated PlateListEntry | 1..1 | Right.PresentedCredential |
-| PlateListEntry | entryValidity | Entry validity | Entry validity for the associated PlateListEntry | 0..1 | PkCommon.OverallPeriod |
-| PlateListEntry | amountOwed | Amount owed | Amount owed for the associated PlateListEntry | 0..1 | PkCommon.AmountInCurrency |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| PlateList | validity | Validity | Validity for the associated PlateList: when it applies and whether it is active, planned or suspended. | 1..1 | PkCommon.Validity | B |
+| PlateList | placeFlags | Place flags | Place flags for the associated PlateList | 0..* | Right.PlateListPlaceFlags | B |
+| PlateListEntry | listedCredential | Listed credential | Listed credential for the associated PlateListEntry | 1..1 | Right.PresentedCredential | B |
+| PlateListEntry | entryValidity | Entry validity | Entry validity for the associated PlateListEntry | 0..1 | PkCommon.OverallPeriod | B |
+| PlateListEntry | amountOwed | Amount owed | Amount owed for the associated PlateListEntry | 0..1 | PkCommon.AmountInCurrency | B |
 
 **A.1.9.5 Attributes of the "PlateList" package**
 
 *Table A.26 -- Attributes of the "PlateList" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| PlateList | name | Name | Name of the list. | 1..* | PkCommon.MultilingualString |
-| PlateList | category | Category | The category of the list, which states what a match means. | 1..1 | Right.PlateListCategoryEnum |
-| PlateList | ownerId | Owner | The organisation that maintains the list. | 0..1 | PkCommon.VersionedReference (PkCommon.Organisation) |
-| PlateList | description | Description | Free-text description of the list. | 0..* | PkCommon.MultilingualString |
-| PlateList | endReason | End reason | Why the list is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum |
-| PlateListEntry | plateListId | Plate list id | Reference to the PlateList the entry belongs to. | 1..1 | PkCommon.VersionedReference (Right.PlateList) |
-| PlateListEntry | jurisdiction | Jurisdiction | The jurisdiction that issued the plate, such as a state, province or country. | 0..1 | PkCommon.String |
-| PlateListEntry | noticeCount | Notice count | The number of unresolved notices the list owner records against the credential. | 0..1 | PkCommon.NonNegativeInteger |
-| PlateListEntry | ownerReference | Owner reference | The list owner's own case or file reference. | 0..1 | PkCommon.String |
-| PlateListEntry | note | Note | Free-text reason the credential was listed. | 0..1 | PkCommon.String |
-| PlateListEntry | vehicleDescription | Vehicle description | A description of the vehicle that helps an officer confirm a match. | 0..* | PkCommon.MultilingualString |
-| PlateListPlaceFlags | elementId | Element id | Reference to the element within the Place Hierarchy the flags apply to. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| PlateListPlaceFlags | enforced | Enforced | Indicates whether a match counts for compliance or enforcement at the element, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean |
-| PlateListPlaceFlags | alertOnArrival | Alert on arrival | Indicates whether a match raises an alert when the vehicle arrives, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean |
-| PlateListPlaceFlags | refuseService | Refuse service | Indicates whether a match refuses service at the element, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| PlateList | name | Name | Name of the list. | 1..* | PkCommon.MultilingualString | B |
+| PlateList | category | Category | The category of the list, which states what a match means. | 1..1 | Right.PlateListCategoryEnum | B |
+| PlateList | ownerId | Owner | The organisation that maintains the list. | 0..1 | PkCommon.VersionedReference (PkCommon.Organisation) | B |
+| PlateList | description | Description | Free-text description of the list. | 0..* | PkCommon.MultilingualString | B |
+| PlateList | endReason | End reason | Why the list is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum | B |
+| PlateListEntry | plateListId | Plate list id | Reference to the PlateList the entry belongs to. | 1..1 | PkCommon.VersionedReference (Right.PlateList) | B |
+| PlateListEntry | jurisdiction | Jurisdiction | The jurisdiction that issued the plate, such as a state, province or country. | 0..1 | PkCommon.String | B |
+| PlateListEntry | noticeCount | Notice count | The number of unresolved notices the list owner records against the credential. | 0..1 | PkCommon.NonNegativeInteger | B |
+| PlateListEntry | ownerReference | Owner reference | The list owner's own case or file reference. | 0..1 | PkCommon.String | B |
+| PlateListEntry | note | Note | Free-text reason the credential was listed. | 0..1 | PkCommon.String | B |
+| PlateListEntry | vehicleDescription | Vehicle description | A description of the vehicle that helps an officer confirm a match. | 0..* | PkCommon.MultilingualString | B |
+| PlateListPlaceFlags | elementId | Element id | Reference to the element within the Place Hierarchy the flags apply to. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| PlateListPlaceFlags | enforced | Enforced | Indicates whether a match counts for compliance or enforcement at the element, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean | B |
+| PlateListPlaceFlags | alertOnArrival | Alert on arrival | Indicates whether a match raises an alert when the vehicle arrives, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean | B |
+| PlateListPlaceFlags | refuseService | Refuse service | Indicates whether a match refuses service at the element, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean | B |
 
 ### A.1.10 "Rates" package
 
@@ -600,10 +605,10 @@ There are no proposed specializations in the "PlateList" package.
 
 *Table A.27 -- Classes of the "Rates" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| RateTable | extends APDS | Rate table | A specific set of rate charges relating to one or more locations and optionally one set of eligibility criteria (existing APDS class; the attributes below are proposed additions). | D2VersionedIdentifiable | no |
-| ValidationBenefit | new | Validation benefit | What a merchant validation is worth when applied to a Session: a fixed value, a proportionate discount, or an amount of comped time, with a plain-language description. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| RateTable | extends APDS | Rate table | A specific set of rate charges relating to one or more locations and optionally one set of eligibility criteria (existing APDS class; the attributes below are proposed additions). | D2VersionedIdentifiable | no | B |
+| ValidationBenefit | new | Validation benefit | What a merchant validation is worth when applied to a Session: a fixed value, a proportionate discount, or an amount of comped time, with a plain-language description. | D2Class | no | B |
 
 **A.1.10.3 Specializations of the "Rates" package**
 
@@ -621,13 +626,13 @@ There are no proposed associations in the "Rates" package.
 
 *Table A.29 -- Attributes of the "Rates" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| RateTable | negotiable | Negotiable | Indicates whether the RateTable may be offered to a specific customer as a negotiated rate, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean |
-| RateTable | negotiatedRateLabel | Negotiated rate label | Short label shown to an agent or partner when the RateTable is offered as a negotiated rate. | 0..* | PkCommon.MultilingualString |
-| RateTable | negotiationNote | Negotiation note | Free-text guidance for the party offering the RateTable as a negotiated rate; informative only. | 0..* | PkCommon.MultilingualString |
-| ValidationBenefit | discountDuration | Discount duration | Amount of parking time comped by the validation, valued at the applicable RateTable. | 0..1 | PkCommon.Duration |
-| ValidationBenefit | description | Description | Plain-language statement of what the validation is worth, for receipts and customer service. | 1..* | PkCommon.MultilingualString |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| RateTable | negotiable | Negotiable | Indicates whether the RateTable may be offered to a specific customer as a negotiated rate, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean | B |
+| RateTable | negotiatedRateLabel | Negotiated rate label | Short label shown to an agent or partner when the RateTable is offered as a negotiated rate. | 0..* | PkCommon.MultilingualString | B |
+| RateTable | negotiationNote | Negotiation note | Free-text guidance for the party offering the RateTable as a negotiated rate; informative only. | 0..* | PkCommon.MultilingualString | B |
+| ValidationBenefit | discountDuration | Discount duration | Amount of parking time comped by the validation, valued at the applicable RateTable. | 0..1 | PkCommon.Duration | B |
+| ValidationBenefit | description | Description | Plain-language statement of what the validation is worth, for receipts and customer service. | 1..* | PkCommon.MultilingualString | B |
 
 ### A.1.11 "Right" package
 
@@ -639,17 +644,17 @@ There are no proposed associations in the "Rates" package.
 
 *Table A.30 -- Classes of the "Right" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| AssignedRight | extends APDS | Assigned right | AssignedRight indicates the granting of a specific RightSpecification to a specific RightHolder (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no |
-| CredentialAssigned | extends APDS | Credential assigned | Information concerning a specific credential that is used for verification for one AssignedRight (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no |
-| CredentialMedia | new | Credential media | The physical or virtual item on which a credential was issued, such as a card, fob, transponder or hangtag, distinct from the read technology given by the credential type. | D2Class | no |
-| CredentialSuspension | new | Credential suspension | Details of a temporary suspension of an assigned credential, present while its status is suspended. | D2Class | no |
-| OverageBilling | new | Overage billing | How a vehicle parked beyond the maximum number of concurrent vehicles of an AssignedRight is charged. | D2Class | no |
-| Payment | extends APDS | Payment | Lightweight record of payment for associated AssignedRight (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no |
-| PresentedCredential | new | Presented credential | A credential type and identification as read, presented, observed or listed, whether or not it matches a credential assigned to any AssignedRight. The type is inherited from Credential. | D2Class | no |
-| RateSold | new | Rate sold | The rate or product a payment bought, as the seller names it. | D2Class | no |
-| RightHolder | extends APDS | Right holder | Information concerning a specific holder of a granted right (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AssignedRight | extends APDS | Assigned right | AssignedRight indicates the granting of a specific RightSpecification to a specific RightHolder (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no | B |
+| CredentialAssigned | extends APDS | Credential assigned | Information concerning a specific credential that is used for verification for one AssignedRight (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no | B |
+| CredentialMedia | new | Credential media | The physical or virtual item on which a credential was issued, such as a card, fob, transponder or hangtag, distinct from the read technology given by the credential type. | D2Class | no | B |
+| CredentialSuspension | new | Credential suspension | Details of a temporary suspension of an assigned credential, present while its status is suspended. | D2Class | no | B |
+| OverageBilling | new | Overage billing | How a vehicle parked beyond the maximum number of concurrent vehicles of an AssignedRight is charged. | D2Class | no | B |
+| Payment | extends APDS | Payment | Lightweight record of payment for associated AssignedRight (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no | B |
+| PresentedCredential | new | Presented credential | A credential type and identification as read, presented, observed or listed, whether or not it matches a credential assigned to any AssignedRight. The type is inherited from Credential. | D2Class | no | B |
+| RateSold | new | Rate sold | The rate or product a payment bought, as the seller names it. | D2Class | no | B |
+| RightHolder | extends APDS | Right holder | Information concerning a specific holder of a granted right (existing APDS class; the attributes and associations below are proposed additions). | D2VersionedIdentifiable | no | B |
 
 **A.1.11.3 Specializations of the "Right" package**
 
@@ -664,54 +669,54 @@ There are no proposed associations in the "Rates" package.
 
 *Table A.32 -- Associations of the "Right" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| AssignedRight | overageBilling | Overage billing | Overage billing for the associated AssignedRight | 0..1 | Right.OverageBilling |
-| CredentialAssigned | credentialValidity | Credential validity | Credential validity for the associated CredentialAssigned | 0..1 | PkCommon.OverallPeriod |
-| CredentialAssigned | credentialMedia | Credential media | Credential media for the associated CredentialAssigned | 0..1 | Right.CredentialMedia |
-| CredentialAssigned | credentialSuspension | Credential suspension | Credential suspension for the associated CredentialAssigned | 0..1 | Right.CredentialSuspension |
-| CredentialMedia | deposit | Deposit | Deposit for the associated CredentialMedia | 0..1 | PkCommon.AmountInCurrency |
-| OverageBilling | dayRate | Day rate | Day rate for the associated OverageBilling | 0..1 | PkCommon.AmountInCurrency |
-| Payment | refundedAmount | Refunded amount | Refunded amount for the associated Payment: the cumulative amount given back so far | 0..1 | PkCommon.AmountInCurrency |
-| Payment | rateSold | Rate sold | Rate sold for the associated Payment | 0..1 | Right.RateSold |
-| RightHolder | accountBalance | Account balance | Account balance for the associated RightHolder | 0..1 | PkCommon.AmountInCurrency |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AssignedRight | overageBilling | Overage billing | Overage billing for the associated AssignedRight | 0..1 | Right.OverageBilling | B |
+| CredentialAssigned | credentialValidity | Credential validity | Credential validity for the associated CredentialAssigned | 0..1 | PkCommon.OverallPeriod | B |
+| CredentialAssigned | credentialMedia | Credential media | Credential media for the associated CredentialAssigned | 0..1 | Right.CredentialMedia | B |
+| CredentialAssigned | credentialSuspension | Credential suspension | Credential suspension for the associated CredentialAssigned | 0..1 | Right.CredentialSuspension | B |
+| CredentialMedia | deposit | Deposit | Deposit for the associated CredentialMedia | 0..1 | PkCommon.AmountInCurrency | B |
+| OverageBilling | dayRate | Day rate | Day rate for the associated OverageBilling | 0..1 | PkCommon.AmountInCurrency | B |
+| Payment | refundedAmount | Refunded amount | Refunded amount for the associated Payment: the cumulative amount given back so far | 0..1 | PkCommon.AmountInCurrency | B |
+| Payment | rateSold | Rate sold | Rate sold for the associated Payment | 0..1 | Right.RateSold | B |
+| RightHolder | accountBalance | Account balance | Account balance for the associated RightHolder | 0..1 | PkCommon.AmountInCurrency | B |
 
 **A.1.11.5 Attributes of the "Right" package**
 
 *Table A.33 -- Attributes of the "Right" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| AssignedRight | reservationState | Reservation state | The state of an AssignedRight that is a reservation; absent when the AssignedRight is not a reservation. | 0..1 | Right.ReservationStateEnum |
-| AssignedRight | checkInSessionId | Check-in session id | Reference to the Session that used the reservation. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| AssignedRight | noShowTime | No show after | The date/time after which a reservation not yet used becomes a no show, as set by the issuer. | 0..1 | PkCommon.DateTime |
-| AssignedRight | renewsAssignedRightId | Renews assigned right id | Reference to the AssignedRight that this AssignedRight renews. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| AssignedRight | renewedByAssignedRightId | Renewed by assigned right id | Reference to the AssignedRight that renewed this AssignedRight. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| AssignedRight | maxConcurrentVehicles | Maximum concurrent vehicles | The number of the AssignedRight's vehicles that may be parked at the Place at the same time; absent means all of them. | 0..1 | PkCommon.NonNegativeInteger |
-| CredentialAssigned | credentialStatus | Credential status | The current lifecycle status of the assigned credential. | 0..1 | Right.CredentialStatusEnum |
-| CredentialAssigned | replacesCredentialId | Replaces credential id | Reference to the assigned credential this credential succeeded. | 0..1 | PkCommon.Reference (Right.CredentialAssigned) |
-| CredentialAssigned | replacedByCredentialId | Replaced by credential id | Reference to the assigned credential that succeeded this one, when its status is replaced. | 0..1 | PkCommon.Reference (Right.CredentialAssigned) |
-| CredentialMedia | mediaForm | Media form | The physical or virtual form of the item the credential was issued on. | 1..1 | Right.CredentialMediaFormEnum |
-| CredentialMedia | serialNumber | Serial number | Manufacturer or stock serial number of the physical item, distinct from the identification the reader reads. | 0..1 | PkCommon.String |
-| CredentialMedia | batch | Batch | Stock batch or print run of the physical item. | 0..1 | PkCommon.String |
-| CredentialMedia | issuanceTime | Issuance time | The date/time the item was handed to the holder. | 0..1 | PkCommon.DateTime |
-| CredentialMedia | depositStatus | Deposit status | What has happened to a deposit taken for the physical item. | 0..1 | Right.DepositStatusEnum |
-| CredentialSuspension | suspensionReason | Suspension reason | Free-text or code-list reason the credential was suspended. | 0..1 | PkCommon.String |
-| CredentialSuspension | suspendedUntilTime | Suspended until | The date/time the suspension ends automatically; absent when the credential stays suspended until resumed. | 0..1 | PkCommon.DateTime |
-| OverageBilling | overageBillingMode | Overage billing mode | The way an overage vehicle is charged. | 1..1 | Right.OverageBillingModeEnum |
-| Payment | paymentStatus | Payment status | The outcome of the payment as reported by the payment layer. | 0..1 | Right.PaymentStatusEnum |
-| Payment | captureStatus | Capture status | Whether the funds of an approved payment have been collected or are only authorised; absent means captured. | 0..1 | Right.CaptureStatusEnum |
-| Payment | meansOfPayment | Means of payment | How the customer paid, using the means of payment APDS defines for Places. | 0..1 | Place.MeansOfPaymentEnum |
-| Payment | paymentChannel | Payment channel | Where the payment was taken. | 0..1 | PkCommon.InteractionChannelEnum |
-| Payment | elementId | Element id | Reference to the element within the Place Hierarchy at which the payment was taken. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| PresentedCredential | credentialIdentification | Credential identification | The value read from the credential, such as a card number, tag identifier or plate. | 1..1 | PkCommon.String |
-| RateSold | rateTableId | Rate table id | Reference to the RateTable, at the version applied, when the rate came from the published rate deck. | 0..1 | PkCommon.VersionedReference (Rates.RateTable) |
-| RateSold | sellerRateIdentifier | Seller rate identifier | The seller's own identifier for the rate. | 0..1 | PkCommon.String |
-| RateSold | rateName | Rate name | The name of the rate as shown to the customer. | 0..* | PkCommon.MultilingualString |
-| RateSold | rateProduct | Rate product | The kind of product the rate sold. | 0..1 | Right.RateProductEnum |
-| RateSold | rateClass | Rate class | How the price of the rate was arrived at. | 0..1 | Right.RateClassEnum |
-| RightHolder | accountStatus | Account status | Whether the RightHolder's account is enabled for use. | 0..1 | Right.AccountStatusEnum |
-| RightHolder | elementId | Element id | Reference to an element within the Place Hierarchy at which the account is valid. | 0..* | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AssignedRight | reservationState | Reservation state | The state of an AssignedRight that is a reservation; absent when the AssignedRight is not a reservation. | 0..1 | Right.ReservationStateEnum | B |
+| AssignedRight | checkInSessionId | Check-in session id | Reference to the Session that used the reservation. | 0..1 | PkCommon.VersionedReference (Session.Session) | B |
+| AssignedRight | noShowTime | No show after | The date/time after which a reservation not yet used becomes a no show, as set by the issuer. | 0..1 | PkCommon.DateTime | B |
+| AssignedRight | renewsAssignedRightId | Renews assigned right id | Reference to the AssignedRight that this AssignedRight renews. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | B |
+| AssignedRight | renewedByAssignedRightId | Renewed by assigned right id | Reference to the AssignedRight that renewed this AssignedRight. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | B |
+| AssignedRight | maxConcurrentVehicles | Maximum concurrent vehicles | The number of the AssignedRight's vehicles that may be parked at the Place at the same time; absent means all of them. | 0..1 | PkCommon.NonNegativeInteger | B |
+| CredentialAssigned | credentialStatus | Credential status | The current lifecycle status of the assigned credential. | 0..1 | Right.CredentialStatusEnum | B |
+| CredentialAssigned | replacesCredentialId | Replaces credential id | Reference to the assigned credential this credential succeeded. | 0..1 | PkCommon.Reference (Right.CredentialAssigned) | B |
+| CredentialAssigned | replacedByCredentialId | Replaced by credential id | Reference to the assigned credential that succeeded this one, when its status is replaced. | 0..1 | PkCommon.Reference (Right.CredentialAssigned) | B |
+| CredentialMedia | mediaForm | Media form | The physical or virtual form of the item the credential was issued on. | 1..1 | Right.CredentialMediaFormEnum | B |
+| CredentialMedia | serialNumber | Serial number | Manufacturer or stock serial number of the physical item, distinct from the identification the reader reads. | 0..1 | PkCommon.String | B |
+| CredentialMedia | batch | Batch | Stock batch or print run of the physical item. | 0..1 | PkCommon.String | B |
+| CredentialMedia | issuanceTime | Issuance time | The date/time the item was handed to the holder. | 0..1 | PkCommon.DateTime | B |
+| CredentialMedia | depositStatus | Deposit status | What has happened to a deposit taken for the physical item. | 0..1 | Right.DepositStatusEnum | B |
+| CredentialSuspension | suspensionReason | Suspension reason | Free-text or code-list reason the credential was suspended. | 0..1 | PkCommon.String | B |
+| CredentialSuspension | suspendedUntilTime | Suspended until | The date/time the suspension ends automatically; absent when the credential stays suspended until resumed. | 0..1 | PkCommon.DateTime | B |
+| OverageBilling | overageBillingMode | Overage billing mode | The way an overage vehicle is charged. | 1..1 | Right.OverageBillingModeEnum | B |
+| Payment | paymentStatus | Payment status | The outcome of the payment as reported by the payment layer. | 0..1 | Right.PaymentStatusEnum | B |
+| Payment | captureStatus | Capture status | Whether the funds of an approved payment have been collected or are only authorised; absent means captured. | 0..1 | Right.CaptureStatusEnum | B |
+| Payment | meansOfPayment | Means of payment | How the customer paid, using the means of payment APDS defines for Places. | 0..1 | Place.MeansOfPaymentEnum | B |
+| Payment | paymentChannel | Payment channel | Where the payment was taken. | 0..1 | PkCommon.InteractionChannelEnum | B |
+| Payment | elementId | Element id | Reference to the element within the Place Hierarchy at which the payment was taken. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| PresentedCredential | credentialIdentification | Credential identification | The value read from the credential, such as a card number, tag identifier or plate. | 1..1 | PkCommon.String | B |
+| RateSold | rateTableId | Rate table id | Reference to the RateTable, at the version applied, when the rate came from the published rate deck. | 0..1 | PkCommon.VersionedReference (Rates.RateTable) | B |
+| RateSold | sellerRateIdentifier | Seller rate identifier | The seller's own identifier for the rate. | 0..1 | PkCommon.String | B |
+| RateSold | rateName | Rate name | The name of the rate as shown to the customer. | 0..* | PkCommon.MultilingualString | B |
+| RateSold | rateProduct | Rate product | The kind of product the rate sold. | 0..1 | Right.RateProductEnum | B |
+| RateSold | rateClass | Rate class | How the price of the rate was arrived at. | 0..1 | Right.RateClassEnum | B |
+| RightHolder | accountStatus | Account status | Whether the RightHolder's account is enabled for use. | 0..1 | Right.AccountStatusEnum | B |
+| RightHolder | elementId | Element id | Reference to an element within the Place Hierarchy at which the account is valid. | 0..* | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
 
 ### A.1.12 "Session" package
 
@@ -723,15 +728,15 @@ There are no proposed associations in the "Rates" package.
 
 *Table A.34 -- Classes of the "Session" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| AccessEvent | new | Access event | One presentation of a credential at an entry or exit point of a Place, and whether access was granted. | D2Identifiable | no |
-| MatchEvidence | new | Match evidence | How a link between a Session and another record was established and how strong it is. | D2Class | no |
-| Session | extends APDS | Session | A Session describes the actual act of using a Right Specification, and may contain multiple segments. | D2VersionedIdentifiable | no |
-| SessionClosure | new | Session closure | Why and how a Session ended. | D2Class | no |
-| SessionRead | new | Session read | One observation attached to a Session, with the part it played in the visit. | D2Class | no |
-| ValetTicket | new | Valet ticket | The custody record for one vehicle left with a valet service, from drop-off to handback. | D2VersionedIdentifiable | no |
-| ValidationRedemption | new | Validation redemption | One validation applied to one Session, as recorded by the channel that applied it. | D2VersionedIdentifiable | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AccessEvent | new | Access event | One presentation of a credential at an entry or exit point of a Place, and whether access was granted. | D2Identifiable | no | B |
+| MatchEvidence | new | Match evidence | How a link between a Session and another record was established and how strong it is. | D2Class | no | B |
+| Session | extends APDS | Session | A Session describes the actual act of using a Right Specification, and may contain multiple segments. | D2VersionedIdentifiable | no | B |
+| SessionClosure | new | Session closure | Why and how a Session ended. | D2Class | no | B |
+| SessionRead | new | Session read | One observation attached to a Session, with the part it played in the visit. | D2Class | no | B |
+| ValetTicket | new | Valet ticket | The custody record for one vehicle left with a valet service, from drop-off to handback. | D2VersionedIdentifiable | no | B |
+| ValidationRedemption | new | Validation redemption | One validation applied to one Session, as recorded by the channel that applied it. | D2VersionedIdentifiable | no | B |
 
 **A.1.12.3 Specializations of the "Session" package**
 
@@ -741,76 +746,76 @@ There are no proposed specializations in the "Session" package.
 
 *Table A.35 -- Associations of the "Session" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| AccessEvent | presentedCredential | Presented credential | Presented credential for the associated AccessEvent | 0..1 | Right.PresentedCredential |
-| Session | sessionRead | Session read | Session read for the associated Session | 0..* | Session.SessionRead |
-| Session | sessionClosure | Session closure | Session closure for the associated Session | 0..1 | Session.SessionClosure |
-| Session | matchEvidence | Match evidence | Match evidence for the associated Session | 0..* | Session.MatchEvidence |
-| ValetTicket | identifiedVehicle | Identified vehicle | Identified vehicle for the associated ValetTicket | 0..1 | PkCommon.VehicleAncillaryIdentification |
-| ValetTicket | dropOffCondition | Drop off condition | Condition report recorded at drop-off for the associated ValetTicket | 0..1 | Observation.ConditionReport |
-| ValetTicket | handbackCondition | Handback condition | Condition report recorded at handback for the associated ValetTicket | 0..1 | Observation.ConditionReport |
-| ValetTicket | vehicleCredential | Vehicle credential | Vehicle credential for the associated ValetTicket | 0..1 | Right.PresentedCredential |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AccessEvent | presentedCredential | Presented credential | Presented credential for the associated AccessEvent | 0..1 | Right.PresentedCredential | B |
+| Session | sessionRead | Session read | Session read for the associated Session | 0..* | Session.SessionRead | B |
+| Session | sessionClosure | Session closure | Session closure for the associated Session | 0..1 | Session.SessionClosure | B |
+| Session | matchEvidence | Match evidence | Match evidence for the associated Session | 0..* | Session.MatchEvidence | B |
+| ValetTicket | identifiedVehicle | Identified vehicle | Identified vehicle for the associated ValetTicket | 0..1 | PkCommon.VehicleAncillaryIdentification | B |
+| ValetTicket | dropOffCondition | Drop off condition | Condition report recorded at drop-off for the associated ValetTicket | 0..1 | Observation.ConditionReport | B |
+| ValetTicket | handbackCondition | Handback condition | Condition report recorded at handback for the associated ValetTicket | 0..1 | Observation.ConditionReport | B |
+| ValetTicket | vehicleCredential | Vehicle credential | Vehicle credential for the associated ValetTicket | 0..1 | Right.PresentedCredential | B |
 
 **A.1.12.5 Attributes of the "Session" package**
 
 *Table A.36 -- Attributes of the "Session" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| AccessEvent | occurredTime | Occurred at | The date/time of the access attempt. | 1..1 | PkCommon.DateTime |
-| AccessEvent | direction | Direction | Whether the attempt was to enter or to leave, using the APDS access type values entry and exit. | 1..1 | Place.AccessTypeEnum |
-| AccessEvent | outcome | Outcome | Whether access was granted or denied. | 1..1 | Session.AccessOutcomeEnum |
-| AccessEvent | denialReason | Denial reason | Why access was denied, when it was denied. | 0..1 | Session.AccessDenialReasonEnum |
-| AccessEvent | credentialId | Credential id | The assigned credential the presented value matched, when one matched. | 0..1 | PkCommon.Reference (Right.CredentialAssigned) |
-| AccessEvent | elementId | Element id | The element of the Place Hierarchy where the attempt occurred. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| AccessEvent | vehicularAccessId | Vehicular access id | The vehicular access (lane) where the attempt occurred. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| AccessEvent | equipmentId | Equipment id | The reader or other supplemental equipment that read the credential. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| AccessEvent | sessionId | Session id | The Session opened or closed by a granted access. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| MatchEvidence | targetId | Target | The record at the other end of the link, such as an AssignedRight or an observation. | 1..1 | PkCommon.Reference |
-| MatchEvidence | matchType | Match type | The kind of link. | 1..1 | Session.MatchTypeEnum |
-| MatchEvidence | applied | Applied | Indicates whether the link was acted on; false records a link kept only for evaluation. | 1..1 | PkCommon.Boolean |
-| MatchEvidence | decidedBy | Decided by | Whether software or a person made the link. | 0..1 | Session.MatchDecisionEnum |
-| MatchEvidence | decidedTime | Decided time | The date/time the link was made. | 0..1 | PkCommon.DateTime |
-| Session | parentSessionId | Parent session | The Session of the wider visit this Session is part of, for a Session kept for an area inside a Place. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| Session | lifecycle | Lifecycle | How settled the Session is, from open while the vehicle is present to final when no further revision is expected. | 0..1 | Session.SessionLifecycleEnum |
-| Session | passThrough | Pass through | Indicates a stay in an area shorter than the area's minimum dwell, which is not scored or charged. | 0..1 | PkCommon.Boolean |
-| SessionClosure | endReason | End reason | Why the Session ended. | 0..1 | Session.SessionEndReasonEnum |
-| SessionClosure | endInferred | End inferred | Indicates that the end time was set by a rule rather than observed. | 0..1 | PkCommon.Boolean |
-| SessionClosure | startObserved | Start observed | Indicates whether the start time was observed; false means the start time is a placeholder for a Session whose entry was never seen. | 0..1 | PkCommon.Boolean |
-| SessionClosure | closureRule | Closure rule | The name of the operator rule that closed the Session, when a rule closed it. | 0..1 | PkCommon.String |
-| SessionRead | observationId | Observation element | The observation attached to the Session. | 1..1 | PkCommon.Reference (Observation.ObservationElement) |
-| SessionRead | role | Role | The part the observation played in the visit. | 1..1 | Session.SessionReadRoleEnum |
-| SessionRead | representative | Representative | Indicates the one observation that stands for the visit when a single image or read is shown. | 0..1 | PkCommon.Boolean |
-| ValetTicket | elementId | Element id | The Place or valet stand that took custody. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| ValetTicket | sessionId | Session id | The Session for the stay. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| ValetTicket | assignedRightId | Assigned right id | The AssignedRight issued for the valet stay, when the operator issues one. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) |
-| ValetTicket | ticketNumber | Ticket number | The number printed on the claim ticket or shown to the customer. | 0..1 | PkCommon.String |
-| ValetTicket | valetStatus | Valet status | Where the vehicle is in the custody process. | 1..1 | Session.ValetStatusEnum |
-| ValetTicket | customerContactPointId | Customer contact | The contact point used to verify the customer and tell them when the vehicle is ready. | 0..1 | PkCommon.Reference (PkCommon.ContactPoint) |
-| ValetTicket | dropOffTime | Drop off time | The date/time the valet took custody of the vehicle. | 1..1 | PkCommon.DateTime |
-| ValetTicket | spaceId | Space id | The Space where the vehicle is parked, when the Place is mapped by space. | 0..1 | PkCommon.VersionedReference (Place.Space) |
-| ValetTicket | parkedTime | Parked time | The date/time the vehicle was parked. | 0..1 | PkCommon.DateTime |
-| ValetTicket | retrievalRequestedTime | Retrieval requested time | The date/time the customer asked for the vehicle. | 0..1 | PkCommon.DateTime |
-| ValetTicket | retrievalScheduledTime | Retrieval scheduled for | The date/time the customer asked the vehicle to be ready, for a scheduled pickup. | 0..1 | PkCommon.DateTime |
-| ValetTicket | retrievalChannel | Retrieval channel | How the customer asked for the vehicle. | 0..1 | PkCommon.InteractionChannelEnum |
-| ValetTicket | promisedTime | Promised time | The date/time the vehicle is promised at the pickup point. | 0..1 | PkCommon.DateTime |
-| ValetTicket | stagedTime | Staged time | The date/time the vehicle reached the pickup point. | 0..1 | PkCommon.DateTime |
-| ValetTicket | handbackTime | Handback time | The date/time the vehicle was handed back. | 0..1 | PkCommon.DateTime |
-| ValetTicket | handbackVerification | Handback verification | How the person collecting the vehicle was verified. | 0..1 | Session.HandbackVerificationEnum |
-| ValidationRedemption | validationProgramId | Validation program | The validation program the redemption draws on. | 0..1 | PkCommon.VersionedReference (Right.ValidationProgram) |
-| ValidationRedemption | sessionId | Session id | The Session the validation was applied to. | 0..1 | PkCommon.VersionedReference (Session.Session) |
-| ValidationRedemption | elementId | Element id | The element of the Place Hierarchy where the validation was applied. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| ValidationRedemption | appliedTime | Applied time | The date/time the validation was applied. | 1..1 | PkCommon.DateTime |
-| ValidationRedemption | channel | Channel | The channel through which the validation was applied. | 1..1 | PkCommon.InteractionChannelEnum |
-| ValidationRedemption | redemptionStatus | Redemption status | Whether the redemption stands or has been reversed. | 1..1 | Session.ValidationRedemptionStatusEnum |
-| ValidationRedemption | validationId | Validation id | The identification carried in Segment.validationId for this redemption. | 0..1 | PkCommon.String |
-| ValidationRedemption | instrumentCode | Instrument code | The validation code, coupon or ticket number redeemed, when the channel used one. | 0..1 | PkCommon.String |
-| ValidationRedemption | ticketNumber | Ticket number | The parking ticket number the validation was applied to, when the Session is ticketed. | 0..1 | PkCommon.String |
-| ValidationRedemption | amountReduced | Amount reduced | The actual reduction of the amount due, which may be less than the program's nominal benefit. | 0..1 | PkCommon.AmountInCurrency |
-| ValidationRedemption | durationComped | Duration comped | The parking time given free of charge by the validation. | 0..1 | PkCommon.Duration |
-| ValidationRedemption | reversalTime | Reversal time | The date/time the redemption was reversed. | 0..1 | PkCommon.DateTime |
-| ValidationRedemption | reversalReason | Reversal reason | Free-text reason the redemption was reversed. | 0..1 | PkCommon.MultilingualString |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| AccessEvent | occurredTime | Occurred at | The date/time of the access attempt. | 1..1 | PkCommon.DateTime | B |
+| AccessEvent | direction | Direction | Whether the attempt was to enter or to leave, using the APDS access type values entry and exit. | 1..1 | Place.AccessTypeEnum | B |
+| AccessEvent | outcome | Outcome | Whether access was granted or denied. | 1..1 | Session.AccessOutcomeEnum | B |
+| AccessEvent | denialReason | Denial reason | Why access was denied, when it was denied. | 0..1 | Session.AccessDenialReasonEnum | B |
+| AccessEvent | credentialId | Credential id | The assigned credential the presented value matched, when one matched. | 0..1 | PkCommon.Reference (Right.CredentialAssigned) | B |
+| AccessEvent | elementId | Element id | The element of the Place Hierarchy where the attempt occurred. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| AccessEvent | vehicularAccessId | Vehicular access id | The vehicular access (lane) where the attempt occurred. | 0..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| AccessEvent | equipmentId | Equipment id | The reader or other supplemental equipment that read the credential. | 0..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| AccessEvent | sessionId | Session id | The Session opened or closed by a granted access. | 0..1 | PkCommon.VersionedReference (Session.Session) | B |
+| MatchEvidence | targetId | Target | The record at the other end of the link, such as an AssignedRight or an observation. | 1..1 | PkCommon.Reference | B |
+| MatchEvidence | matchType | Match type | The kind of link. | 1..1 | Session.MatchTypeEnum | B |
+| MatchEvidence | applied | Applied | Indicates whether the link was acted on; false records a link kept only for evaluation. | 1..1 | PkCommon.Boolean | B |
+| MatchEvidence | decidedBy | Decided by | Whether software or a person made the link. | 0..1 | Session.MatchDecisionEnum | B |
+| MatchEvidence | decidedTime | Decided time | The date/time the link was made. | 0..1 | PkCommon.DateTime | B |
+| Session | parentSessionId | Parent session | The Session of the wider visit this Session is part of, for a Session kept for an area inside a Place. | 0..1 | PkCommon.VersionedReference (Session.Session) | B |
+| Session | lifecycle | Lifecycle | How settled the Session is, from open while the vehicle is present to final when no further revision is expected. | 0..1 | Session.SessionLifecycleEnum | B |
+| Session | passThrough | Pass through | Indicates a stay in an area shorter than the area's minimum dwell, which is not scored or charged. | 0..1 | PkCommon.Boolean | B |
+| SessionClosure | endReason | End reason | Why the Session ended. | 0..1 | Session.SessionEndReasonEnum | B |
+| SessionClosure | endInferred | End inferred | Indicates that the end time was set by a rule rather than observed. | 0..1 | PkCommon.Boolean | B |
+| SessionClosure | startObserved | Start observed | Indicates whether the start time was observed; false means the start time is a placeholder for a Session whose entry was never seen. | 0..1 | PkCommon.Boolean | B |
+| SessionClosure | closureRule | Closure rule | The name of the operator rule that closed the Session, when a rule closed it. | 0..1 | PkCommon.String | B |
+| SessionRead | observationId | Observation element | The observation attached to the Session. | 1..1 | PkCommon.Reference (Observation.ObservationElement) | B |
+| SessionRead | role | Role | The part the observation played in the visit. | 1..1 | Session.SessionReadRoleEnum | B |
+| SessionRead | representative | Representative | Indicates the one observation that stands for the visit when a single image or read is shown. | 0..1 | PkCommon.Boolean | B |
+| ValetTicket | elementId | Element id | The Place or valet stand that took custody. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| ValetTicket | sessionId | Session id | The Session for the stay. | 0..1 | PkCommon.VersionedReference (Session.Session) | B |
+| ValetTicket | assignedRightId | Assigned right id | The AssignedRight issued for the valet stay, when the operator issues one. | 0..1 | PkCommon.VersionedReference (Right.AssignedRight) | B |
+| ValetTicket | ticketNumber | Ticket number | The number printed on the claim ticket or shown to the customer. | 0..1 | PkCommon.String | B |
+| ValetTicket | valetStatus | Valet status | Where the vehicle is in the custody process. | 1..1 | Session.ValetStatusEnum | B |
+| ValetTicket | customerContactPointId | Customer contact | The contact point used to verify the customer and tell them when the vehicle is ready. | 0..1 | PkCommon.Reference (PkCommon.ContactPoint) | B |
+| ValetTicket | dropOffTime | Drop off time | The date/time the valet took custody of the vehicle. | 1..1 | PkCommon.DateTime | B |
+| ValetTicket | spaceId | Space id | The Space where the vehicle is parked, when the Place is mapped by space. | 0..1 | PkCommon.VersionedReference (Place.Space) | B |
+| ValetTicket | parkedTime | Parked time | The date/time the vehicle was parked. | 0..1 | PkCommon.DateTime | B |
+| ValetTicket | retrievalRequestedTime | Retrieval requested time | The date/time the customer asked for the vehicle. | 0..1 | PkCommon.DateTime | B |
+| ValetTicket | retrievalScheduledTime | Retrieval scheduled for | The date/time the customer asked the vehicle to be ready, for a scheduled pickup. | 0..1 | PkCommon.DateTime | B |
+| ValetTicket | retrievalChannel | Retrieval channel | How the customer asked for the vehicle. | 0..1 | PkCommon.InteractionChannelEnum | B |
+| ValetTicket | promisedTime | Promised time | The date/time the vehicle is promised at the pickup point. | 0..1 | PkCommon.DateTime | B |
+| ValetTicket | stagedTime | Staged time | The date/time the vehicle reached the pickup point. | 0..1 | PkCommon.DateTime | B |
+| ValetTicket | handbackTime | Handback time | The date/time the vehicle was handed back. | 0..1 | PkCommon.DateTime | B |
+| ValetTicket | handbackVerification | Handback verification | How the person collecting the vehicle was verified. | 0..1 | Session.HandbackVerificationEnum | B |
+| ValidationRedemption | validationProgramId | Validation program | The validation program the redemption draws on. | 0..1 | PkCommon.VersionedReference (Right.ValidationProgram) | B |
+| ValidationRedemption | sessionId | Session id | The Session the validation was applied to. | 0..1 | PkCommon.VersionedReference (Session.Session) | B |
+| ValidationRedemption | elementId | Element id | The element of the Place Hierarchy where the validation was applied. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| ValidationRedemption | appliedTime | Applied time | The date/time the validation was applied. | 1..1 | PkCommon.DateTime | B |
+| ValidationRedemption | channel | Channel | The channel through which the validation was applied. | 1..1 | PkCommon.InteractionChannelEnum | B |
+| ValidationRedemption | redemptionStatus | Redemption status | Whether the redemption stands or has been reversed. | 1..1 | Session.ValidationRedemptionStatusEnum | B |
+| ValidationRedemption | validationId | Validation id | The identification carried in Segment.validationId for this redemption. | 0..1 | PkCommon.String | B |
+| ValidationRedemption | instrumentCode | Instrument code | The validation code, coupon or ticket number redeemed, when the channel used one. | 0..1 | PkCommon.String | B |
+| ValidationRedemption | ticketNumber | Ticket number | The parking ticket number the validation was applied to, when the Session is ticketed. | 0..1 | PkCommon.String | B |
+| ValidationRedemption | amountReduced | Amount reduced | The actual reduction of the amount due, which may be less than the program's nominal benefit. | 0..1 | PkCommon.AmountInCurrency | B |
+| ValidationRedemption | durationComped | Duration comped | The parking time given free of charge by the validation. | 0..1 | PkCommon.Duration | B |
+| ValidationRedemption | reversalTime | Reversal time | The date/time the redemption was reversed. | 0..1 | PkCommon.DateTime | B |
+| ValidationRedemption | reversalReason | Reversal reason | Free-text reason the redemption was reversed. | 0..1 | PkCommon.MultilingualString | B |
 
 ### A.1.13 "Signage" package (new)
 
@@ -822,9 +827,9 @@ There are no proposed specializations in the "Session" package.
 
 *Table A.37 -- Classes of the "Signage" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| Signage | new | Signage | A record of a sign posted at a Place, its wording, where it stands and when it was in force. | D2VersionedIdentifiable | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Signage | new | Signage | A record of a sign posted at a Place, its wording, where it stands and when it was in force. | D2VersionedIdentifiable | no | B |
 
 **A.1.13.3 Specializations of the "Signage" package**
 
@@ -834,24 +839,24 @@ There are no proposed specializations in the "Signage" package.
 
 *Table A.38 -- Associations of the "Signage" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| Signage | validity | Validity | Validity for the associated Signage: when it applies and whether it is active, planned or suspended. | 1..1 | PkCommon.Validity |
-| Signage | location | Location | Location for the associated Signage | 0..1 | PkCommon.PointLocation |
-| Signage | recordType | Record type | Record type for the associated Signage | 0..1 | PkCommon.RecordType |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Signage | validity | Validity | Validity for the associated Signage: when it applies and whether it is active, planned or suspended. | 1..1 | PkCommon.Validity | B |
+| Signage | location | Location | Location for the associated Signage | 0..1 | PkCommon.PointLocation | B |
+| Signage | recordType | Record type | Record type for the associated Signage | 0..1 | PkCommon.RecordType | B |
 
 **A.1.13.5 Attributes of the "Signage" package**
 
 *Table A.39 -- Attributes of the "Signage" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| Signage | elementId | Element id | Reference to the element within the Place hierarchy that the sign governs; the sign applies to that element and the elements below it. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| Signage | signText | Sign text | The wording posted on the sign, verbatim, in each language shown. | 1..1 | PkCommon.MultilingualString |
-| Signage | signType | Sign type | The kind of sign. | 0..1 | Place.SignTypeEnum |
-| Signage | otherSignType | Other sign type | Any other kind of sign, if enumeration literal 'other' is used. | 0..1 | PkCommon.MultilingualString |
-| Signage | photoUrl | Photo URL | Specifies a Universal resource locator (URL) at which a photo of the sign as posted can be found. | 0..1 | PkCommon.Url |
-| Signage | endReason | End reason | Why the sign is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Signage | elementId | Element id | Reference to the element within the Place hierarchy that the sign governs; the sign applies to that element and the elements below it. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| Signage | signText | Sign text | The wording posted on the sign, verbatim, in each language shown. | 1..1 | PkCommon.MultilingualString | B |
+| Signage | signType | Sign type | The kind of sign. | 0..1 | Place.SignTypeEnum | B |
+| Signage | otherSignType | Other sign type | Any other kind of sign, if enumeration literal 'other' is used. | 0..1 | PkCommon.MultilingualString | B |
+| Signage | photoUrl | Photo URL | Specifies a Universal resource locator (URL) at which a photo of the sign as posted can be found. | 0..1 | PkCommon.Url | B |
+| Signage | endReason | End reason | Why the sign is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum | B |
 
 ### A.1.14 "SupplementalFacility" package
 
@@ -863,9 +868,9 @@ There are no proposed specializations in the "Signage" package.
 
 *Table A.40 -- Classes of the "SupplementalFacility" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| EquipmentStatus | new | Equipment status | The operational state of one item of supplemental equipment at a point in time, reported separately from the description of the equipment. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| EquipmentStatus | new | Equipment status | The operational state of one item of supplemental equipment at a point in time, reported separately from the description of the equipment. | D2Class | no | B |
 
 **A.1.14.3 Specializations of the "SupplementalFacility" package**
 
@@ -875,21 +880,21 @@ There are no proposed specializations in the "SupplementalFacility" package.
 
 *Table A.41 -- Associations of the "SupplementalFacility" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| EquipmentStatus | recordType | Record type | Record type for the associated EquipmentStatus | 0..1 | PkCommon.RecordType |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| EquipmentStatus | recordType | Record type | Record type for the associated EquipmentStatus | 0..1 | PkCommon.RecordType | B |
 
 **A.1.14.5 Attributes of the "SupplementalFacility" package**
 
 *Table A.42 -- Attributes of the "SupplementalFacility" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| EquipmentStatus | equipmentId | Equipment id | Reference to the supplemental equipment whose state is reported. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| EquipmentStatus | equipmentStatus | Equipment status | The operational state of the equipment. | 1..1 | Place.EquipmentStatusEnum |
-| EquipmentStatus | otherEquipmentStatus | Other equipment status | A state taken from a user-defined code list, used when equipmentStatus is 'other'. | 0..1 | PkCommon.ReferencedCodeListEntry |
-| EquipmentStatus | statusChangeTime | Status change time | The date/time at which the equipment entered the reported state. | 0..1 | PkCommon.DateTime |
-| EquipmentStatus | lastCommunicationTime | Last communication | The date/time at which the equipment was last heard from by the reporting system. | 0..1 | PkCommon.DateTime |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| EquipmentStatus | equipmentId | Equipment id | Reference to the supplemental equipment whose state is reported. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| EquipmentStatus | equipmentStatus | Equipment status | The operational state of the equipment. | 1..1 | Place.EquipmentStatusEnum | B |
+| EquipmentStatus | otherEquipmentStatus | Other equipment status | A state taken from a user-defined code list, used when equipmentStatus is 'other'. | 0..1 | PkCommon.ReferencedCodeListEntry | B |
+| EquipmentStatus | statusChangeTime | Status change time | The date/time at which the equipment entered the reported state. | 0..1 | PkCommon.DateTime | B |
+| EquipmentStatus | lastCommunicationTime | Last communication | The date/time at which the equipment was last heard from by the reporting system. | 0..1 | PkCommon.DateTime | B |
 
 ### A.1.15 "Tolling" package (new)
 
@@ -901,10 +906,10 @@ There are no proposed specializations in the "SupplementalFacility" package.
 
 *Table A.43 -- Classes of the "Tolling" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| TollDispute | new | Toll dispute | A challenge to a toll charge and its outcome. | D2Class | no |
-| TollTransaction | new | Toll transaction | A toll charge assembled from one or more observations of a vehicle at a toll point, with its price, settlement and any dispute. | D2VersionedIdentifiable | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| TollDispute | new | Toll dispute | A challenge to a toll charge and its outcome. | D2Class | no | B |
+| TollTransaction | new | Toll transaction | A toll charge assembled from one or more observations of a vehicle at a toll point, with its price, settlement and any dispute. | D2VersionedIdentifiable | no | B |
 
 **A.1.15.3 Specializations of the "Tolling" package**
 
@@ -914,28 +919,28 @@ There are no proposed specializations in the "Tolling" package.
 
 *Table A.44 -- Associations of the "Tolling" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| TollTransaction | tollDispute | Toll dispute | Toll dispute for the associated TollTransaction | 0..1 | Observation.TollDispute |
-| TollTransaction | vehicleCredential | Vehicle credential | Vehicle credential for the associated TollTransaction | 0..1 | Right.PresentedCredential |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| TollTransaction | tollDispute | Toll dispute | Toll dispute for the associated TollTransaction | 0..1 | Observation.TollDispute | B |
+| TollTransaction | vehicleCredential | Vehicle credential | Vehicle credential for the associated TollTransaction | 0..1 | Right.PresentedCredential | B |
 
 **A.1.15.5 Attributes of the "Tolling" package**
 
 *Table A.45 -- Attributes of the "Tolling" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| TollDispute | disputeReason | Dispute reason | Why the charge was challenged. | 1..1 | Observation.TollDisputeReasonEnum |
-| TollDispute | openedTime | Opened time | The date/time the dispute was opened. | 0..1 | PkCommon.DateTime |
-| TollDispute | resolvedTime | Resolved time | The date/time the dispute was resolved. | 0..1 | PkCommon.DateTime |
-| TollDispute | disputeResolution | Dispute resolution | How the dispute was resolved. | 0..1 | Observation.TollDisputeResolutionEnum |
-| TollDispute | disputedById | Disputed by | The party on whose behalf the dispute was raised; absent when the operator raised it. | 0..1 | PkCommon.Reference |
-| TollDispute | originalPricing | Original pricing | The amount charged before an adjusting resolution changed it. | 0..1 | PkCommon.AmountInCurrency |
-| TollTransaction | tollPointId | Toll point | The supplemental equipment where the vehicle was charged. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) |
-| TollTransaction | observationId | Observation element id | The observations the charge is built from. | 0..* | PkCommon.Reference (Observation.ObservationElement) |
-| TollTransaction | pricing | Pricing | The amount charged. | 0..1 | PkCommon.AmountInCurrency |
-| TollTransaction | paymentId | Payment id | The payment that settles the charge. | 0..1 | PkCommon.Reference (Right.Payment) |
-| TollTransaction | transactionStatus | Transaction status | Where the charge is in its lifecycle. | 1..1 | Observation.TollTransactionStatusEnum |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| TollDispute | disputeReason | Dispute reason | Why the charge was challenged. | 1..1 | Observation.TollDisputeReasonEnum | B |
+| TollDispute | openedTime | Opened time | The date/time the dispute was opened. | 0..1 | PkCommon.DateTime | B |
+| TollDispute | resolvedTime | Resolved time | The date/time the dispute was resolved. | 0..1 | PkCommon.DateTime | B |
+| TollDispute | disputeResolution | Dispute resolution | How the dispute was resolved. | 0..1 | Observation.TollDisputeResolutionEnum | B |
+| TollDispute | disputedById | Disputed by | The party on whose behalf the dispute was raised; absent when the operator raised it. | 0..1 | PkCommon.Reference | B |
+| TollDispute | originalPricing | Original pricing | The amount charged before an adjusting resolution changed it. | 0..1 | PkCommon.AmountInCurrency | B |
+| TollTransaction | tollPointId | Toll point | The supplemental equipment where the vehicle was charged. | 1..1 | PkCommon.Reference (Place.SupplementalEquipment) | B |
+| TollTransaction | observationId | Observation element id | The observations the charge is built from. | 0..* | PkCommon.Reference (Observation.ObservationElement) | B |
+| TollTransaction | pricing | Pricing | The amount charged. | 0..1 | PkCommon.AmountInCurrency | B |
+| TollTransaction | paymentId | Payment id | The payment that settles the charge. | 0..1 | PkCommon.Reference (Right.Payment) | B |
+| TollTransaction | transactionStatus | Transaction status | Where the charge is in its lifecycle. | 1..1 | Observation.TollTransactionStatusEnum | B |
 
 ### A.1.16 "Validation" package (new)
 
@@ -947,13 +952,13 @@ There are no proposed specializations in the "Tolling" package.
 
 *Table A.46 -- Classes of the "Validation" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| ValidationBilling | new | Validation billing | How the operator charges the provider for validations applied under a program. | D2Class | no |
-| ValidationInstrument | new | Validation instrument | One validation code or token and its current status. | D2Identifiable | no |
-| ValidationIssuance | new | Validation issuance | A batch of validation instruments, such as printed codes, QR codes, stamps or digital tokens, issued under a program. | D2VersionedIdentifiable | no |
-| ValidationProgram | new | Validation program | A merchant's enrolment to validate parking at a Place: who the provider is, what each validation is worth, the rules that bound it and how the merchant is billed. | D2VersionedIdentifiable | no |
-| ValidationRules | new | Validation rules | The limits that bound when a validation of a program may be applied. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ValidationBilling | new | Validation billing | How the operator charges the provider for validations applied under a program. | D2Class | no | B |
+| ValidationInstrument | new | Validation instrument | One validation code or token and its current status. | D2Identifiable | no | B |
+| ValidationIssuance | new | Validation issuance | A batch of validation instruments, such as printed codes, QR codes, stamps or digital tokens, issued under a program. | D2VersionedIdentifiable | no | B |
+| ValidationProgram | new | Validation program | A merchant's enrolment to validate parking at a Place: who the provider is, what each validation is worth, the rules that bound it and how the merchant is billed. | D2VersionedIdentifiable | no | B |
+| ValidationRules | new | Validation rules | The limits that bound when a validation of a program may be applied. | D2Class | no | B |
 
 **A.1.16.3 Specializations of the "Validation" package**
 
@@ -963,46 +968,46 @@ There are no proposed specializations in the "Validation" package.
 
 *Table A.47 -- Associations of the "Validation" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| ValidationBilling | unitPrice | Unit price | Unit price for the associated ValidationBilling: what the provider pays per validation; absent means billed at the amount actually reduced | 0..1 | PkCommon.AmountInCurrency |
-| ValidationInstrument | validity | Validity | Validity for the associated ValidationInstrument: when it applies and whether it is active, planned or suspended. | 0..1 | PkCommon.Validity |
-| ValidationIssuance | validity | Validity | Validity for the associated ValidationIssuance: when it applies and whether it is active, planned or suspended. | 0..1 | PkCommon.Validity |
-| ValidationProgram | validity | Validity | Validity for the associated ValidationProgram: when it applies and whether it is active, planned or suspended. | 1..1 | PkCommon.Validity |
-| ValidationProgram | benefit | Benefit | Benefit for the associated ValidationProgram | 1..1 | Rates.ValidationBenefit |
-| ValidationProgram | validationRules | Validation rules | Validation rules for the associated ValidationProgram | 0..1 | Right.ValidationRules |
-| ValidationProgram | validationBilling | Validation billing | Validation billing for the associated ValidationProgram | 0..1 | Right.ValidationBilling |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ValidationBilling | unitPrice | Unit price | Unit price for the associated ValidationBilling: what the provider pays per validation; absent means billed at the amount actually reduced | 0..1 | PkCommon.AmountInCurrency | B |
+| ValidationInstrument | validity | Validity | Validity for the associated ValidationInstrument: when it applies and whether it is active, planned or suspended. | 0..1 | PkCommon.Validity | B |
+| ValidationIssuance | validity | Validity | Validity for the associated ValidationIssuance: when it applies and whether it is active, planned or suspended. | 0..1 | PkCommon.Validity | B |
+| ValidationProgram | validity | Validity | Validity for the associated ValidationProgram: when it applies and whether it is active, planned or suspended. | 1..1 | PkCommon.Validity | B |
+| ValidationProgram | benefit | Benefit | Benefit for the associated ValidationProgram | 1..1 | Rates.ValidationBenefit | B |
+| ValidationProgram | validationRules | Validation rules | Validation rules for the associated ValidationProgram | 0..1 | Right.ValidationRules | B |
+| ValidationProgram | validationBilling | Validation billing | Validation billing for the associated ValidationProgram | 0..1 | Right.ValidationBilling | B |
 
 **A.1.16.5 Attributes of the "Validation" package**
 
 *Table A.48 -- Attributes of the "Validation" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| ValidationBilling | billingModel | Billing model | Who bears the cost of validations under the program. | 1..1 | Right.ValidationBillingModelEnum |
-| ValidationBilling | merchantShare | Merchant share | The percentage of the amount reduced that the provider pays under a split model. | 0..1 | PkCommon.Percentage |
-| ValidationBilling | billingCycle | Billing cycle | How often the provider is billed. | 0..1 | Right.ValidationBillingCycleEnum |
-| ValidationInstrument | instrumentCode | Instrument code | The code printed on or carried by the instrument. | 1..1 | PkCommon.String |
-| ValidationInstrument | validationProgramId | Program id | Reference to the ValidationProgram the instrument belongs to. | 1..1 | PkCommon.VersionedReference (Right.ValidationProgram) |
-| ValidationInstrument | issuanceId | Issuance id | Reference to the ValidationIssuance the instrument was issued in. | 0..1 | PkCommon.VersionedReference (Right.ValidationIssuance) |
-| ValidationInstrument | instrumentStatus | Instrument status | The current status of the instrument. | 1..1 | Right.ValidationInstrumentStatusEnum |
-| ValidationInstrument | redemptionId | Redemption id | Reference to the validation redemption that consumed the instrument, when redeemed. | 0..1 | PkCommon.VersionedReference (Session.ValidationRedemption) |
-| ValidationIssuance | validationProgramId | Program id | Reference to the ValidationProgram the instruments were issued under. | 1..1 | PkCommon.VersionedReference (Right.ValidationProgram) |
-| ValidationIssuance | quantity | Quantity | The number of instruments in the batch. | 1..1 | PkCommon.NonNegativeInteger |
-| ValidationIssuance | issuanceMethod | Issuance method | The form of the instruments in the batch. | 1..1 | Right.ValidationIssuanceMethodEnum |
-| ValidationIssuance | issuedTo | Issued to | Free-text identification of the person or outlet the stock was handed to. | 0..1 | PkCommon.String |
-| ValidationIssuance | issuanceStatus | Issuance status | Whether the batch is in force or has been voided. | 1..1 | Right.ValidationIssuanceStatusEnum |
-| ValidationProgram | elementId | Element id | Reference to the element within the Place Hierarchy at which the program validates parking. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) |
-| ValidationProgram | providerId | Provider | The merchant or other organisation that provides the validation. | 1..1 | PkCommon.VersionedReference (PkCommon.Organisation) |
-| ValidationProgram | name | Name | Name of the program shown on receipts and to agents. | 0..* | PkCommon.MultilingualString |
-| ValidationProgram | validationProduct | Validation product | Provider-defined code naming the validation product. | 0..1 | PkCommon.String |
-| ValidationProgram | issuanceMethod | Issuance method | The forms of instrument the program may issue. | 0..* | Right.ValidationIssuanceMethodEnum |
-| ValidationProgram | endReason | End reason | Why the programme is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum |
-| ValidationRules | maxPerSession | Maximum per session | The number of validations of the program that may be applied to one Session. | 0..1 | PkCommon.NonNegativeInteger |
-| ValidationRules | maxPerDay | Maximum per day | The number of validations of the program that may be applied per calendar day at the Place. | 0..1 | PkCommon.NonNegativeInteger |
-| ValidationRules | validityWindow | Validity window | How long after issuance an instrument of the program may be redeemed. | 0..1 | PkCommon.Duration |
-| ValidationRules | stackable | Stackable | Indicates whether the program may be combined with other programs on the same Session, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean |
-| ValidationRules | rateTableId | Rate table id | Reference to a RateTable the program applies to; absent means all RateTables at the Place that accept validations. | 0..* | PkCommon.VersionedReference (Rates.RateTable) |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| ValidationBilling | billingModel | Billing model | Who bears the cost of validations under the program. | 1..1 | Right.ValidationBillingModelEnum | B |
+| ValidationBilling | merchantShare | Merchant share | The percentage of the amount reduced that the provider pays under a split model. | 0..1 | PkCommon.Percentage | B |
+| ValidationBilling | billingCycle | Billing cycle | How often the provider is billed. | 0..1 | Right.ValidationBillingCycleEnum | B |
+| ValidationInstrument | instrumentCode | Instrument code | The code printed on or carried by the instrument. | 1..1 | PkCommon.String | B |
+| ValidationInstrument | validationProgramId | Program id | Reference to the ValidationProgram the instrument belongs to. | 1..1 | PkCommon.VersionedReference (Right.ValidationProgram) | B |
+| ValidationInstrument | issuanceId | Issuance id | Reference to the ValidationIssuance the instrument was issued in. | 0..1 | PkCommon.VersionedReference (Right.ValidationIssuance) | B |
+| ValidationInstrument | instrumentStatus | Instrument status | The current status of the instrument. | 1..1 | Right.ValidationInstrumentStatusEnum | B |
+| ValidationInstrument | redemptionId | Redemption id | Reference to the validation redemption that consumed the instrument, when redeemed. | 0..1 | PkCommon.VersionedReference (Session.ValidationRedemption) | B |
+| ValidationIssuance | validationProgramId | Program id | Reference to the ValidationProgram the instruments were issued under. | 1..1 | PkCommon.VersionedReference (Right.ValidationProgram) | B |
+| ValidationIssuance | quantity | Quantity | The number of instruments in the batch. | 1..1 | PkCommon.NonNegativeInteger | B |
+| ValidationIssuance | issuanceMethod | Issuance method | The form of the instruments in the batch. | 1..1 | Right.ValidationIssuanceMethodEnum | B |
+| ValidationIssuance | issuedTo | Issued to | Free-text identification of the person or outlet the stock was handed to. | 0..1 | PkCommon.String | B |
+| ValidationIssuance | issuanceStatus | Issuance status | Whether the batch is in force or has been voided. | 1..1 | Right.ValidationIssuanceStatusEnum | B |
+| ValidationProgram | elementId | Element id | Reference to the element within the Place Hierarchy at which the program validates parking. | 1..1 | PkCommon.VersionedReference (Place.HierarchyElementGeneral) | B |
+| ValidationProgram | providerId | Provider | The merchant or other organisation that provides the validation. | 1..1 | PkCommon.VersionedReference (PkCommon.Organisation) | B |
+| ValidationProgram | name | Name | Name of the program shown on receipts and to agents. | 0..* | PkCommon.MultilingualString | B |
+| ValidationProgram | validationProduct | Validation product | Provider-defined code naming the validation product. | 0..1 | PkCommon.String | B |
+| ValidationProgram | issuanceMethod | Issuance method | The forms of instrument the program may issue. | 0..* | Right.ValidationIssuanceMethodEnum | B |
+| ValidationProgram | endReason | End reason | Why the programme is no longer in use, when it has ended. | 0..1 | PkCommon.RecordEndReasonEnum | B |
+| ValidationRules | maxPerSession | Maximum per session | The number of validations of the program that may be applied to one Session. | 0..1 | PkCommon.NonNegativeInteger | B |
+| ValidationRules | maxPerDay | Maximum per day | The number of validations of the program that may be applied per calendar day at the Place. | 0..1 | PkCommon.NonNegativeInteger | B |
+| ValidationRules | validityWindow | Validity window | How long after issuance an instrument of the program may be redeemed. | 0..1 | PkCommon.Duration | B |
+| ValidationRules | stackable | Stackable | Indicates whether the program may be combined with other programs on the same Session, if yes (TRUE), if not (FALSE). | 0..1 | PkCommon.Boolean | B |
+| ValidationRules | rateTableId | Rate table id | Reference to a RateTable the program applies to; absent means all RateTables at the Place that accept validations. | 0..* | PkCommon.VersionedReference (Rates.RateTable) | B |
 
 ### A.1.17 "VehicularAccess" package
 
@@ -1014,10 +1019,10 @@ There are no proposed specializations in the "Validation" package.
 
 *Table A.49 -- Classes of the "VehicularAccess" package*
 
-| Class name | Change | Designation | Definition | Stereotype | Abstract |
-| --- | --- | --- | --- | --- | --- |
-| LaneCamera | new | Lane camera | A licence plate camera that observes a vehicular access, and the direction it faces relative to the Place. | D2Class | no |
-| VehicularAccess | extends APDS | Vehicular access | A specialisation of an identifiedArea defining a VehicularAccess areas. | D2Class | no |
+| Class name | Change | Designation | Definition | Stereotype | Abstract | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| LaneCamera | new | Lane camera | A licence plate camera that observes a vehicular access, and the direction it faces relative to the Place. | D2Class | no | B |
+| VehicularAccess | extends APDS | Vehicular access | A specialisation of an identifiedArea defining a VehicularAccess areas. | D2Class | no | B |
 
 **A.1.17.3 Specializations of the "VehicularAccess" package**
 
@@ -1031,18 +1036,18 @@ There are no proposed specializations in the "Validation" package.
 
 *Table A.51 -- Associations of the "VehicularAccess" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target |
-| --- | --- | --- | --- | --- | --- |
-| VehicularAccess | laneCamera | Lane camera | Lane camera for the associated VehicularAccess | 0..* | Place.LaneCamera |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| VehicularAccess | laneCamera | Lane camera | Lane camera for the associated VehicularAccess | 0..* | Place.LaneCamera | B |
 
 **A.1.17.5 Attributes of the "VehicularAccess" package**
 
 *Table A.52 -- Attributes of the "VehicularAccess" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type |
-| --- | --- | --- | --- | --- | --- |
-| LaneCamera | cameraId | Camera id | Identification code of the camera, as given in Image.cameraID on its observations; unique within the Place. | 1..1 | PkCommon.String |
-| LaneCamera | facing | Facing | Whether the camera looks into or out of the Place. | 1..1 | Place.CameraFacingEnum |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| LaneCamera | cameraId | Camera id | Identification code of the camera, as given in Image.cameraID on its observations; unique within the Place. | 1..1 | PkCommon.String | B |
+| LaneCamera | facing | Facing | Whether the camera looks into or out of the Place. | 1..1 | Place.CameraFacingEnum | B |
 
 ## A.2 Data dictionary of <<D2Datatype>> for "Parking"
 
@@ -1053,6 +1058,8 @@ No new datatypes are proposed. Every attribute uses an existing APDS 4.1 datatyp
 ### A.3.1 The <<D2Enumeration>> "AccessDenialReasonEnum"
 
 Why an access attempt was refused.
+
+Extension level: B.
 
 *Table A.53 -- Values contained in the enumeration "AccessDenialReasonEnum"*
 
@@ -1074,6 +1081,8 @@ Why an access attempt was refused.
 
 The result of an access attempt.
 
+Extension level: B.
+
 *Table A.54 -- Values contained in the enumeration "AccessOutcomeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1085,6 +1094,8 @@ The result of an access attempt.
 
 Whether a RightHolder's account is enabled for use.
 
+Extension level: B.
+
 *Table A.55 -- Values contained in the enumeration "AccountStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1095,6 +1106,8 @@ Whether a RightHolder's account is enabled for use.
 ### A.3.4 The <<D2Enumeration>> "AlertSeverityEnum"
 
 How serious an operational condition is.
+
+Extension level: C.
 
 *Table A.56 -- Values contained in the enumeration "AlertSeverityEnum"*
 
@@ -1110,6 +1123,8 @@ How serious an operational condition is.
 
 The states of an alert.
 
+Extension level: C.
+
 *Table A.57 -- Values contained in the enumeration "AlertStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1122,6 +1137,8 @@ The states of an alert.
 ### A.3.6 The <<D2Enumeration>> "AlertTypeEnum"
 
 The kinds of operational condition that need attention.
+
+Extension level: C.
 
 *Table A.58 -- Values contained in the enumeration "AlertTypeEnum"*
 
@@ -1149,6 +1166,8 @@ The kinds of operational condition that need attention.
 
 The grounds on which a violation is appealed.
 
+Extension level: C.
+
 *Table A.59 -- Values contained in the enumeration "AppealReasonEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1166,6 +1185,8 @@ The grounds on which a violation is appealed.
 
 The outcomes of an appeal.
 
+Extension level: C.
+
 *Table A.60 -- Values contained in the enumeration "AppealResolutionEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1177,6 +1198,8 @@ The outcomes of an appeal.
 ### A.3.9 The <<D2Enumeration>> "AreaTypeEnum"
 
 The kind of area of a Place something stands in, for equipment, cameras and help points.
+
+Extension level: B.
 
 *Table A.61 -- Values contained in the enumeration "AreaTypeEnum"*
 
@@ -1206,6 +1229,8 @@ The kind of area of a Place something stands in, for equipment, cameras and help
 
 What a charging bay physically contains.
 
+Extension level: B.
+
 *Table A.62 -- Values contained in the enumeration "BayPresenceEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1219,6 +1244,8 @@ What a charging bay physically contains.
 ### A.3.11 The <<D2Enumeration>> "BayPresenceSourceEnum"
 
 The kind of evidence a bay presence was derived from.
+
+Extension level: B.
 
 *Table A.63 -- Values contained in the enumeration "BayPresenceSourceEnum"*
 
@@ -1234,6 +1261,8 @@ The kind of evidence a bay presence was derived from.
 
 The direction a lane camera faces relative to the Place it serves.
 
+Extension level: B.
+
 *Table A.64 -- Values contained in the enumeration "CameraFacingEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1244,6 +1273,8 @@ The direction a lane camera faces relative to the Place it serves.
 ### A.3.13 The <<D2Enumeration>> "CameraMountingEnum"
 
 How a camera is mounted.
+
+Extension level: B.
 
 *Table A.65 -- Values contained in the enumeration "CameraMountingEnum"*
 
@@ -1259,6 +1290,8 @@ How a camera is mounted.
 ### A.3.14 The <<D2Enumeration>> "CameraViewEnum"
 
 What a camera looks at.
+
+Extension level: B.
 
 *Table A.66 -- Values contained in the enumeration "CameraViewEnum"*
 
@@ -1276,6 +1309,8 @@ What a camera looks at.
 
 Whether the funds of an approved payment have been collected.
 
+Extension level: B.
+
 *Table A.67 -- Values contained in the enumeration "CaptureStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1286,6 +1321,8 @@ Whether the funds of an approved payment have been collected.
 ### A.3.16 The <<D2Enumeration>> "ChargingSessionStatusEnum"
 
 The states of one charge, from authorization to closure.
+
+Extension level: B.
 
 *Table A.68 -- Values contained in the enumeration "ChargingSessionStatusEnum"*
 
@@ -1306,6 +1343,8 @@ The states of one charge, from authorization to closure.
 
 How the cost of a charge is collected.
 
+Extension level: B.
+
 *Table A.69 -- Values contained in the enumeration "ChargingSettlementModeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1317,6 +1356,8 @@ How the cost of a charge is collected.
 ### A.3.18 The <<D2Enumeration>> "ChargingStopReasonEnum"
 
 Why energy delivery ended.
+
+Extension level: B.
 
 *Table A.70 -- Values contained in the enumeration "ChargingStopReasonEnum"*
 
@@ -1338,6 +1379,8 @@ Why energy delivery ended.
 
 The kinds of help point.
 
+Extension level: B.
+
 *Table A.71 -- Values contained in the enumeration "CommsPointTypeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1353,6 +1396,8 @@ The kinds of help point.
 ### A.3.20 The <<D2Enumeration>> "CredentialMediaFormEnum"
 
 The physical or virtual form of the item a credential was issued on.
+
+Extension level: B.
 
 *Table A.72 -- Values contained in the enumeration "CredentialMediaFormEnum"*
 
@@ -1371,6 +1416,8 @@ The physical or virtual form of the item a credential was issued on.
 
 The lifecycle status of an assigned credential.
 
+Extension level: B.
+
 *Table A.73 -- Values contained in the enumeration "CredentialStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1387,6 +1434,8 @@ The lifecycle status of an assigned credential.
 
 How serious a damage finding is.
 
+Extension level: B.
+
 *Table A.74 -- Values contained in the enumeration "DamageSeverityEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1398,6 +1447,8 @@ How serious a damage finding is.
 ### A.3.23 The <<D2Enumeration>> "DepositStatusEnum"
 
 What has happened to a deposit taken for a physical credential item.
+
+Extension level: B.
 
 *Table A.75 -- Values contained in the enumeration "DepositStatusEnum"*
 
@@ -1411,6 +1462,8 @@ What has happened to a deposit taken for a physical credential item.
 
 How a violation was found.
 
+Extension level: C.
+
 *Table A.76 -- Values contained in the enumeration "DetectionModeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1422,6 +1475,8 @@ How a violation was found.
 ### A.3.25 The <<D2Enumeration>> "EquipmentRoleEnum"
 
 What an item of supplemental equipment does on a lane or in a Place. Offered as an extensible code list: a fixed starting set, extended by publication, never by free text.
+
+Extension level: B.
 
 *Table A.77 -- Values contained in the enumeration "EquipmentRoleEnum"*
 
@@ -1462,6 +1517,8 @@ What an item of supplemental equipment does on a lane or in a Place. Offered as 
 
 The operational state of an item of supplemental equipment.
 
+Extension level: B.
+
 *Table A.78 -- Values contained in the enumeration "EquipmentStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1479,6 +1536,8 @@ The operational state of an item of supplemental equipment.
 
 Types of equipment.
 
+Extension level: B (new values for an APDS enumeration, the DATEX II Level B enumeration extension).
+
 *Table A.79 -- Values proposed for the enumeration "EquipmentTypeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1492,6 +1551,8 @@ Types of equipment.
 ### A.3.28 The <<D2Enumeration>> "HandbackVerificationEnum"
 
 How the person collecting a valeted vehicle was verified.
+
+Extension level: B.
 
 *Table A.80 -- Values contained in the enumeration "HandbackVerificationEnum"*
 
@@ -1507,6 +1568,8 @@ How the person collecting a valeted vehicle was verified.
 
 The nature of the captured image.
 
+Extension level: B (new values for an APDS enumeration, the DATEX II Level B enumeration extension).
+
 *Table A.81 -- Values proposed for the enumeration "ImageTypeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1517,6 +1580,8 @@ The nature of the captured image.
 ### A.3.30 The <<D2Enumeration>> "InteractionChannelEnum"
 
 The channel through which a customer, merchant, member of staff or system carried out an action such as a payment, a validation, a request or a contact.
+
+Extension level: C.
 
 *Table A.82 -- Values contained in the enumeration "InteractionChannelEnum"*
 
@@ -1540,6 +1605,8 @@ The channel through which a customer, merchant, member of staff or system carrie
 
 Who made a link.
 
+Extension level: B.
+
 *Table A.83 -- Values contained in the enumeration "MatchDecisionEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1550,6 +1617,8 @@ Who made a link.
 ### A.3.32 The <<D2Enumeration>> "MatchTypeEnum"
 
 The kind of link between a Session and another record.
+
+Extension level: B.
 
 *Table A.84 -- Values contained in the enumeration "MatchTypeEnum"*
 
@@ -1566,6 +1635,8 @@ The kind of link between a Session and another record.
 
 How a notice reaches the keeper or driver of a vehicle.
 
+Extension level: C.
+
 *Table A.85 -- Values contained in the enumeration "NoticeDeliveryMethodEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1579,6 +1650,8 @@ How a notice reaches the keeper or driver of a vehicle.
 ### A.3.34 The <<D2Enumeration>> "NoticeKindEnum"
 
 The kinds of notice that may be issued for a violation.
+
+Extension level: C.
 
 *Table A.86 -- Values contained in the enumeration "NoticeKindEnum"*
 
@@ -1596,6 +1669,8 @@ The kinds of notice that may be issued for a violation.
 
 The way a vehicle beyond an AssignedRight's concurrent-vehicle limit is charged.
 
+Extension level: B.
+
 *Table A.87 -- Values contained in the enumeration "OverageBillingModeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1608,6 +1683,8 @@ The way a vehicle beyond an AssignedRight's concurrent-vehicle limit is charged.
 
 The outcome of a payment as reported by the payment layer.
 
+Extension level: B.
+
 *Table A.88 -- Values contained in the enumeration "PaymentStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1619,6 +1696,8 @@ The outcome of a payment as reported by the payment layer.
 ### A.3.37 The <<D2Enumeration>> "PaymentTypeEnum" (values offered for later adoption)
 
 Indicates the list of acceptable payment types against an AssignedRight. Values proposed for addition, so payment lines can tell a fee or a discount from the base charge.
+
+Extension level: B (new values for an APDS enumeration, the DATEX II Level B enumeration extension).
 
 *Table A.89 -- Values proposed for the enumeration "PaymentTypeEnum"*
 
@@ -1634,6 +1713,8 @@ Indicates the list of acceptable payment types against an AssignedRight. Values 
 
 Which plate of a vehicle was read.
 
+Extension level: B.
+
 *Table A.90 -- Values contained in the enumeration "PlateFaceEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1645,6 +1726,8 @@ Which plate of a vehicle was read.
 ### A.3.39 The <<D2Enumeration>> "PlateListCategoryEnum"
 
 The category of a plate list. Suggested as an extensible code list; the values below are a starting set used by APX today.
+
+Extension level: B.
 
 *Table A.91 -- Values contained in the enumeration "PlateListCategoryEnum"*
 
@@ -1658,6 +1741,8 @@ The category of a plate list. Suggested as an extensible code list; the values b
 ### A.3.40 The <<D2Enumeration>> "RateClassEnum"
 
 How the price of a sold rate was arrived at.
+
+Extension level: B.
 
 *Table A.92 -- Values contained in the enumeration "RateClassEnum"*
 
@@ -1673,6 +1758,8 @@ How the price of a sold rate was arrived at.
 
 The kind of product a rate sold.
 
+Extension level: B.
+
 *Table A.93 -- Values contained in the enumeration "RateProductEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1684,6 +1771,8 @@ The kind of product a rate sold.
 ### A.3.42 The <<D2Enumeration>> "ReadAttributeEnum"
 
 The attributes of a vehicle a recognition engine can recognise.
+
+Extension level: B.
 
 *Table A.94 -- Values contained in the enumeration "ReadAttributeEnum"*
 
@@ -1702,6 +1791,8 @@ The attributes of a vehicle a recognition engine can recognise.
 
 Why an observation was sent to human review.
 
+Extension level: B.
+
 *Table A.95 -- Values contained in the enumeration "ReadReviewReasonEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1717,6 +1808,8 @@ Why an observation was sent to human review.
 
 Where an observation is in human review.
 
+Extension level: B.
+
 *Table A.96 -- Values contained in the enumeration "ReadReviewStateEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1731,6 +1824,8 @@ Where an observation is in human review.
 
 Why a record that was in use is no longer in use, beyond what its Validity already says.
 
+Extension level: C.
+
 *Table A.97 -- Values contained in the enumeration "RecordEndReasonEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1741,6 +1836,8 @@ Why a record that was in use is no longer in use, beyond what its Validity alrea
 ### A.3.46 The <<D2Enumeration>> "ReservationStateEnum"
 
 The state of an AssignedRight that is a reservation.
+
+Extension level: B.
 
 *Table A.98 -- Values contained in the enumeration "ReservationStateEnum"*
 
@@ -1756,6 +1853,8 @@ The state of an AssignedRight that is a reservation.
 
 Defines the type of Right Specification (existing APDS enumeration; the value below is a proposed addition).
 
+Extension level: B (new values for an APDS enumeration, the DATEX II Level B enumeration extension).
+
 *Table A.99 -- Values proposed for the enumeration "RightTypeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1765,6 +1864,8 @@ Defines the type of Right Specification (existing APDS enumeration; the value be
 ### A.3.48 The <<D2Enumeration>> "SessionEndReasonEnum"
 
 Why a Session ended.
+
+Extension level: B.
 
 *Table A.100 -- Values contained in the enumeration "SessionEndReasonEnum"*
 
@@ -1785,6 +1886,8 @@ Why a Session ended.
 
 How settled a Session is.
 
+Extension level: B.
+
 *Table A.101 -- Values contained in the enumeration "SessionLifecycleEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1798,6 +1901,8 @@ How settled a Session is.
 
 The part an observation played in a Session.
 
+Extension level: B.
+
 *Table A.102 -- Values contained in the enumeration "SessionReadRoleEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1810,6 +1915,8 @@ The part an observation played in a Session.
 ### A.3.51 The <<D2Enumeration>> "SignTypeEnum"
 
 The kind of sign posted at a Place.
+
+Extension level: B.
 
 *Table A.103 -- Values contained in the enumeration "SignTypeEnum"*
 
@@ -1826,6 +1933,8 @@ The kind of sign posted at a Place.
 
 Who handled a customer-service contact.
 
+Extension level: C.
+
 *Table A.104 -- Values contained in the enumeration "SupportAgentTypeEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1836,6 +1945,8 @@ Who handled a customer-service contact.
 ### A.3.53 The <<D2Enumeration>> "SupportIssueTypeEnum"
 
 The kinds of problem a customer-service contact is about.
+
+Extension level: C.
 
 *Table A.105 -- Values contained in the enumeration "SupportIssueTypeEnum"*
 
@@ -1857,6 +1968,8 @@ The kinds of problem a customer-service contact is about.
 
 Why a toll charge was challenged.
 
+Extension level: B.
+
 *Table A.106 -- Values contained in the enumeration "TollDisputeReasonEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1871,6 +1984,8 @@ Why a toll charge was challenged.
 
 How a toll dispute was resolved.
 
+Extension level: B.
+
 *Table A.107 -- Values contained in the enumeration "TollDisputeResolutionEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1883,6 +1998,8 @@ How a toll dispute was resolved.
 ### A.3.56 The <<D2Enumeration>> "TollTransactionStatusEnum"
 
 The lifecycle stage of a toll charge.
+
+Extension level: B.
 
 *Table A.108 -- Values contained in the enumeration "TollTransactionStatusEnum"*
 
@@ -1898,6 +2015,8 @@ The lifecycle stage of a toll charge.
 ### A.3.57 The <<D2Enumeration>> "ValetStatusEnum"
 
 The stage of a vehicle in valet custody.
+
+Extension level: B.
 
 *Table A.109 -- Values contained in the enumeration "ValetStatusEnum"*
 
@@ -1916,6 +2035,8 @@ The stage of a vehicle in valet custody.
 
 How often a validation provider is billed.
 
+Extension level: B.
+
 *Table A.110 -- Values contained in the enumeration "ValidationBillingCycleEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1927,6 +2048,8 @@ How often a validation provider is billed.
 ### A.3.59 The <<D2Enumeration>> "ValidationBillingModelEnum"
 
 Who bears the cost of validations under a program.
+
+Extension level: B.
 
 *Table A.111 -- Values contained in the enumeration "ValidationBillingModelEnum"*
 
@@ -1940,6 +2063,8 @@ Who bears the cost of validations under a program.
 
 The status of one validation instrument. Expiry follows the instrument Validity.
 
+Extension level: B.
+
 *Table A.112 -- Values contained in the enumeration "ValidationInstrumentStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1951,6 +2076,8 @@ The status of one validation instrument. Expiry follows the instrument Validity.
 ### A.3.61 The <<D2Enumeration>> "ValidationIssuanceMethodEnum"
 
 The form of a validation instrument.
+
+Extension level: B.
 
 *Table A.113 -- Values contained in the enumeration "ValidationIssuanceMethodEnum"*
 
@@ -1966,6 +2093,8 @@ The form of a validation instrument.
 
 Whether a batch of validation instruments is in force.
 
+Extension level: B.
+
 *Table A.114 -- Values contained in the enumeration "ValidationIssuanceStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1977,6 +2106,8 @@ Whether a batch of validation instruments is in force.
 
 Whether a validation redemption stands.
 
+Extension level: B.
+
 *Table A.115 -- Values contained in the enumeration "ValidationRedemptionStatusEnum"*
 
 | Enumerated value name | Designation | Definition |
@@ -1987,6 +2118,8 @@ Whether a validation redemption stands.
 ### A.3.64 The <<D2Enumeration>> "VehicleMovementEnum"
 
 The motion of a vehicle relative to the camera that observed it.
+
+Extension level: B.
 
 *Table A.116 -- Values contained in the enumeration "VehicleMovementEnum"*
 
@@ -2000,6 +2133,8 @@ The motion of a vehicle relative to the camera that observed it.
 ### A.3.65 The <<D2Enumeration>> "ViolationStatusEnum"
 
 The states of a violation from detection to closure.
+
+Extension level: C.
 
 *Table A.117 -- Values contained in the enumeration "ViolationStatusEnum"*
 
@@ -2017,6 +2152,8 @@ The states of a violation from detection to closure.
 ### A.3.66 The <<D2Enumeration>> "ViolationTypeEnum"
 
 The kinds of parking violation.
+
+Extension level: C.
 
 *Table A.118 -- Values contained in the enumeration "ViolationTypeEnum"*
 

@@ -31,3 +31,8 @@ The tables use the columns of the APDS 4.1 Data Dictionary:
 10. **Type:** the datatype, class or enumeration of the attribute. Where
     an attribute is a reference, the referenced class follows in
     parentheses, as in APDS.
+11. **Level:** the DATEX II extension level (EN 16157-1): B when a valid
+    extended instance is still a valid APDS 4.1 instance, C when the
+    element adds a new root concept. An attribute or association end
+    takes the level of its class. Each enumeration states its level
+    under its heading. Like Change, this column is added for review.

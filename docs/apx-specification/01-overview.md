@@ -137,10 +137,13 @@ Every APX schema falls into one of four kinds (`docs/data-model-by-domain.md`):
 
 ### Extension levels
 
-The APDS Information Model uses the DATEX II extension taxonomy. Against it, APX takes this position (APX Part 10 §10.3):
+The APDS Information Model uses the DATEX II extension levels. APX marks every data element with one of them (APX Part 10 §10.3):
 
-- **Level B, backward compatible.** APX decorations carried in an entity's `extensions` container. A plain APDS consumer ignores them and still reads a valid APDS instance. Examples: the reservation marker on an AssignedRight, LPR read detail on an Observation, session detail on a Session, device status on equipment.
-- **Level C adjacent.** The APX companion API (commands, alerts, subscriptions beyond APDS, discovery and the operational domains). These are new interaction roots that APDS consumers never see. They reference APDS entities by Reference and never restate them.
+- **Level A, used as published.** APDS 4.1 classes, datatypes and enumerations APX carries unchanged.
+- **Level B, backward compatible.** APX decorations carried in an entity's `extensions` container, and the classes they use. A plain APDS consumer ignores them and still reads a valid APDS instance. Examples: the reservation marker on an AssignedRight, LPR read detail on an Observation, session detail on a Session, device status and the device description on equipment.
+- **Level C, new.** The APX companion API (commands, alerts, subscriptions beyond APDS, discovery and the operational domains). These are new interaction roots that APDS consumers never see. They reference APDS entities by Reference and never restate them.
+
+The Data Dictionary shows the level of each element, and the UML model `spec/uml/apx-data-elements.xmi` carries it for import into Enterprise Architect, the tool DATEX II uses (APX Part 10 §10.6).
 
 APX declares `extensionName: apx` and its `extensionVersion` in the OpenAPI `info` block, following the Information Model's extension declaration rule.
 

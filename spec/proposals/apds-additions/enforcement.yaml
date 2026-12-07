@@ -515,6 +515,7 @@ packages:
     enumerations:
       - name: ViolationTypeEnum
         change: new
+        level: C
         designation: Violation type
         definition: The kinds of parking violation.
         tier: 1
@@ -563,6 +564,7 @@ packages:
             definition: A violation not otherwise listed; the notice carries the specifics.
       - name: ViolationStatusEnum
         change: new
+        level: C
         designation: Violation status
         definition: The states of a violation from detection to closure.
         tier: 1
@@ -599,6 +601,7 @@ packages:
               final.
       - name: DetectionModeEnum
         change: new
+        level: C
         designation: Detection mode
         definition: How a violation was found.
         tier: 1
@@ -616,6 +619,7 @@ packages:
             definition: An officer found the violation directly.
       - name: NoticeKindEnum
         change: new
+        level: C
         designation: Notice kind
         definition: The kinds of notice that may be issued for a violation.
         tier: 1
@@ -652,6 +656,7 @@ packages:
             definition: Some other kind of notice.
       - name: NoticeDeliveryMethodEnum
         change: new
+        level: C
         designation: Notice delivery method
         definition: How a notice reaches the keeper or driver of a vehicle.
         tier: 1
@@ -677,6 +682,7 @@ packages:
             definition: Some other method.
       - name: AppealReasonEnum
         change: new
+        level: C
         designation: Appeal reason
         definition: The grounds on which a violation is appealed.
         tier: 2
@@ -711,6 +717,7 @@ packages:
             definition: Some other grounds.
       - name: AppealResolutionEnum
         change: new
+        level: C
         designation: Appeal resolution
         definition: The outcomes of an appeal.
         tier: 2
