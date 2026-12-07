@@ -16,12 +16,12 @@
   },
   "normativeArtifacts": {
     "bundle": {
-      "spec/dist/apx-v1.yaml": "ac7048b637ad650eb307927c47ffe5a9a14007d199bb3655949c65feb7ecf7ec",
-      "spec/dist/apx-v1.json": "0db7a3dd96769b600c39742ba390f317c59ed80ad0eef81f67d46b284a092c05"
+      "spec/dist/apx-v1.yaml": "5e16c86db1e74b6fc1444188f8984cf69e0882e6f4ce9aa29b4de19b186bc577",
+      "spec/dist/apx-v1.json": "2cfb584cbbbbda50a3d5f8c9e5d1789ca495ab6e9c26c13f76c29cf3c2e65b0e"
     },
     "overlays": {
       "spec/openapi/overlays/apx-data-overlay.yaml": "f580f9c474f6e6791695f6ae71858f307241fa14b46ce1216680a977f1db2040",
-      "spec/openapi/overlays/apx-docs-overlay.yaml": "6208869720164694aecf449a449c4069ecc0c6bb45cb32ff037b0f58e5d5ca55",
+      "spec/openapi/overlays/apx-docs-overlay.yaml": "066909ec0342274b136c7a45ead076870cfe8ff550fc17de8e84b6b101c61c73",
       "spec/openapi/overlays/apx-examples-overlay.yaml": "eba9a810147c95091a6c8efef69ecaa7280e6513a09f46fc0a5736998cd239b6"
     },
     "registries": {
@@ -107,7 +107,7 @@
         "version": 4,
         "entries": 6,
         "locator": "https://apx-standard.org/registries/apx-features.json",
-        "sha256": "40a7b14366912e2b9e45e0977f777b9b67a57ba6a0466dbc158fa434c8ec06af"
+        "sha256": "baa6c6359ddfc46bced3dbf0f3906705d351b6cf41ff5b95f425908ea058c189"
       },
       "apx-interaction-outcomes": {
         "version": 1,

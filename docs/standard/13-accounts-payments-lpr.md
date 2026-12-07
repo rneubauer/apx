@@ -331,8 +331,9 @@ consumer still sees a valid Observation.
    appear only under `apx.lpr:*` (and the Part 17 candidate route); make,
    model, and colour are attributes of the read, not a vehicle registry.
    The **passage facts** — `accessEvent`, `movement`, `plateFace`,
-   `frameReads`, `platesRead`, `captureGroup`, `speed`, `engine` —
-   identify nobody and MUST also be served under `apx.data:read`,
+   `frameReads`, `platesRead`, `captureGroup`, `speed`, `engine`, and
+   since 0.18.0 `observationMethod` and `trusted` (item 9) — identify
+   nobody and MUST also be served under `apx.data:read`,
    including on `apx.data.observation.created.v1` and `.updated.v1`
    delivered to a subscriber without `apx.lpr:read`, so a counting
    display or an arrival screen can tell an entry from an exit without
@@ -351,6 +352,22 @@ consumer still sees a valid Observation.
      as 0,0.
    - **Confidence.** Every confidence is on the 0–1 scale; an engine
      that reports 0–100 is scaled.
+9. **How it was observed, and whether it is vouched for.** Since 0.18.0:
+   - `detail.observationMethod` says how the observation was made:
+     `video` (a camera, which is every LPR read), `loop`, `radar`,
+     `ultrasonic`, `magnetic`, `infrared`, `manual` (a person entered
+     it) or `other`. Absent means the producer did not say.
+   - `detail.trusted` is the producing system's statement that it
+     vouches for the observation as fact, so a consumer may act on it
+     without a review of its own. It changes nothing in the review state
+     of item 4a: a consumer MUST treat a read whose `review.state` is
+     `pending` or `rejected` as not trusted, whatever `trusted` says.
+     Absent means not stated.
+   - **One confidence.** Where a single confidence is asked for, it is
+     APDS `Confidence.overallConfidence`. The per-attribute confidences
+     of item 1 add detail to it and never replace it, and APX adds no
+     second overall score.
+   Both members are passage facts under item 7: they identify nobody.
 
 ### 13.3b Retention and purge of reads (normative)
 

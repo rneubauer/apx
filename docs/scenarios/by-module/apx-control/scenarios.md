@@ -2854,3 +2854,474 @@ Polled, the reprint says what it did:
   ]
 }
 ```
+
+---
+
+## CTL-28 — One device, described: what it is, what it can do, what it is part of
+
+<!-- apx:scenario CTL-28 kind=happy ics=APX-CTL-19,APX-CTL-06 -->
+
+**Given** an integrator onboarding Lakeside Garage that wants to know what
+the exit gate is and what it may ask of it. **When** it reads the gate
+from `GET /v1/devices/{id}` and lists the connectors of the EV charger on
+P1. **Then** one `Device` per piece of hardware: the status members of
+0.17, unchanged, joined with `deviceType` from `apx-device-types`, the
+deprecated `role` still beside it, the capabilities the gate declares and
+the commands this caller may send it, its owner and maintainer, the id
+the PARCS knows it by, and how a partner reaches it, by method and vault
+label only (Part 6 §6.9). The charger's connectors are child devices with
+their connector index (§6.9 rule 4).
+
+<!-- apx:request GET /v1/devices/c1000000-0000-4000-8000-000000000002 -->
+<!-- apx:response 200 -->
+<!-- apx:validate Device -->
+```json
+{
+  "id": "c1000000-0000-4000-8000-000000000002",
+  "device": { "id": "c1000000-0000-4000-8000-000000000002", "className": "SupplementalEquipment" },
+  "deviceState": "available",
+  "lastCommunication": "2026-10-18T09:09:58Z",
+  "stateChangedTime": "2026-10-18T07:00:00Z",
+  "deviceType": "barrierGate",
+  "role": "gate",
+  "name": [{ "language": "en", "string": "exit gate" }],
+  "manufacturer": "Gatewise",
+  "model": "BG-200",
+  "firmwareVersion": "3.4.0",
+  "area": "lane",
+  "capabilities": ["openGate", "closeGate", "setState", "restart"],
+  "owner": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "maintainer": { "organisation": { "id": "a2000000-0000-4000-8000-000000000021", "className": "Organisation" }, "supportReference": "SVC-2026-0412" },
+  "altDeviceIds": [{ "system": "https://parcs.example", "id": "GATE-02" }],
+  "accessMethod": "onSiteGateway",
+  "credentialRef": "lakeside/gate-02",
+  "networkAddress": "10.20.4.17:8443",
+  "barrierGateAttributes": { "openingSeconds": 1.8, "stateSensor": true },
+  "acceptedCommands": ["vendGate", "holdGateOpen", "closeLane", "setDeviceState", "restartDevice", "courtesyExit", "closeGate"]
+}
+```
+
+`networkAddress` is there because Lakeside has agreed to share it with
+this integrator, who maintains the gate on the operator's own network
+(§6.9 rule 8). It is an address, nothing more; the gateway's credential
+stays in the integrator's vault under `lakeside/gate-02`.
+
+<!-- apx:request GET /v1/devices?parentDevice=c1000000-0000-4000-8000-000000000060 -->
+<!-- apx:response 200 -->
+<!-- apx:validate Device at /data/0 -->
+<!-- apx:validate Device at /data/1 -->
+```json
+{
+  "meta": { "referenceInstant": 1792314600, "offset": 0, "pageSize": 100, "total": 2 },
+  "data": [
+    {
+      "id": "c1000000-0000-4000-8000-000000000061",
+      "device": { "id": "c1000000-0000-4000-8000-000000000061", "className": "SupplementalEquipment" },
+      "deviceState": "occupied",
+      "lastCommunication": "2026-10-18T09:09:57Z",
+      "stateChangedTime": "2026-10-18T08:41:02Z",
+      "deviceType": "evCharger",
+      "parentDevice": { "id": "c1000000-0000-4000-8000-000000000060", "className": "SupplementalEquipment" },
+      "connectorIndex": 1,
+      "capabilities": ["activateCharger", "unlockConnector"],
+      "builtInto": { "id": "c1000000-0000-4000-8000-000000000060", "className": "SupplementalEquipment" },
+      "name": [{ "language": "en", "string": "EV charger P1-07 connector 1" }],
+      "acceptedCommands": ["startCharging", "stopCharging", "unlockConnector", "activateCharger"]
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000062",
+      "device": { "id": "c1000000-0000-4000-8000-000000000062", "className": "SupplementalEquipment" },
+      "deviceState": "available",
+      "lastCommunication": "2026-10-18T09:09:57Z",
+      "stateChangedTime": "2026-10-18T05:00:15Z",
+      "deviceType": "evCharger",
+      "parentDevice": { "id": "c1000000-0000-4000-8000-000000000060", "className": "SupplementalEquipment" },
+      "connectorIndex": 2,
+      "capabilities": ["activateCharger", "unlockConnector"],
+      "builtInto": { "id": "c1000000-0000-4000-8000-000000000060", "className": "SupplementalEquipment" },
+      "name": [{ "language": "en", "string": "EV charger P1-07 connector 2" }],
+      "acceptedCommands": ["startCharging", "stopCharging", "unlockConnector", "activateCharger"]
+    }
+  ]
+}
+```
+
+`builtInto` is the deprecated name of `parentDevice` and carries the same
+value while it is served (§6.9 rule 9, Part 3 §3.2).
+
+---
+
+## CTL-29 — A command the device cannot perform is refused before it is sent
+
+<!-- apx:scenario CTL-29 kind=refusal ics=APX-CTL-21 -->
+
+**Given** the exit gate of CTL-28, which declares `openGate`, `closeGate`,
+`setState` and `restart`. **When** an agent asks it for a still image,
+then vends it. **Then** the still is refused with 422
+`capability-not-supported` and nothing is created or dispatched; the vend
+is accepted as usual. A device that declares no `capabilities` would have
+taken both, as before 0.18.0 (Part 6 §6.9 rule 5).
+
+```http
+POST /v1/commands
+Idempotency-Key: cc-7830-still
+```
+
+<!-- apx:request POST /v1/commands -->
+```json
+{
+  "commandType": "captureImage",
+  "target": { "id": "c1000000-0000-4000-8000-000000000002", "className": "SupplementalEquipment" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "driver says the arm hit the car; want a picture of the lane"
+}
+```
+
+<!-- apx:response 422 -->
+```json
+{
+  "type": "https://apx-standard.org/problems/capability-not-supported",
+  "title": "Capability not supported",
+  "status": 422,
+  "detail": "captureImage needs the capability captureImage; device c1000000-0000-4000-8000-000000000002 declares openGate, closeGate, setState, restart. Nothing was dispatched.",
+  "instance": "/v1/commands"
+}
+```
+
+```http
+POST /v1/commands
+Idempotency-Key: cc-7831-vend
+```
+
+<!-- apx:request POST /v1/commands -->
+```json
+{
+  "commandType": "vendGate",
+  "target": { "id": "c1000000-0000-4000-8000-000000000002", "className": "SupplementalEquipment" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "driver paid by phone",
+  "session": { "id": "c4000000-0000-4000-8000-000000000001", "className": "Session" },
+  "expiryTime": "2026-10-18T09:14:00Z"
+}
+```
+
+<!-- apx:response 202 -->
+```json
+{
+  "id": "d1000000-0000-4000-8000-000000000131",
+  "version": 2,
+  "commandType": "vendGate",
+  "target": { "id": "c1000000-0000-4000-8000-000000000002", "className": "SupplementalEquipment" },
+  "requestedBy": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "driver paid by phone",
+  "session": { "id": "c4000000-0000-4000-8000-000000000001", "className": "Session" },
+  "expiryTime": "2026-10-18T09:14:00Z",
+  "priority": "normal",
+  "status": "accepted",
+  "confirmationLevel": "accepted",
+  "statusHistory": [
+    { "state": "received", "time": "2026-10-18T09:12:10Z", "actor": "apx-operator" },
+    { "state": "accepted", "time": "2026-10-18T09:12:10Z", "actor": "lakeside-parcs" }
+  ]
+}
+```
+
+The vend names the stay it lets out in `session` (§6.1c), a link for the
+audit record that changes nothing the command does.
+
+---
+
+## CTL-30 — What the pay station went through this morning
+
+<!-- apx:scenario CTL-30 kind=happy ics=APX-CTL-20 -->
+
+**Given** the pay station that jammed a card in CTL-26 and was cleared in
+CTL-27, at a host that offers `deviceMessages`. **When** the maintenance
+console asks for its state history since 08:00, its transaction count,
+and every message since the jam. **Then** status periods with `start`
+and `end`, the period in progress open-ended; a named counter with value,
+unit and period; and one list of messages, newest first, each carrying
+exactly the member of its type (Part 6 §6.4a). An unknown message type
+is 400.
+
+<!-- apx:request GET /v1/devices/c1000000-0000-4000-8000-000000000003/history?from=2026-10-18T08:00:00Z -->
+<!-- apx:response 200 -->
+<!-- apx:validate DeviceStatusPeriod at /data/0 -->
+<!-- apx:validate DeviceStatusPeriod at /data/1 -->
+```json
+{
+  "meta": { "referenceInstant": 1792314780, "offset": 0, "pageSize": 100, "total": 2 },
+  "data": [
+    {
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "deviceState": "available",
+      "start": "2026-10-18T08:44:05Z"
+    },
+    {
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "deviceState": "fault",
+      "start": "2026-10-18T08:40:12Z",
+      "end": "2026-10-18T08:44:05Z",
+      "fault": { "code": "CARD_JAM", "displayText": "Card stuck in reader; eject or clear." }
+    }
+  ]
+}
+```
+
+<!-- apx:request GET /v1/devices/c1000000-0000-4000-8000-000000000003/metrics?name=transactions -->
+<!-- apx:response 200 -->
+<!-- apx:validate DeviceMetric at /data/0 -->
+```json
+{
+  "meta": { "referenceInstant": 1792314780, "offset": 0, "pageSize": 100, "total": 1 },
+  "data": [
+    {
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "name": "transactions",
+      "value": 187,
+      "unit": "count",
+      "start": "2026-10-17T00:00:00Z",
+      "end": "2026-10-18T00:00:00Z"
+    }
+  ]
+}
+```
+
+<!-- apx:request GET /v1/devices/c1000000-0000-4000-8000-000000000003/messages?type=event,status,log&from=2026-10-18T08:40:00Z -->
+<!-- apx:response 200 -->
+<!-- apx:validate DeviceMessage at /data/0 -->
+<!-- apx:validate DeviceMessage at /data/1 -->
+<!-- apx:validate DeviceMessage at /data/2 -->
+<!-- apx:validate DeviceMessage at /data/3 -->
+```json
+{
+  "meta": { "referenceInstant": 1792314780, "offset": 0, "pageSize": 100, "total": 4 },
+  "data": [
+    {
+      "messageType": "status",
+      "time": "2026-10-18T08:44:05Z",
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "status": {
+        "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+        "deviceState": "available",
+        "start": "2026-10-18T08:44:05Z"
+      }
+    },
+    {
+      "messageType": "event",
+      "time": "2026-10-18T08:40:12Z",
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "event": {
+        "id": "e9000000-0000-4000-8000-000000000e41",
+        "type": "apx.alert.raised.v1",
+        "source": "https://api.lakeside-parking.example/v1",
+        "time": "2026-10-18T08:40:12Z",
+        "subject": { "id": "e7000000-0000-4000-8000-000000000041", "className": "Alert" },
+        "messageType": "event",
+        "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+        "data": {
+          "id": "e7000000-0000-4000-8000-000000000041",
+          "version": 1,
+          "alertType": "deviceFault",
+          "severity": "major",
+          "status": "raised",
+          "messageType": "event",
+          "source": { "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" }, "place": "b1000000-0000-4000-8000-000000000001" },
+          "detectionTime": "2026-10-18T08:40:12Z"
+        }
+      }
+    },
+    {
+      "messageType": "status",
+      "time": "2026-10-18T08:40:12Z",
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "status": {
+        "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+        "deviceState": "fault",
+        "start": "2026-10-18T08:40:12Z",
+        "end": "2026-10-18T08:44:05Z",
+        "fault": { "code": "CARD_JAM", "displayText": "Card stuck in reader; eject or clear." }
+      }
+    },
+    {
+      "messageType": "log",
+      "time": "2026-10-18T08:40:11Z",
+      "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "log": { "level": "error", "code": "CARD_JAM", "text": "card held at the reader throat; transport stopped" }
+    }
+  ]
+}
+```
+
+The state change is a status message, not a second event, and the alert
+it raised is an event message of the device (§6.4a rule 3 and 4).
+
+<!-- apx:request GET /v1/devices/c1000000-0000-4000-8000-000000000003/messages?type=chatter -->
+<!-- apx:response 400 -->
+```json
+{
+  "type": "https://apx-standard.org/problems/invalid-request",
+  "title": "Invalid request",
+  "status": 400,
+  "detail": "type chatter is not one of event, status, metric, log.",
+  "instance": "/v1/devices/c1000000-0000-4000-8000-000000000003/messages",
+  "errors": [{ "pointer": "?type", "detail": "unknown message type" }]
+}
+```
+
+---
+
+## CTL-31 — The common device commands: a ticket, a charge by energy
+
+<!-- apx:scenario CTL-31 kind=happy ics=APX-CTL-22,APX-CTL-14 -->
+
+**Given** the entry ticket dispenser on lane 1, whose printer the driver
+says did nothing, and connector 2 of the P1 charger, where a driver asks
+for 10 kWh. **When** the agent issues a ticket at the dispenser, then
+starts the charge, first by mistake with both a time and an energy.
+**Then** the ticket command succeeds with the ticket number and the
+Session the server opened for it (§6.1a); the charge with both members is
+400 `invalid-request`, and with `kWh` alone it is accepted (§6.1, §6.8).
+
+```http
+POST /v1/commands
+Idempotency-Key: cc-7840-ticket
+```
+
+<!-- apx:request POST /v1/commands -->
+```json
+{
+  "commandType": "issueTicket",
+  "target": { "id": "c1000000-0000-4000-8000-000000000006", "className": "SupplementalEquipment" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "no ticket came out; driver waiting at entry lane 1",
+  "expiryTime": "2026-10-18T09:22:00Z"
+}
+```
+
+<!-- apx:response 202 -->
+```json
+{
+  "id": "d1000000-0000-4000-8000-000000000132",
+  "version": 2,
+  "commandType": "issueTicket",
+  "target": { "id": "c1000000-0000-4000-8000-000000000006", "className": "SupplementalEquipment" },
+  "requestedBy": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "no ticket came out; driver waiting at entry lane 1",
+  "expiryTime": "2026-10-18T09:22:00Z",
+  "priority": "normal",
+  "status": "accepted",
+  "confirmationLevel": "accepted",
+  "statusHistory": [
+    { "state": "received", "time": "2026-10-18T09:20:00Z", "actor": "apx-operator" },
+    { "state": "accepted", "time": "2026-10-18T09:20:00Z", "actor": "lakeside-parcs" }
+  ]
+}
+```
+
+<!-- apx:request GET /v1/commands/d1000000-0000-4000-8000-000000000132 -->
+<!-- apx:response 200 -->
+<!-- apx:validate Command -->
+```json
+{
+  "id": "d1000000-0000-4000-8000-000000000132",
+  "version": 4,
+  "commandType": "issueTicket",
+  "target": { "id": "c1000000-0000-4000-8000-000000000006", "className": "SupplementalEquipment" },
+  "requestedBy": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "no ticket came out; driver waiting at entry lane 1",
+  "expiryTime": "2026-10-18T09:22:00Z",
+  "priority": "normal",
+  "status": "succeeded",
+  "confirmationLevel": "deviceAcknowledged",
+  "statusHistory": [
+    { "state": "received", "time": "2026-10-18T09:20:00Z", "actor": "apx-operator" },
+    { "state": "accepted", "time": "2026-10-18T09:20:00Z", "actor": "lakeside-parcs" },
+    { "state": "dispatched", "time": "2026-10-18T09:20:01Z", "actor": "lakeside-parcs" },
+    { "state": "succeeded", "time": "2026-10-18T09:20:03Z", "actor": "device-c1000000-0006", "detail": "ticket T-70001 issued" }
+  ],
+  "result": {
+    "ticketNumber": "T-70001",
+    "session": { "id": "c4000000-0000-4000-8000-000000000090", "className": "Session" }
+  }
+}
+```
+
+```http
+POST /v1/commands
+Idempotency-Key: cc-7841-charge
+```
+
+<!-- apx:request POST /v1/commands -->
+```json
+{
+  "commandType": "activateCharger",
+  "target": { "id": "c1000000-0000-4000-8000-000000000062", "className": "SupplementalEquipment" },
+  "parameters": { "minutes": 60, "kWh": 10 },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "driver asked for 10 kWh"
+}
+```
+
+<!-- apx:response 400 -->
+```json
+{
+  "type": "https://apx-standard.org/problems/invalid-request",
+  "title": "Invalid request",
+  "status": 400,
+  "detail": "activateCharger takes exactly one of parameters.minutes and parameters.kWh.",
+  "instance": "/v1/commands",
+  "errors": [{ "pointer": "/parameters", "detail": "exactly one of minutes, kWh" }]
+}
+```
+
+```http
+POST /v1/commands
+Idempotency-Key: cc-7842-charge
+```
+
+<!-- apx:request POST /v1/commands -->
+```json
+{
+  "commandType": "activateCharger",
+  "target": { "id": "c1000000-0000-4000-8000-000000000062", "className": "SupplementalEquipment" },
+  "parameters": { "kWh": 10 },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "driver asked for 10 kWh",
+  "expiryTime": "2026-10-18T09:24:00Z"
+}
+```
+
+<!-- apx:response 202 -->
+```json
+{
+  "id": "d1000000-0000-4000-8000-000000000133",
+  "version": 2,
+  "commandType": "activateCharger",
+  "target": { "id": "c1000000-0000-4000-8000-000000000062", "className": "SupplementalEquipment" },
+  "parameters": { "kWh": 10 },
+  "requestedBy": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "agent": "agent:j.okafor",
+  "agentType": "human",
+  "reason": "driver asked for 10 kWh",
+  "expiryTime": "2026-10-18T09:24:00Z",
+  "priority": "normal",
+  "status": "accepted",
+  "confirmationLevel": "accepted",
+  "statusHistory": [
+    { "state": "received", "time": "2026-10-18T09:22:30Z", "actor": "apx-operator" },
+    { "state": "accepted", "time": "2026-10-18T09:22:30Z", "actor": "lakeside-parcs" }
+  ]
+}
+```

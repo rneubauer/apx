@@ -2101,3 +2101,89 @@ Authorization: Bearer <city-platform>
   "instance": "/v1/display-records"
 }
 ```
+
+---
+
+## SCF-14 — The old decoration and the new one, side by side
+
+<!-- apx:scenario SCF-14 kind=happy ics=APX-SCF-14,APX-SCF-01,APX-SCF-09 -->
+
+**Given** a call-center console written for 0.17 and a newer one written
+for the 0.18 device model, both reading Lakeside. **When** they read the
+exit-lane intercom and resolve the PARCS id of the pay-in-lane terminal.
+**Then** the equipment record carries the deprecated
+`apds-ext:apx:equipment-detail@1.0`, unchanged for the old console, and
+`apds-ext:apx:device@1.0` beside it for the new one; the two agree: the
+`intercom` role maps onto the `intercom` device type, and `parentDevice`
+names what `builtInto` names (Part 6 §6.9 rules 2, 4 and 9). The PARCS
+id resolves to the terminal as before, whether the record keeps it in
+`external-ids` or in the device's `altDeviceIds` (§26.6).
+
+<!-- apx:request GET /v1/equipment/c1000000-0000-4000-8000-000000000005 -->
+<!-- apx:response 200 -->
+<!-- apx:validate EquipmentDetail at /extensions/apds-ext:apx:equipment-detail@1.0 -->
+<!-- apx:validate DeviceDescription at /extensions/apds-ext:apx:device@1.0 -->
+```json
+{
+  "id": "c1000000-0000-4000-8000-000000000005",
+  "version": 2,
+  "type": "supplementalEquipment",
+  "name": [{ "language": "en", "string": "Exit lane 2 intercom" }],
+  "layer": 3,
+  "parentId": { "id": "b2000000-0000-4000-8000-000000000002", "version": 1, "className": "VehicularAccess" },
+  "hierarchyElementRecord": { "creationTime": "2024-03-01T10:00:00Z" },
+  "supplementalFacilityIndex": 1,
+  "equipmentType": "other",
+  "extensions": {
+    "apds-ext:apx:equipment-detail@1.0": {
+      "role": "intercom",
+      "manufacturer": "Talkpoint",
+      "model": "TP-SIP2",
+      "firmwareVersion": "2.14.0",
+      "serialNumber": "TPS2-77120",
+      "macAddresses": ["b827eb44c1d0"],
+      "installedAt": "2024-03-01",
+      "area": "lane",
+      "level": "G",
+      "builtInto": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "lane": { "id": "b2000000-0000-4000-8000-000000000002", "className": "VehicularAccess" }
+    },
+    "apds-ext:apx:device@1.0": {
+      "deviceType": "intercom",
+      "role": "intercom",
+      "manufacturer": "Talkpoint",
+      "model": "TP-SIP2",
+      "firmwareVersion": "2.14.0",
+      "serialNumber": "TPS2-77120",
+      "macAddresses": ["b827eb44c1d0"],
+      "installedAt": "2024-03-01",
+      "area": "lane",
+      "level": "G",
+      "lane": { "id": "b2000000-0000-4000-8000-000000000002", "className": "VehicularAccess" },
+      "name": [{ "language": "en", "string": "Exit lane 2 intercom" }],
+      "parentDevice": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+      "builtInto": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" }
+    }
+  }
+}
+```
+
+<!-- apx:request POST /v1/identifiers:resolve -->
+```json
+{
+  "system": "https://parcs.gatewise.example",
+  "id": "DEV-X200-010884"
+}
+```
+
+<!-- apx:response 200 -->
+```json
+{
+  "target": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+  "className": "SupplementalEquipment",
+  "place": { "id": "b1000000-0000-4000-8000-000000000001", "className": "Place" }
+}
+```
+
+Neither record carries an IP address: in this world no private exchange
+has been agreed, so `networkAddress` is left out (§6.9 rule 8).

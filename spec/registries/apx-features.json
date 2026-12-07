@@ -10,6 +10,6 @@
     { "definedValue": "negotiatedAmounts", "entryDescription": "apx-control optional feature, offered only with negotiatedRates: pushNegotiatedRate may state any amount for the current ticket, with agent and reason required (Part 6 §6.6; Annex A APX-CTL-16).", "entryIndex": 2 },
     { "definedValue": "cameraViews", "entryDescription": "apx-site-config optional feature: POST /v1/cameras/{id}/views issues short-lived live and snapshot links bound to the agent (Part 26 §26.4).", "entryIndex": 3 },
     { "definedValue": "cameraPlayback", "entryDescription": "apx-site-config optional feature, offered only with cameraViews: a view of kind playback over a from/to range within the camera's retention (Part 26 §26.4).", "entryIndex": 4 },
-    { "definedValue": "deviceMessages", "entryDescription": "apx-control optional feature: the device message routes GET /v1/devices/{id}/history (status periods), /metrics (named counters) and /messages (one query across events, status, metrics and logs) (Part 6 §6.4b; Annex A APX-CTL-20).", "entryIndex": 5 }
+    { "definedValue": "deviceMessages", "entryDescription": "apx-control optional feature: the device message routes GET /v1/devices/{id}/history (status periods), /metrics (named counters) and /messages (one query across events, status, metrics and logs) (Part 6 §6.4a; Annex A APX-CTL-20).", "entryIndex": 5 }
   ]
 }

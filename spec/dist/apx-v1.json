@@ -5170,7 +5170,7 @@
           "Control"
         ],
         "summary": "A device's state history, as periods",
-        "description": "The periods the device spent in each state, newest first, each\nwith `start` and, once it ended, `end` (Part 6 §6.4b). `from` and\n`to` keep the periods that overlap the window. Served by an\nimplementation that offers the `deviceMessages` feature.",
+        "description": "The periods the device spent in each state, newest first, each\nwith `start` and, once it ended, `end` (Part 6 §6.4a). `from` and\n`to` keep the periods that overlap the window. Served by an\nimplementation that offers the `deviceMessages` feature.",
         "parameters": [
           {
             "name": "id",
@@ -5257,7 +5257,7 @@
           "Control"
         ],
         "summary": "A device's metrics (named counters per period)",
-        "description": "The counters the device reports, each with `name`, `value`, `unit`\nand the period it covers (Part 6 §6.4b), newest first. `name`\nnarrows to one metric; `from` and `to` keep the periods that\noverlap the window. Served by an implementation that offers the\n`deviceMessages` feature.",
+        "description": "The counters the device reports, each with `name`, `value`, `unit`\nand the period it covers (Part 6 §6.4a), newest first. `name`\nnarrows to one metric; `from` and `to` keep the periods that\noverlap the window. Served by an implementation that offers the\n`deviceMessages` feature.",
         "parameters": [
           {
             "name": "id",
@@ -5352,7 +5352,7 @@
           "Control"
         ],
         "summary": "Query a device's messages (events, status, metrics, logs)",
-        "description": "One query across everything said about a device (Part 6 §6.4b):\nits events (alerts and published events), its status periods, its\nmetrics and its log lines, as `DeviceMessage`s newest first.\n`type` narrows to some kinds; `from` and `to` bound the message\n`time`. An unknown `type` value is 400 `invalid-request`. Served by\nan implementation that offers the `deviceMessages` feature.",
+        "description": "One query across everything said about a device (Part 6 §6.4a):\nits events (alerts and published events), its status periods, its\nmetrics and its log lines, as `DeviceMessage`s newest first.\n`type` narrows to some kinds; `from` and `to` bound the message\n`time`. An unknown `type` value is 400 `invalid-request`. Served by\nan implementation that offers the `deviceMessages` feature.",
         "parameters": [
           {
             "name": "id",
@@ -20236,7 +20236,7 @@
               "metric",
               "log"
             ],
-            "description": "For an event about a device, which kind of device message it is\n(Part 6 §6.4b, Part 8 §8.2): `status` for\n`apx.control.device.state.v1`, `event` for an alert or any other\nevent about the device. OPTIONAL; absent on events about no device."
+            "description": "For an event about a device, which kind of device message it is\n(Part 6 §6.4a, Part 8 §8.2): `status` for\n`apx.control.device.state.v1`, `event` for an alert or any other\nevent about the device. OPTIONAL; absent on events about no device."
           },
           "device": {
             "description": "The device the event is about, when it is about one (equal to `subject` when the subject is the device). OPTIONAL.",
@@ -20721,7 +20721,7 @@
               "event"
             ],
             "readOnly": true,
-            "description": "Always `event`: an alert is an event message about its source\ndevice, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4b,\nPart 7 §7.1). OPTIONAL."
+            "description": "Always `event`: an alert is an event message about its source\ndevice, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a,\nPart 7 §7.1). OPTIONAL."
           },
           "source": {
             "type": "object",
@@ -21671,7 +21671,7 @@
       },
       "DeviceStatusPeriod": {
         "title": "DeviceStatusPeriod",
-        "description": "One stretch of time a device spent in one state (Part 6 §6.4b): the\nstate history `GET /v1/devices/{id}/history` serves, where the current\nstatus is only the last entry. `end` is absent on the period still in\nprogress.",
+        "description": "One stretch of time a device spent in one state (Part 6 §6.4a): the\nstate history `GET /v1/devices/{id}/history` serves, where the current\nstatus is only the last entry. `end` is absent on the period still in\nprogress.",
         "type": "object",
         "required": [
           "device",
@@ -21737,7 +21737,7 @@
       },
       "DeviceMetric": {
         "title": "DeviceMetric",
-        "description": "A named counter a device reports for a period (Part 6 §6.4b): how many\nvends, tickets, transactions, how much uptime. `name` is a definedValue\nof `apx-device-metrics` or the implementer's own as\n`<vendor-ns>:<name>`.",
+        "description": "A named counter a device reports for a period (Part 6 §6.4a): how many\nvends, tickets, transactions, how much uptime. `name` is a definedValue\nof `apx-device-metrics` or the implementer's own as\n`<vendor-ns>:<name>`.",
         "type": "object",
         "required": [
           "device",
@@ -21796,7 +21796,7 @@
       },
       "DeviceMessage": {
         "title": "DeviceMessage",
-        "description": "One message about a device, as `GET /v1/devices/{id}/messages` returns\nthem (Part 6 §6.4b): an `event` (an alert or a published event), a\n`status` period, a `metric`, or a `log` line, in time order. Exactly\nthe member that matches `messageType` is present. The links to the\nSession, Credential, AssignedRight and Observation the message\nconcerns are optional (Part 6 §6.1c).",
+        "description": "One message about a device, as `GET /v1/devices/{id}/messages` returns\nthem (Part 6 §6.4a): an `event` (an alert or a published event), a\n`status` period, a `metric`, or a `log` line, in time order. Exactly\nthe member that matches `messageType` is present. The links to the\nSession, Credential, AssignedRight and Observation the message\nconcerns are optional (Part 6 §6.1c).",
         "type": "object",
         "required": [
           "messageType",
@@ -38591,7 +38591,7 @@
     },
     {
       "name": "Control",
-      "description": "**Doing things in the real world.** APDS inventories devices and marks\naccess-controlled places but defines no actuation. This is it.\n\nEverything physical goes through one audited command plane rather than\nscattered verbs: vend a gate, hold it open, close a lane, issue a lost\nticket, push a rate table, apply a validation, set a device state,\ndisplay a message, restart a device. Commands are **idempotent** (a\nretry must not vend the gate twice), **perishable** (a vend requested\nten minutes ago must not fire now), and audited end to end.\n\nTwo optional features close open tickets at the exit lane without\ntouching the deck. **Negotiated rates:** a RateTable flagged\n`negotiable` (the `apds-ext:apx:ratepolicy@1.0` decoration, which\nrides with the table on every `/rates` sync) may be pushed to the\none car in the lane, and the command names the agent who chose it.\n**Ticket matching:** when no ticket is in the machine the lane\ninquiry offers the open sessions that plausibly belong to the\nvehicle — by plate read, credential, account phone, or reservation\n— and `matchTicket` binds the exit to the real entry, priced from\nthe real entry time, with the agent on the record. The lost-ticket\nfee becomes the fallback, not the default.\n\nThe response is deliberately not a success boolean. It is a command\nresource whose `confirmationLevel` distinguishes *accepted* from *the\ndevice acknowledged it* from *the outcome was physically verified*. A\nconsumer, an AI agent especially, must not claim a stronger outcome\nthan that level supports.\n\nAlso here: the lane inquiry that populates a call-center screen-pop,\nthe validation-provider list for a place, and live device status.\n\nWritten standard:\n[Part 6](https://github.com/rneubauer/apx/blob/main/docs/standard/06-control.md)."
+      "description": "**Doing things in the real world.** APDS inventories devices and marks\naccess-controlled places but defines no actuation. This is it.\n\nEverything physical goes through one audited command plane rather than\nscattered verbs: vend a gate, hold it open, close a lane, issue a lost\nticket, push a rate table, apply a validation, set a device state,\ndisplay a message, restart a device. Commands are **idempotent** (a\nretry must not vend the gate twice), **perishable** (a vend requested\nten minutes ago must not fire now), and audited end to end.\n\nTwo optional features close open tickets at the exit lane without\ntouching the deck. **Negotiated rates:** a RateTable flagged\n`negotiable` (the `apds-ext:apx:ratepolicy@1.0` decoration, which\nrides with the table on every `/rates` sync) may be pushed to the\none car in the lane, and the command names the agent who chose it.\n**Ticket matching:** when no ticket is in the machine the lane\ninquiry offers the open sessions that plausibly belong to the\nvehicle — by plate read, credential, account phone, or reservation\n— and `matchTicket` binds the exit to the real entry, priced from\nthe real entry time, with the agent on the record. The lost-ticket\nfee becomes the fallback, not the default.\n\nThe response is deliberately not a success boolean. It is a command\nresource whose `confirmationLevel` distinguishes *accepted* from *the\ndevice acknowledged it* from *the outcome was physically verified*. A\nconsumer, an AI agent especially, must not claim a stronger outcome\nthan that level supports.\n\nAlso here: the lane inquiry that populates a call-center screen-pop,\nthe validation-provider list for a place, and the **device\nmodel**: every device as one `Device` with its type, its\ncapabilities and the commands it accepts, its parent and child\ndevices, its live status, and, as the optional feature\n`deviceMessages`, its status history, metrics and messages. A\ndevice that declares capabilities refuses a command it cannot\nperform (`capability-not-supported`).\n\nWritten standard:\n[Part 6](https://github.com/rneubauer/apx/blob/main/docs/standard/06-control.md)."
     },
     {
       "name": "Accounts",
@@ -38643,7 +38643,7 @@
     },
     {
       "name": "Site configuration",
-      "description": "**A location, described by APX alone.** Before a call, an agent or\na system should be able to learn what a site has without data from\nany other system: which hardware is on each lane and what each\npiece does, what it is, what runs on it, where the cameras are and\nwhat they see, how a parker reaches help from each lane or door,\nand who to escalate to.\n\nAPDS already models the place, its lanes and its equipment. This\ndomain adds what APDS leaves open: a fixed list of **equipment\nroles** (gate, exit verifier, access door, camera, intercom…), the\nmake, model, firmware, serial and MAC of every unit, where it is by\n**area** and level, what it is built into and what it controls; a\n**camera** description for any camera on the site, with views\nissued as short-lived links so a password never leaves the site; a\n**comms point** for every way help is reached, whether an intercom,\nan analog dialer, a posted number or a QR code; typed **external\nids** so other systems' identifiers resolve to APX records;\n**display records**, the proof that a sign showed a message for a\nread or a stay, written by whichever system drove the sign; and\nchange topics so a copy of the setup stays current. IP addresses\nand SIP details are deliberately left out.\n\nWritten standard:\n[Part 26](https://github.com/rneubauer/apx/blob/main/docs/standard/26-site-configuration.md)."
+      "description": "**A location, described by APX alone.** Before a call, an agent or\na system should be able to learn what a site has without data from\nany other system: which hardware is on each lane and what each\npiece does, what it is, what runs on it, where the cameras are and\nwhat they see, how a parker reaches help from each lane or door,\nand who to escalate to.\n\nAPDS already models the place, its lanes and its equipment. This\ndomain adds what APDS leaves open: a fixed list of **equipment\nroles** (gate, exit verifier, access door, camera, intercom…), the\nmake, model, firmware, serial and MAC of every unit, where it is by\n**area** and level, what it is built into and what it controls; a\n**camera** description for any camera on the site, with views\nissued as short-lived links so a password never leaves the site; a\n**comms point** for every way help is reached, whether an intercom,\nan analog dialer, a posted number or a QR code; typed **external\nids** so other systems' identifiers resolve to APX records;\n**display records**, the proof that a sign showed a message for a\nread or a stay, written by whichever system drove the sign; and\nchange topics so a copy of the setup stays current. SIP details\nand passwords are deliberately left out, and so are IP\naddresses, apart from the device model's optional\n`networkAddress` for private, trusted exchanges (Part 6 §6.9).\nSince 0.18.0 what each device is and can do is the `Device`\nof the Control domain; the equipment detail stays as its\ndeprecated alias.\n\nWritten standard:\n[Part 26](https://github.com/rneubauer/apx/blob/main/docs/standard/26-site-configuration.md)."
     }
   ],
   "x-tagGroups": [

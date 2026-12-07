@@ -45,7 +45,7 @@ Alert:
       readOnly: true
       description: |-
         Always `event`: an alert is an event message about its source
-        device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4b,
+        device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a,
         Part 7 §7.1). OPTIONAL.
     source:
       type: object

@@ -228,7 +228,13 @@ actions:
           than that level supports.
 
           Also here: the lane inquiry that populates a call-center screen-pop,
-          the validation-provider list for a place, and live device status.
+          the validation-provider list for a place, and the **device
+          model**: every device as one `Device` with its type, its
+          capabilities and the commands it accepts, its parent and child
+          devices, its live status, and, as the optional feature
+          `deviceMessages`, its status history, metrics and messages. A
+          device that declares capabilities refuses a command it cannot
+          perform (`capability-not-supported`).
 
           Written standard:
           [Part 6](https://github.com/rneubauer/apx/blob/main/docs/standard/06-control.md).
@@ -485,8 +491,13 @@ actions:
           ids** so other systems' identifiers resolve to APX records;
           **display records**, the proof that a sign showed a message for a
           read or a stay, written by whichever system drove the sign; and
-          change topics so a copy of the setup stays current. IP addresses
-          and SIP details are deliberately left out.
+          change topics so a copy of the setup stays current. SIP details
+          and passwords are deliberately left out, and so are IP
+          addresses, apart from the device model's optional
+          `networkAddress` for private, trusted exchanges (Part 6 §6.9).
+          Since 0.18.0 what each device is and can do is the `Device`
+          of the Control domain; the equipment detail stays as its
+          deprecated alias.
 
           Written standard:
           [Part 26](https://github.com/rneubauer/apx/blob/main/docs/standard/26-site-configuration.md).

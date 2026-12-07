@@ -644,7 +644,7 @@ EvChargerAttributes:
 DeviceStatusPeriod:
   title: DeviceStatusPeriod
   description: |-
-    One stretch of time a device spent in one state (Part 6 §6.4b): the
+    One stretch of time a device spent in one state (Part 6 §6.4a): the
     state history `GET /v1/devices/{id}/history` serves, where the current
     status is only the last entry. `end` is absent on the period still in
     progress.
@@ -684,7 +684,7 @@ DeviceStatusPeriod:
 DeviceMetric:
   title: DeviceMetric
   description: |-
-    A named counter a device reports for a period (Part 6 §6.4b): how many
+    A named counter a device reports for a period (Part 6 §6.4a): how many
     vends, tickets, transactions, how much uptime. `name` is a definedValue
     of `apx-device-metrics` or the implementer's own as
     `<vendor-ns>:<name>`.
@@ -724,7 +724,7 @@ DeviceMessage:
   title: DeviceMessage
   description: |-
     One message about a device, as `GET /v1/devices/{id}/messages` returns
-    them (Part 6 §6.4b): an `event` (an alert or a published event), a
+    them (Part 6 §6.4a): an `event` (an alert or a published event), a
     `status` period, a `metric`, or a `log` line, in time order. Exactly
     the member that matches `messageType` is present. The links to the
     Session, Credential, AssignedRight and Observation the message

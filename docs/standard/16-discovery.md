@@ -118,6 +118,12 @@ locations. This is how a client with nothing but a hostname gets started.
   longer than the token's remaining lifetime. A client that receives 403 on
   a listed endpoint SHOULD refetch discovery before retrying.
 
+**Per-device discovery (since 0.18.0).** The capability document is per
+client; what one device can do is per device. `GET /v1/devices/{id}`
+(Part 6 §6.9 rule 6) returns the device's type, capabilities and
+`acceptedCommands`, the command types this client may execute on that
+device, a subset of `commandTypes` here.
+
 ## 16.3 Mutual TLS (`apx-mtls`) and the bootstrap document (normative)
 
 An implementation claiming `apx-mtls` requires TLS 1.2 or later (1.3

@@ -3354,7 +3354,7 @@ paths:
       summary: A device's state history, as periods
       description: |-
         The periods the device spent in each state, newest first, each
-        with `start` and, once it ended, `end` (Part 6 §6.4b). `from` and
+        with `start` and, once it ended, `end` (Part 6 §6.4a). `from` and
         `to` keep the periods that overlap the window. Served by an
         implementation that offers the `deviceMessages` feature.
       parameters:
@@ -3412,7 +3412,7 @@ paths:
       summary: A device's metrics (named counters per period)
       description: |-
         The counters the device reports, each with `name`, `value`, `unit`
-        and the period it covers (Part 6 §6.4b), newest first. `name`
+        and the period it covers (Part 6 §6.4a), newest first. `name`
         narrows to one metric; `from` and `to` keep the periods that
         overlap the window. Served by an implementation that offers the
         `deviceMessages` feature.
@@ -3475,7 +3475,7 @@ paths:
         - Control
       summary: Query a device's messages (events, status, metrics, logs)
       description: |-
-        One query across everything said about a device (Part 6 §6.4b):
+        One query across everything said about a device (Part 6 §6.4a):
         its events (alerts and published events), its status periods, its
         metrics and its log lines, as `DeviceMessage`s newest first.
         `type` narrows to some kinds; `from` and `to` bound the message
@@ -13880,7 +13880,7 @@ components:
             - log
           description: |-
             For an event about a device, which kind of device message it is
-            (Part 6 §6.4b, Part 8 §8.2): `status` for
+            (Part 6 §6.4a, Part 8 §8.2): `status` for
             `apx.control.device.state.v1`, `event` for an alert or any other
             event about the device. OPTIONAL; absent on events about no device.
         device:
@@ -14327,7 +14327,7 @@ components:
           readOnly: true
           description: |-
             Always `event`: an alert is an event message about its source
-            device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4b,
+            device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a,
             Part 7 §7.1). OPTIONAL.
         source:
           type: object
@@ -15126,7 +15126,7 @@ components:
     DeviceStatusPeriod:
       title: DeviceStatusPeriod
       description: |-
-        One stretch of time a device spent in one state (Part 6 §6.4b): the
+        One stretch of time a device spent in one state (Part 6 §6.4a): the
         state history `GET /v1/devices/{id}/history` serves, where the current
         status is only the last entry. `end` is absent on the period still in
         progress.
@@ -15176,7 +15176,7 @@ components:
     DeviceMetric:
       title: DeviceMetric
       description: |-
-        A named counter a device reports for a period (Part 6 §6.4b): how many
+        A named counter a device reports for a period (Part 6 §6.4a): how many
         vends, tickets, transactions, how much uptime. `name` is a definedValue
         of `apx-device-metrics` or the implementer's own as
         `<vendor-ns>:<name>`.
@@ -15224,7 +15224,7 @@ components:
       title: DeviceMessage
       description: |-
         One message about a device, as `GET /v1/devices/{id}/messages` returns
-        them (Part 6 §6.4b): an `event` (an alert or a published event), a
+        them (Part 6 §6.4a): an `event` (an alert or a published event), a
         `status` period, a `metric`, or a `log` line, in time order. Exactly
         the member that matches `messageType` is present. The links to the
         Session, Credential, AssignedRight and Observation the message
@@ -29053,7 +29053,13 @@ tags:
       than that level supports.
 
       Also here: the lane inquiry that populates a call-center screen-pop,
-      the validation-provider list for a place, and live device status.
+      the validation-provider list for a place, and the **device
+      model**: every device as one `Device` with its type, its
+      capabilities and the commands it accepts, its parent and child
+      devices, its live status, and, as the optional feature
+      `deviceMessages`, its status history, metrics and messages. A
+      device that declares capabilities refuses a command it cannot
+      perform (`capability-not-supported`).
 
       Written standard:
       [Part 6](https://github.com/rneubauer/apx/blob/main/docs/standard/06-control.md).
@@ -29310,8 +29316,13 @@ tags:
       ids** so other systems' identifiers resolve to APX records;
       **display records**, the proof that a sign showed a message for a
       read or a stay, written by whichever system drove the sign; and
-      change topics so a copy of the setup stays current. IP addresses
-      and SIP details are deliberately left out.
+      change topics so a copy of the setup stays current. SIP details
+      and passwords are deliberately left out, and so are IP
+      addresses, apart from the device model's optional
+      `networkAddress` for private, trusted exchanges (Part 6 §6.9).
+      Since 0.18.0 what each device is and can do is the `Device`
+      of the Control domain; the equipment detail stays as its
+      deprecated alias.
 
       Written standard:
       [Part 26](https://github.com/rneubauer/apx/blob/main/docs/standard/26-site-configuration.md).

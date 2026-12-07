@@ -251,7 +251,7 @@ EventEnvelope:
       enum: [event, status, metric, log]
       description: |-
         For an event about a device, which kind of device message it is
-        (Part 6 §6.4b, Part 8 §8.2): `status` for
+        (Part 6 §6.4a, Part 8 §8.2): `status` for
         `apx.control.device.state.v1`, `event` for an alert or any other
         event about the device. OPTIONAL; absent on events about no device.
     device:

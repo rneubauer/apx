@@ -888,7 +888,7 @@ paths:
       summary: A device's state history, as periods
       description: |-
         The periods the device spent in each state, newest first, each
-        with `start` and, once it ended, `end` (Part 6 §6.4b). `from` and
+        with `start` and, once it ended, `end` (Part 6 §6.4a). `from` and
         `to` keep the periods that overlap the window. Served by an
         implementation that offers the `deviceMessages` feature.
       parameters:
@@ -924,7 +924,7 @@ paths:
       summary: A device's metrics (named counters per period)
       description: |-
         The counters the device reports, each with `name`, `value`, `unit`
-        and the period it covers (Part 6 §6.4b), newest first. `name`
+        and the period it covers (Part 6 §6.4a), newest first. `name`
         narrows to one metric; `from` and `to` keep the periods that
         overlap the window. Served by an implementation that offers the
         `deviceMessages` feature.
@@ -961,7 +961,7 @@ paths:
       tags: [Control]
       summary: Query a device's messages (events, status, metrics, logs)
       description: |-
-        One query across everything said about a device (Part 6 §6.4b):
+        One query across everything said about a device (Part 6 §6.4a):
         its events (alerts and published events), its status periods, its
         metrics and its log lines, as `DeviceMessage`s newest first.
         `type` narrows to some kinds; `from` and `to` bound the message

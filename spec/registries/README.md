@@ -15,6 +15,9 @@ defines them all. The Part in the last column says where the values are used.
 | `apx-comms-point-types` | How a parker reaches help at a point | 26 |
 | `apx-conformance-classes` | The conformance classes | 3 |
 | `apx-device-states` | Device state values | 6 |
+| `apx-device-capabilities` | What a device can do, and the commands each capability allows | 6 |
+| `apx-device-metrics` | Named counters a device reports | 6 |
+| `apx-device-types` | What kind of device a piece of hardware is | 6, 26 |
 | `apx-display-message-kinds` | Which message a sign showed | 26 |
 | `apx-equipment-roles` | What a piece of hardware does | 26 |
 | `apx-escalation-roles` | Whom an agent escalates to | 26, 17 |

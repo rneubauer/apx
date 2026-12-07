@@ -94,6 +94,22 @@ precondition of conformance to every class, base classes included.
   of module and registry versions it comprises.
 - Deprecation: a feature marked deprecated remains functional for at least
   one further published edition AND 12 months, whichever is longer.
+- A rename within `/v1` adds the new member, marks the old one
+  `deprecated: true` in the OpenAPI with a note naming its replacement,
+  and keeps the old one working, with the same value, for that window.
+  Removal waits for a new major version.
+
+**Deprecations in force.**
+
+| Deprecated | Since | Replacement | Earliest removal |
+|---|---|---|---|
+| `EquipmentDetail`, the decoration `apds-ext:apx:equipment-detail@1.0` | 0.18.0 | `DeviceDescription`, `apds-ext:apx:device@1.0`, served in the `Device` (Part 6 §6.9) | `/v2` |
+| `EquipmentDetail.role`, `DeviceDescription.role` | 0.18.0 | `deviceType`; `role` stays readable as a sub-type (Part 6 §6.9 rule 2) | `/v2` |
+| `EquipmentDetail.builtInto`, `DeviceDescription.builtInto` | 0.18.0 | `parentDevice` (Part 6 §6.9 rule 4) | `/v2` |
+| `apds-ext:apx:external-ids@1.0` on a device | 0.18.0 | `altDeviceIds` (Part 6 §6.9 rule 7); places and lanes keep the decoration | `/v2` |
+| `LprReadDetail.movement` values `approaching`, `receding` | 0.12.0 | `toward`, `away` (Part 13 §13.3a(3)) | 1.0 |
+
+"Earliest removal" is never sooner than the window above allows.
 
 ## 3.3 Rules for partner/vendor extensions (normative)
 
