@@ -78,6 +78,22 @@ Command:
       type: string
       format: uuid
       description: Correlation chain id (Part 17 §17.7) — one id connects call → context → command → events → support interaction.
+    session:
+      description: |-
+        The APDS Session the command acts for, when there is one: the stay
+        an "open gate" lets out (Part 6 §6.1c). A link for the audit
+        record; it changes nothing the command does. `matchTicket` still
+        names the session it binds in `parameters.session`.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    credential:
+      description: The Credential presented for this action, when there was one (Part 6 §6.1c).
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    assignedRight:
+      description: The AssignedRight (permit, reservation) the action is taken under, when there is one (Part 6 §6.1c).
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    observation:
+      description: The Observation (for example the plate read at the lane) that led to the action, when there was one (Part 6 §6.1c).
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
     approval:
       $ref: "#/Approval"
     expiryTime:
@@ -129,8 +145,10 @@ CommandResult:
     `amountDue`; `matchTicket` → `session`, `amountDue`;
     `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was
     selected (absent for a stated amount, which the lane inquiry reports
-    as `currentTicket.negotiatedAmount`). Other command types
-    leave it absent unless a registry entry says otherwise. It restates what
+    as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`,
+    and `session` where the server opened one; `captureImage` → `image`.
+    Other command types leave it absent unless a registry entry says
+    otherwise. It restates what
     the lane inquiry shows, so a console can continue (print, take payment)
     without parsing `statusHistory[].detail` or making a second call.
   type: object
@@ -155,6 +173,12 @@ CommandResult:
         operator acknowledged it. A Part 26 §26.9 DisplayRecord that names
         this command MUST agree with it.
       $ref: "#/DisplayProof"
+    image:
+      description: |-
+        `captureImage`: an access-controlled link to the still the device
+        took (Part 6 §6.1a, Part 9 §9.6). Never a link that carries a
+        device credential.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Url"
     extensions:
       $ref: "../common/schemas.yaml#/Extensions"
 
@@ -263,6 +287,488 @@ DeviceStatus:
       description: The device is under test or maintenance; calls and events from it are excluded from service figures (Part 6 §6.4).
     extensions:
       $ref: "../common/schemas.yaml#/Extensions"
+
+Device:
+  title: Device
+  description: |-
+    One piece of hardware as APX serves it at `GET /v1/devices/{id}`
+    (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right
+    now (`DeviceStatus`), joined in one record, plus the commands it
+    accepts from the caller. The device is still an APDS
+    SupplementalEquipment (or ElectricChargingEquipment) in the place
+    hierarchy, and `id` is that element's id; this record adds to it and
+    never reshapes it. The `DeviceStatus` members keep their meaning, so a
+    client written for the 0.17 device status reads a Device unchanged.
+  type: object
+  required: [device, deviceState]
+  properties:
+    id:
+      type: string
+      format: uuid
+      readOnly: true
+      description: The device's APDS element id; equal to `device.id`.
+    device:
+      description: Reference to the APDS SupplementalEquipment (or ElectricChargingEquipment), as in `DeviceStatus`.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    deviceState:
+      type: string
+      description: definedValue from apx-device-states, as in `DeviceStatus`.
+      examples: [available]
+    lastCommunication:
+      description: When the device last reported, as in `DeviceStatus`.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    stateChangedTime:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    fault:
+      type: object
+      description: The current fault, as in `DeviceStatus` (Part 6 §6.4).
+      required: [code]
+      properties:
+        code: { type: string, examples: [E42] }
+        displayText: { type: string }
+        since:
+          $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    consumables:
+      type: array
+      description: Supply levels, as in `DeviceStatus` (Part 6 §6.4).
+      items:
+        type: object
+        required: [kind, level]
+        properties:
+          kind:
+            type: string
+            enum: [tickets, receiptPaper, cash, coins]
+          level:
+            type: string
+            enum: [ok, low, empty, unknown]
+    maintenanceMode:
+      type: boolean
+      description: The device is under test or maintenance, as in `DeviceStatus` (Part 6 §6.4).
+    extensions:
+      $ref: "../common/schemas.yaml#/Extensions"
+    acceptedCommands:
+      type: array
+      readOnly: true
+      description: |-
+        Per-device discovery (Part 6 §6.9 rule 6): the `apx-command-types`
+        values this device accepts, from the capabilities it declares,
+        narrowed to those the caller may execute (Part 16 §16.2).
+        Present only when the device declares `capabilities`; empty for
+        a caller that may execute none.
+      items:
+        type: string
+      examples: [["vendGate", "holdGateOpen", "closeGate", "setDeviceState", "restartDevice"]]
+  allOf:
+    - $ref: "#/DeviceDescription"
+  examples:
+    - {
+        "id": "c1000000-0000-4000-8000-000000000002",
+        "device": { "id": "c1000000-0000-4000-8000-000000000002", "className": "SupplementalEquipment" },
+        "deviceState": "available",
+        "lastCommunication": "2026-12-07T08:59:58Z",
+        "stateChangedTime": "2026-12-07T05:00:11Z",
+        "deviceType": "barrierGate",
+        "role": "gate",
+        "name": [{ "language": "en", "string": "Exit gate, lane 2" }],
+        "manufacturer": "Gatewise",
+        "model": "BG-200",
+        "firmwareVersion": "3.4.0",
+        "lane": { "id": "b2000000-0000-4000-8000-000000000002", "className": "VehicularAccess" },
+        "area": "lane",
+        "capabilities": ["openGate", "closeGate", "setState", "restart"],
+        "barrierGateAttributes": { "openingSeconds": 1.8, "stateSensor": true },
+        "acceptedCommands": ["vendGate", "holdGateOpen", "courtesyExit", "closeGate", "closeLane", "setDeviceState", "restartDevice"]
+      }
+
+DeviceDescription:
+  title: DeviceDescription
+  description: |-
+    What a device is, where it is, what it can do and who owns and
+    maintains it (Part 6 §6.9). Served as part of `Device`, and carried on
+    an APDS SupplementalEquipment as the Level B decoration
+    `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3),
+    the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1).
+    Every member is optional.
+
+    `deviceType` comes from the editable list `apx-device-types`; each
+    `apx-equipment-roles` value maps onto exactly one type (Part 6 §6.9
+    rule 2), and `role` stays as an optional, deprecated sub-type.
+    `parentDevice` replaces the deprecated `builtInto`, and `altDeviceIds`
+    replaces the `apds-ext:apx:external-ids@1.0` decoration on devices.
+
+    It carries no secret of any kind. `accessMethod` and `credentialRef`
+    name how and with which vaulted credential a partner reaches the
+    device, never the credential itself (Part 9 §9.7). `networkAddress` is
+    for private, trusted exchanges only (Part 6 §6.9 rule 8).
+  type: object
+  properties:
+    deviceType:
+      type: string
+      description: definedValue from apx-device-types (an editable list; `custom` with `customType` for anything it lacks).
+      examples: [barrierGate]
+    customType:
+      type: string
+      pattern: "^[a-z0-9][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9._-]*$"
+      description: |-
+        With `deviceType` `custom` only: the implementer's own name for the
+        type, as `<vendor-ns>:<name>` in the namespace of its provider
+        registry entry (Part 3 §3.3). Common custom types are added to
+        `apx-device-types` in later versions.
+      examples: ["acme:plateWasher"]
+    role:
+      type: string
+      deprecated: true
+      description: |-
+        Deprecated in 0.18.0; use `deviceType`. The `apx-equipment-roles`
+        value, kept as an optional sub-type of `deviceType` (`gate` under
+        `barrierGate`). A server that knows it keeps serving it for the
+        Part 3 §3.2 deprecation window.
+      examples: [gate]
+    name:
+      description: The device's name as people on site call it (the APDS element's `name`, repeated for convenience).
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/MultilingualString"
+    manufacturer:
+      type: string
+      examples: [Gatewise]
+    model:
+      type: string
+      examples: [BG-200]
+    serialNumber:
+      type: string
+      examples: [GW-BG-88213]
+    firmwareVersion:
+      type: string
+      examples: ["3.4.0"]
+    softwareVersion:
+      type: string
+      description: The application software on the device, when distinct from its firmware.
+      examples: ["2026.3"]
+    macAddresses:
+      type: array
+      description: One per network interface, lower-case hex without separators (Part 26 §26.1 rule 3).
+      items:
+        type: string
+        pattern: "^[0-9a-f]{12}$"
+    installedAt:
+      type: string
+      format: date
+      examples: ["2024-03-18"]
+    place:
+      description: The Place the device belongs to.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    lane:
+      description: The VehicularAccess the device serves; absent for place-level devices.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    area:
+      type: string
+      description: definedValue from apx-area-types (Part 26 §26.2).
+      examples: [lane]
+    level:
+      type: string
+      description: The floor label as signed on site.
+      examples: [P1]
+    parentDevice:
+      description: |-
+        The device this one is part of: a charger's connector, an intercom
+        in a pay station's call box, a camera in a pay station. Replaces
+        `builtInto`, which names the same device while it is served.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    childDevices:
+      type: array
+      description: |-
+        The devices that name this one as `parentDevice`, in no particular
+        order. The server keeps the two sides in agreement (Part 6 §6.9
+        rule 4).
+      items:
+        $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    builtInto:
+      deprecated: true
+      description: Deprecated in 0.18.0; use `parentDevice`, which names the same device. Kept for the Part 3 §3.2 deprecation window.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    connectorIndex:
+      type: integer
+      minimum: 1
+      description: For a connector that is a child device of an `evCharger`, its 1-based position in the charger's `connectors[]`, the index charging commands use (Part 23 §23.9).
+    controls:
+      type: array
+      description: The barriers this device opens (Part 26 §26.1 rule 6).
+      items:
+        $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    capabilities:
+      type: array
+      description: |-
+        What the device can do: definedValues of apx-device-capabilities,
+        or the implementer's own as `<vendor-ns>:<name>`. When present, a
+        command whose type needs a capability not listed is refused with
+        422 `capability-not-supported` (Part 6 §6.9 rule 5). When absent,
+        commands are not checked against it.
+      items:
+        type: string
+      examples: [["openGate", "closeGate", "setState", "restart"]]
+    owner:
+      description: The Organisation that owns the device and grants third parties access to it.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    maintainer:
+      type: object
+      description: Who maintains the device. An organisation and a support reference, never a person (the shape of Part 26 §26.1 `serviceProvider`).
+      properties:
+        organisation:
+          $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+        supportReference:
+          type: string
+          description: The maintainer's own reference for this unit or contract.
+          examples: [SVC-2024-0918]
+    operatingTimes:
+      description: When the device is in service, as the APDS time model; absent means always.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/OperatingTime"
+    altDeviceIds:
+      type: array
+      description: |-
+        The ids other systems use for this device, each typed by the URI of
+        the system that issued it (Part 26 §26.6). Replaces the
+        `apds-ext:apx:external-ids@1.0` decoration on a device; both resolve
+        through `POST /v1/identifiers:resolve`.
+      items:
+        type: object
+        required: [system, id]
+        properties:
+          system:
+            type: string
+            format: uri
+            examples: ["https://parcs.example"]
+          id:
+            type: string
+            examples: [GATE-02]
+    accessMethod:
+      type: string
+      enum: [oauth2, mtls, apiKey, vendorPortal, onSiteGateway, other]
+      description: |-
+        How a partner that has been granted access reaches the device or
+        its controlling system, as agreed outside APX (Part 6 §6.9 rule 7).
+        It names the method only; APDS defines no security model and APX
+        carries no secret.
+    credentialRef:
+      type: string
+      description: |-
+        The label of the credential for `accessMethod` that the receiving
+        system looks up in its own vault. NEVER the secret itself (Part 9
+        §9.7).
+      examples: [site-0042/gate-02]
+    networkAddress:
+      type: string
+      pattern: "^[^@/\\s]+$"
+      description: |-
+        The device's network address, an IPv4 or IPv6 address or a host
+        name, with an optional port. OPTIONAL, and only for private,
+        trusted exchanges between parties that already share a network
+        (Part 6 §6.9 rule 8). It MUST NOT carry a user name, a password, a
+        token or any other credential, and has no room for one.
+      examples: ["10.20.4.17:8443"]
+    cameraAttributes:
+      description: For `deviceType` `camera`, the camera's attributes (the `apds-ext:apx:camera@1.0` shape, Part 26 §26.3).
+      $ref: "../siteconfig/schemas.yaml#/CameraDetail"
+    intercomAttributes:
+      $ref: "#/IntercomAttributes"
+    barrierGateAttributes:
+      $ref: "#/BarrierGateAttributes"
+    displayAttributes:
+      $ref: "#/DisplayAttributes"
+    evChargerAttributes:
+      $ref: "#/EvChargerAttributes"
+
+IntercomAttributes:
+  title: IntercomAttributes
+  description: For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4).
+  type: object
+  properties:
+    audioProtocol:
+      type: string
+      enum: [sip, analog, vendor, other]
+      description: How the intercom carries audio.
+    video:
+      type: boolean
+      description: Whether it also carries video.
+    volume:
+      type: integer
+      minimum: 0
+      maximum: 100
+      description: The speaker volume as a percentage.
+
+BarrierGateAttributes:
+  title: BarrierGateAttributes
+  description: For `deviceType` `barrierGate` (Part 6 §6.9 rule 3).
+  type: object
+  properties:
+    openingSeconds:
+      type: number
+      minimum: 0
+      description: How long the barrier takes to open fully.
+    stateSensor:
+      type: boolean
+      description: Whether a sensor reports the barrier's position, which is what lets a vend reach `physicallyConfirmed` (Part 6 §6.1).
+
+DisplayAttributes:
+  title: DisplayAttributes
+  description: For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3).
+  type: object
+  properties:
+    lines:
+      type: integer
+      minimum: 1
+      description: Text lines the display shows at once.
+    charactersPerLine:
+      type: integer
+      minimum: 1
+    resolution:
+      type: string
+      examples: [1280x720]
+    languages:
+      type: array
+      description: BCP 47 tags of the languages it can show.
+      items: { type: string }
+      examples: [["en", "es"]]
+
+EvChargerAttributes:
+  title: EvChargerAttributes
+  description: For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`.
+  type: object
+  properties:
+    connectorCount:
+      type: integer
+      minimum: 1
+    maxPowerKw:
+      type: number
+      minimum: 0
+      description: The most power the charger delivers, in kW.
+
+DeviceStatusPeriod:
+  title: DeviceStatusPeriod
+  description: |-
+    One stretch of time a device spent in one state (Part 6 §6.4b): the
+    state history `GET /v1/devices/{id}/history` serves, where the current
+    status is only the last entry. `end` is absent on the period still in
+    progress.
+  type: object
+  required: [device, deviceState, start]
+  properties:
+    device:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    deviceState:
+      type: string
+      description: definedValue from apx-device-states.
+      examples: [fault]
+    start:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    end:
+      description: When the device left the state; absent while it is still in it.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    fault:
+      type: object
+      description: The fault reported during the period, when there was one.
+      required: [code]
+      properties:
+        code: { type: string, examples: [E42] }
+        displayText: { type: string }
+    maintenanceMode:
+      type: boolean
+      description: The device was under test or maintenance during the period.
+  examples:
+    - {
+        "device": { "id": "c1000000-0000-4000-8000-000000000003", "className": "SupplementalEquipment" },
+        "deviceState": "fault",
+        "start": "2026-12-07T07:12:40Z",
+        "end": "2026-12-07T07:31:05Z",
+        "fault": { "code": "E42", "displayText": "Ticket transport jammed" }
+      }
+
+DeviceMetric:
+  title: DeviceMetric
+  description: |-
+    A named counter a device reports for a period (Part 6 §6.4b): how many
+    vends, tickets, transactions, how much uptime. `name` is a definedValue
+    of `apx-device-metrics` or the implementer's own as
+    `<vendor-ns>:<name>`.
+  type: object
+  required: [device, name, value, unit, start, end]
+  properties:
+    device:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    name:
+      type: string
+      description: definedValue from apx-device-metrics, or `<vendor-ns>:<name>`.
+      examples: [gateVends]
+    value:
+      type: number
+      examples: [412]
+    unit:
+      type: string
+      description: The unit of `value`, as the metric's registry entry gives it (`count`, `s`, `percent`, `kWh`).
+      examples: [count]
+    start:
+      description: The start of the period counted.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    end:
+      description: The end of the period counted.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+  examples:
+    - {
+        "device": { "id": "c1000000-0000-4000-8000-000000000002", "className": "SupplementalEquipment" },
+        "name": "gateVends",
+        "value": 412,
+        "unit": "count",
+        "start": "2026-12-06T00:00:00Z",
+        "end": "2026-12-07T00:00:00Z"
+      }
+
+DeviceMessage:
+  title: DeviceMessage
+  description: |-
+    One message about a device, as `GET /v1/devices/{id}/messages` returns
+    them (Part 6 §6.4b): an `event` (an alert or a published event), a
+    `status` period, a `metric`, or a `log` line, in time order. Exactly
+    the member that matches `messageType` is present. The links to the
+    Session, Credential, AssignedRight and Observation the message
+    concerns are optional (Part 6 §6.1c).
+  type: object
+  required: [messageType, time, device]
+  properties:
+    messageType:
+      type: string
+      enum: [event, status, metric, log]
+    time:
+      description: When it happened; for a status period its `start`, for a metric its `end`.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/DateTime"
+    device:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    event:
+      description: With `messageType` `event`, the event as it was published (Part 8).
+      $ref: "../common/schemas.yaml#/EventEnvelope"
+    status:
+      $ref: "#/DeviceStatusPeriod"
+    metric:
+      $ref: "#/DeviceMetric"
+    log:
+      type: object
+      description: With `messageType` `log`, one line the device logged.
+      required: [level, text]
+      properties:
+        level:
+          type: string
+          enum: [debug, info, warning, error]
+        code:
+          type: string
+          description: The device's own code for the line, when it has one.
+        text:
+          type: string
+          description: The line as the device wrote it. It never carries a credential (Part 9 §9.7).
+    session:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    credential:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    assignedRight:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    observation:
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
 
 LaneStatus:
   title: LaneStatus

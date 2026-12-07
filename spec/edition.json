@@ -16,8 +16,8 @@
   },
   "normativeArtifacts": {
     "bundle": {
-      "spec/dist/apx-v1.yaml": "80f615e3c382e2be298f1386fcb5d8127af49d7f32498b9ad0b0a24cf5ff71d0",
-      "spec/dist/apx-v1.json": "b6e33497e22ac3318e9917e570c0b47bf447124d2e8b5abdad01c129b74f48b3"
+      "spec/dist/apx-v1.yaml": "ac7048b637ad650eb307927c47ffe5a9a14007d199bb3655949c65feb7ecf7ec",
+      "spec/dist/apx-v1.json": "0db7a3dd96769b600c39742ba390f317c59ed80ad0eef81f67d46b284a092c05"
     },
     "overlays": {
       "spec/openapi/overlays/apx-data-overlay.yaml": "f580f9c474f6e6791695f6ae71858f307241fa14b46ce1216680a977f1db2040",
@@ -44,10 +44,10 @@
         "sha256": "8e3e7796fe10241feb60aa0cf32f876ea571cd1246ec45f4950a5fa7fc550c8a"
       },
       "apx-command-types": {
-        "version": 6,
-        "entries": 21,
+        "version": 7,
+        "entries": 27,
         "locator": "https://apx-standard.org/registries/apx-command-types.json",
-        "sha256": "885f1927397a1b8997641bb4ca284cc30fa63ffbf40f7441fc5560ff2920c042"
+        "sha256": "9e59de31b9847c773e59e6d94e85a3e560c2d3037773ebfe829720b6c7ad7612"
       },
       "apx-comms-point-types": {
         "version": 1,
@@ -61,11 +61,29 @@
         "locator": "https://apx-standard.org/registries/apx-conformance-classes.json",
         "sha256": "8db68dd10d269be24930d36cc902508abe2f7d95cee86ad1387dd14e5ec28020"
       },
+      "apx-device-capabilities": {
+        "version": 1,
+        "entries": 21,
+        "locator": "https://apx-standard.org/registries/apx-device-capabilities.json",
+        "sha256": "1f23c34be8944505675f13987405023d11953621e9efcebd89c5b1055c6d6e76"
+      },
+      "apx-device-metrics": {
+        "version": 1,
+        "entries": 10,
+        "locator": "https://apx-standard.org/registries/apx-device-metrics.json",
+        "sha256": "32992aa7d2f988051d01985886152e6969e8042175a00ae19912b6980b4ef1e5"
+      },
       "apx-device-states": {
         "version": 1,
         "entries": 6,
         "locator": "https://apx-standard.org/registries/apx-device-states.json",
         "sha256": "5a3f968e5a2c8249b2acbd415c706ccfe77db9bdfd624be779bb3bfe56b5b90f"
+      },
+      "apx-device-types": {
+        "version": 1,
+        "entries": 25,
+        "locator": "https://apx-standard.org/registries/apx-device-types.json",
+        "sha256": "7db626987ff4dc076d96f2ca9978739b483ac3f471d10b5eafa8dba91a7f5419"
       },
       "apx-display-message-kinds": {
         "version": 1,
@@ -86,10 +104,10 @@
         "sha256": "af2ab78c820151b4db4d0b150a2cbd118d66328e3cba7de76c8948c65862affc"
       },
       "apx-features": {
-        "version": 3,
-        "entries": 5,
+        "version": 4,
+        "entries": 6,
         "locator": "https://apx-standard.org/registries/apx-features.json",
-        "sha256": "a3352758f2c87d37a6369e66cd7046c9839f09f602b9d6d05c2bf024a6b23ba2"
+        "sha256": "40a7b14366912e2b9e45e0977f777b9b67a57ba6a0466dbc158fa434c8ec06af"
       },
       "apx-interaction-outcomes": {
         "version": 1,
@@ -296,8 +314,8 @@
     ]
   },
   "surface": {
-    "paths": 153,
-    "schemas": 357,
+    "paths": 156,
+    "schemas": 366,
     "conformanceClasses": [
       "apx-data",
       "apx-events",

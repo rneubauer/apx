@@ -1,0 +1,30 @@
+{
+  "id": "6c8d0e2f-3a4b-4c5d-8e9f-0a1b2c3d4e5f",
+  "version": 1,
+  "name": "apx-device-capabilities",
+  "creator": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "locator": "https://apx-standard.org/registries/apx-device-capabilities.json",
+  "userDefinedCodeListEntries": [
+    { "definedValue": "openGate", "entryDescription": "Open a barrier or door for one passage, or hold it open. Commands: vendGate, holdGateOpen, courtesyExit.", "entryIndex": 0 },
+    { "definedValue": "closeGate", "entryDescription": "Close a barrier, or close the lane it guards. Commands: closeGate, closeLane.", "entryIndex": 1 },
+    { "definedValue": "issueTicket", "entryDescription": "Issue a ticket or token, including a lost-ticket transaction. Commands: issueTicket, lostTicket.", "entryIndex": 2 },
+    { "definedValue": "manageTransaction", "entryDescription": "Hold a parking transaction that can be priced, validated, matched to a session or cancelled. Commands: pushRate, pushNegotiatedRate, applyValidation, matchTicket, cancelTransaction.", "entryIndex": 3 },
+    { "definedValue": "ejectMedia", "entryDescription": "Return a ticket or card the device holds. Commands: ejectTicket.", "entryIndex": 4 },
+    { "definedValue": "printReceipt", "entryDescription": "Print a receipt. Commands: reprintReceipt.", "entryIndex": 5 },
+    { "definedValue": "displayMessage", "entryDescription": "Show a message the system chooses. Commands: displayMessage.", "entryIndex": 6 },
+    { "definedValue": "captureImage", "entryDescription": "Take a still image on request. Commands: captureImage.", "entryIndex": 7 },
+    { "definedValue": "openAudioChannel", "entryDescription": "Open a two-way audio channel with the person at the device. Commands: openAudioChannel.", "entryIndex": 8 },
+    { "definedValue": "activateLight", "entryDescription": "Switch or dim a light. Commands: activateLight.", "entryIndex": 9 },
+    { "definedValue": "activateCharger", "entryDescription": "Start or stop charging, for a set time or energy. Commands: activateCharger, startCharging, stopCharging.", "entryIndex": 10 },
+    { "definedValue": "unlockConnector", "entryDescription": "Release a charging cable. Commands: unlockConnector.", "entryIndex": 11 },
+    { "definedValue": "setState", "entryDescription": "Move to a requested state, such as out of service. Commands: setDeviceState.", "entryIndex": 12 },
+    { "definedValue": "restart", "entryDescription": "Restart on request. Commands: restartDevice.", "entryIndex": 13 },
+    { "definedValue": "managePassback", "entryDescription": "Correct a credential's anti-passback state. Commands: resetPassback, forceIn, forceOut.", "entryIndex": 14 },
+    { "definedValue": "acceptPayment", "entryDescription": "Take a payment. No command needs it; it says what the device can do.", "entryIndex": 15 },
+    { "definedValue": "readCredential", "entryDescription": "Read a card, tag, barcode or PIN. No command needs it; it says what the device can do.", "entryIndex": 16 },
+    { "definedValue": "readPlate", "entryDescription": "Read licence plates. No command needs it; it says what the device can do.", "entryIndex": 17 },
+    { "definedValue": "detectVehicle", "entryDescription": "Detect a vehicle at a point or in a space. No command needs it; it says what the device can do.", "entryIndex": 18 },
+    { "definedValue": "streamVideo", "entryDescription": "Deliver live video through a camera view (Part 26 §26.3). No command needs it; it says what the device can do.", "entryIndex": 19 },
+    { "definedValue": "recordVideo", "entryDescription": "Record video for playback. No command needs it; it says what the device can do.", "entryIndex": 20 }
+  ]
+}

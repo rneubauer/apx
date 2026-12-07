@@ -1,0 +1,19 @@
+{
+  "id": "7d9e1f3a-4b5c-4d6e-9f0a-1b2c3d4e5f70",
+  "version": 1,
+  "name": "apx-device-metrics",
+  "creator": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
+  "locator": "https://apx-standard.org/registries/apx-device-metrics.json",
+  "userDefinedCodeListEntries": [
+    { "definedValue": "gateVends", "entryDescription": "How many times the barrier or door opened in the period (unit count).", "entryIndex": 0 },
+    { "definedValue": "ticketsIssued", "entryDescription": "How many tickets or tokens the device issued in the period (unit count).", "entryIndex": 1 },
+    { "definedValue": "transactions", "entryDescription": "How many parking transactions the device completed in the period (unit count).", "entryIndex": 2 },
+    { "definedValue": "paymentsTaken", "entryDescription": "How many payments the device took in the period (unit count).", "entryIndex": 3 },
+    { "definedValue": "platesRead", "entryDescription": "How many plate reads the device produced in the period (unit count).", "entryIndex": 4 },
+    { "definedValue": "faults", "entryDescription": "How many times the device entered the fault state in the period (unit count).", "entryIndex": 5 },
+    { "definedValue": "commandsReceived", "entryDescription": "How many APX commands targeted the device in the period (unit count).", "entryIndex": 6 },
+    { "definedValue": "uptime", "entryDescription": "How long the device was available or occupied in the period (unit s).", "entryIndex": 7 },
+    { "definedValue": "availability", "entryDescription": "The share of the period the device was available or occupied (unit percent).", "entryIndex": 8 },
+    { "definedValue": "energyDelivered", "entryDescription": "Energy a charger delivered in the period (unit kWh).", "entryIndex": 9 }
+  ]
+}
