@@ -168,6 +168,33 @@ export default {
           releaseHolds((c) => c.target.id === cmd.target.id && c.id !== id, `hold released by closeLane ${id}`);
           detail = 'lane closed';
           break;
+        case 'closeGate':
+          // Part 6 §6.1: closing the barrier releases a hold on it, as closeLane and setDeviceState do.
+          releaseHolds((c) => c.id !== id && (c.target.id === cmd.target.id || lanes().get(c.target.id)?.gate === cmd.target.id), `hold released by closeGate ${id}`);
+          confirmationLevel = forced?.confirmationLevel ?? 'physicallyConfirmed';
+          detail = 'barrier lowered';
+          break;
+        case 'issueTicket': {
+          const issued = issueEntryTicket(cmd);
+          result = issued.result;
+          detail = issued.detail;
+          break;
+        }
+        case 'captureImage': {
+          const base = (sim.world.video?.base ?? 'https://video.lakeside-garage.example').replace(/\/$/, '');
+          result = { image: `${base}/stills/${shortId(cmd.target.id)}-${sim.store.next('still', 1)}.jpg` };
+          detail = 'still captured';
+          break;
+        }
+        case 'openAudioChannel':
+          detail = `audio channel open${p.durationSeconds ? ` for ${p.durationSeconds} s` : ''}`;
+          break;
+        case 'activateLight':
+          detail = p.on === false ? 'light off' : `light on${p.level !== undefined ? ` at ${p.level}%` : ''}${p.durationSeconds ? ` for ${p.durationSeconds} s` : ''}`;
+          break;
+        case 'activateCharger':
+          detail = `charging started${p.connectorIndex ? ` on connector ${p.connectorIndex}` : ''} for ${p.minutes !== undefined ? `${p.minutes} min` : `${p.kWh} kWh`}`;
+          break;
         case 'lostTicket': {
           const issued = issueLostTicket(cmd, lane);
           result = issued.result;
@@ -359,6 +386,29 @@ export default {
       return line ? money(line.value, coll.applicableCurrency ?? 'USD') : null;
     };
 
+    /** issueTicket (Part 6 §6.1a): an entry ticket at the dispenser, with the Session the server opens for it. */
+    const issueEntryTicket = (cmd) => {
+      const placeId = cmd._place;
+      const ticketNumber = `T-${String(sim.store.next('entryTicket', 70001)).padStart(5, '0')}`;
+      const now = sim.clock.now();
+      const laneId = sim.hierarchy.get(cmd.target.id)?.laneId ?? cmd.target.id;
+      const session = sessions().insert(
+        {
+          actualStart: now,
+          initiator: { id: sim.hierarchy.operatorOf(placeId) ?? sim.world.organisation?.id ?? 'operator', version: 1, className: 'Organisation' },
+          hierarchyElement: { id: placeId, version: 1, className: 'Place' },
+          identifiedCredentials: [],
+          segments: [],
+          _place: placeId,
+          _ticketNumber: ticketNumber,
+          _entryLane: laneId,
+        },
+        { actor: { org: cmd.requestedBy } }
+      );
+      sim.events.publish({ type: 'SessionCreated', data: wire(session), subject: refOf(session.id, 'Session'), place: placeId });
+      return { result: { ticketNumber, session: refOf(session.id, 'Session') }, detail: `ticket ${ticketNumber} issued` };
+    };
+
     const issueLostTicket = (cmd, lane) => {
       const placeId = cmd._place;
       const table = tablesAtPlace(placeId).find(lostTicketLine) ?? tablesAtPlace(placeId)[0];
@@ -481,6 +531,7 @@ export default {
         fail('invalid-request', `commandType ${b.commandType} is not in apx-command-types or any registered vendor list.`, { errors: [{ pointer: '/commandType', detail: 'unknown command type' }] });
       }
       const { node, place } = placeOfTarget(ctx, b.target, 'target');
+      sim.devices?.checkCapability(node, b.commandType); // Part 6 §6.9 rule 5
       const p = b.parameters ?? {};
       const now = ctx.now();
       if (b.expiryTime && Date.parse(b.expiryTime) <= ctx.clock.nowMs()) {
@@ -572,6 +623,24 @@ export default {
           break;
         case 'courtesyExit':
           if (!isRef(p.holder) && !isRef(p.account)) requireParam('holder', isRef);
+          break;
+        case 'activateCharger': {
+          const positive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+          if ((p.minutes === undefined) === (p.kWh === undefined)) {
+            fail('invalid-request', 'activateCharger takes exactly one of parameters.minutes and parameters.kWh.', { errors: [{ pointer: '/parameters', detail: 'exactly one of minutes, kWh' }] });
+          }
+          if (p.minutes !== undefined) requireParam('minutes', positive);
+          if (p.kWh !== undefined) requireParam('kWh', positive);
+          if (p.connectorIndex !== undefined) requireParam('connectorIndex', (v) => Number.isInteger(v) && v >= 1);
+          break;
+        }
+        case 'activateLight':
+          if (p.on !== undefined) requireParam('on', (v) => typeof v === 'boolean');
+          if (p.level !== undefined) requireParam('level', (v) => typeof v === 'number' && v >= 0 && v <= 100);
+          if (p.durationSeconds !== undefined) requireParam('durationSeconds', (v) => Number.isInteger(v) && v > 0);
+          break;
+        case 'openAudioChannel':
+          if (p.durationSeconds !== undefined) requireParam('durationSeconds', (v) => Number.isInteger(v) && v > 0);
           break;
         default:
           break;
@@ -706,32 +775,7 @@ export default {
       return [];
     };
 
-    sim.on('get-apx-v1-devices', (ctx) => {
-      const places = ctx.query.list('place');
-      for (const id of places) {
-        if (!ctx.principal.hasGrant || !ctx.hierarchy.covers(ctx.principal.places, id)) fail('insufficient-grant', `Place ${id} is not in the token's apx_places grant.`);
-      }
-      const state = ctx.query.get('deviceState');
-      const rows = devices()
-        .find((d) => {
-          if (!ctx.principal.hasGrant || !ctx.hierarchy.covers(ctx.principal.places, d.id)) return false;
-          if (places.length && !places.some((p) => ctx.hierarchy.within(d.id, p))) return false;
-          if (state && d.deviceState !== state) return false;
-          return true;
-        })
-        .sort((a, b) => a.id.localeCompare(b.id))
-        .map(deviceStatus);
-      return paginate(ctx, rows);
-    });
-
-    sim.on('get-apx-v1-devices-id', (ctx) => {
-      const d = devices().get(ctx.params.id);
-      if (!d) fail('target-not-found', `No SupplementalEquipment ${ctx.params.id} visible to this credential.`);
-      if (!ctx.principal.hasGrant || !ctx.hierarchy.covers(ctx.principal.places, d.id)) {
-        fail('insufficient-grant', `SupplementalEquipment ${d.id} is at place ${d._place}, outside the token's apx_places grant.`);
-      }
-      return deviceStatus(d);
-    });
+    // GET /v1/devices and /v1/devices/{id} are served by devices.mjs (Part 6 §6.9), which joins this status with the description.
 
     // ---- lane inquiry ----
 

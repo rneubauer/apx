@@ -88,7 +88,7 @@ export function loadWorld(spec = 'default') {
     'apx-credentials',
     'apx-valet',
   ];
-  world.features ??= ['negotiatedRates', 'negotiatedAmounts', 'ticketMatching'];
+  world.features ??= ['negotiatedRates', 'negotiatedAmounts', 'ticketMatching', 'deviceMessages'];
   world.clock ??= { start: '2026-09-24T18:00:00Z' };
   return world;
 }

@@ -41,11 +41,25 @@
   ],
   "devices": [
     { "id": "c1…0001", "placeId": "b1…0001", "laneId": "b2…0001", "name": "entry gate", "equipmentType": "barrier", "state": "available", "lastCommunication": "2026-09-24T17:59:58Z", "stateChangedTime": "2026-09-24T05:00:10Z" },
-    { "id": "c1…0002", "placeId": "b1…0001", "laneId": "b2…0002", "name": "exit gate", "equipmentType": "barrier", "state": "available", "lastCommunication": "2026-09-24T17:59:58Z", "stateChangedTime": "2026-09-24T05:00:11Z" },
-    { "id": "c1…0003", "placeId": "b1…0001", "name": "pay station 3", "equipmentType": "payStation", "state": "fault", "lastCommunication": "2026-09-24T17:16:55Z", "stateChangedTime": "2026-09-24T17:17:40Z" },
+    { "id": "c1…0002", "placeId": "b1…0001", "laneId": "b2…0002", "name": "exit gate", "equipmentType": "barrier", "state": "available", "lastCommunication": "2026-09-24T17:59:58Z", "stateChangedTime": "2026-09-24T05:00:11Z", "deviceType": "barrierGate", "role": "gate", "manufacturer": "Gatewise", "model": "BG-200", "firmwareVersion": "3.4.0", "area": "lane", "capabilities": ["openGate", "closeGate", "setState", "restart"], "barrierGateAttributes": {"openingSeconds": 1.8, "stateSensor": true}, "owner": "a1…0001", "maintainer": {"organisation": {"id": "a2…0021", "className": "Organisation"}, "supportReference": "SVC-2026-0412"}, "altDeviceIds": [{"system": "https://parcs.example", "id": "GATE-02"}], "accessMethod": "onSiteGateway", "credentialRef": "lakeside/gate-02", "networkAddress": "10.20.4.17:8443" },
+    { "id": "c1…0003", "placeId": "b1…0001", "name": "pay station 3", "equipmentType": "payStation", "state": "fault", "lastCommunication": "2026-09-24T17:16:55Z", "stateChangedTime": "2026-09-24T17:17:40Z", "deviceType": "paymentKiosk", "role": "payOnFoot", "manufacturer": "Gatewise", "model": "PS-9", "area": "paymentArea", "level": "P1", "capabilities": ["manageTransaction", "ejectMedia", "printReceipt", "acceptPayment", "readCredential", "setState", "restart"], "history": [{"deviceState": "available", "start": "2026-09-24T05:00:09Z", "end": "2026-09-24T17:17:40Z"}] },
     { "id": "c1…0004", "placeId": "b1…0001", "laneId": "b2…0002", "name": "lane display", "equipmentType": "display", "state": "available", "lastCommunication": "2026-09-24T17:59:59Z", "stateChangedTime": "2026-09-24T05:00:12Z" },
     { "id": "c1…0005", "placeId": "b1…0001", "laneId": "b2…0002", "name": "exit-lane intercom", "equipmentType": "intercom", "state": "available", "lastCommunication": "2026-09-24T17:59:59Z", "stateChangedTime": "2026-09-24T05:00:13Z" },
-    { "id": "c1…0031", "placeId": "b1…0002", "laneId": "b2…0003", "name": "Harbor Deck exit gate", "equipmentType": "barrier", "state": "available" }
+    { "id": "c1…0031", "placeId": "b1…0002", "laneId": "b2…0003", "name": "Harbor Deck exit gate", "equipmentType": "barrier", "state": "available" },
+    { "id": "c1…0006", "placeId": "b1…0001", "laneId": "b2…0001", "name": "entry ticket dispenser", "equipmentType": "dispenser", "state": "available", "lastCommunication": "2026-09-24T17:59:58Z", "stateChangedTime": "2026-09-24T05:00:14Z", "deviceType": "ticketDispenser", "role": "ticketDispenser", "area": "lane", "capabilities": ["issueTicket", "readCredential", "setState", "restart"] },
+    { "id": "c1…0060", "placeId": "b1…0001", "name": "EV charger P1-07", "equipmentType": "charger", "state": "available", "lastCommunication": "2026-09-24T17:59:57Z", "stateChangedTime": "2026-09-24T05:00:15Z", "deviceType": "evCharger", "manufacturer": "Voltbay", "model": "VB-22", "level": "P1", "area": "evChargingArea", "capabilities": ["activateCharger", "unlockConnector", "setState", "restart"], "evChargerAttributes": {"connectorCount": 2, "maxPowerKw": 22} },
+    { "id": "c1…0061", "placeId": "b1…0001", "name": "EV charger P1-07 connector 1", "equipmentType": "charger", "state": "occupied", "lastCommunication": "2026-09-24T17:59:57Z", "stateChangedTime": "2026-09-24T16:41:02Z", "deviceType": "evCharger", "parentDevice": "c1…0060", "connectorIndex": 1, "capabilities": ["activateCharger", "unlockConnector"] },
+    { "id": "c1…0062", "placeId": "b1…0001", "name": "EV charger P1-07 connector 2", "equipmentType": "charger", "state": "available", "lastCommunication": "2026-09-24T17:59:57Z", "stateChangedTime": "2026-09-24T05:00:15Z", "deviceType": "evCharger", "parentDevice": "c1…0060", "connectorIndex": 2, "capabilities": ["activateCharger", "unlockConnector"] }
+  ],
+  "deviceMetrics": [
+    { "device": "c1…0002", "name": "gateVends", "value": 412, "unit": "count", "start": "2026-09-23T00:00:00Z", "end": "2026-09-24T00:00:00Z" },
+    { "device": "c1…0002", "name": "availability", "value": 99.6, "unit": "percent", "start": "2026-09-23T00:00:00Z", "end": "2026-09-24T00:00:00Z" },
+    { "device": "c1…0003", "name": "transactions", "value": 187, "unit": "count", "start": "2026-09-23T00:00:00Z", "end": "2026-09-24T00:00:00Z" },
+    { "device": "c1…0003", "name": "faults", "value": 1, "unit": "count", "start": "2026-09-24T00:00:00Z", "end": "2026-09-24T18:00:00Z" }
+  ],
+  "deviceLogs": [
+    { "device": "c1…0003", "time": "2026-09-24T17:17:38Z", "level": "error", "code": "E42", "text": "ticket transport jammed at the reader throat" },
+    { "device": "c1…0003", "time": "2026-09-24T17:17:40Z", "level": "warning", "text": "entering fault state; payments refused until cleared" }
   ],
   "placeRates": { "b1…0001": ["d5…0001", "d5…0002", "d5…0003"], "b1…0002": ["d5…0011"] },
   "rateTables": [

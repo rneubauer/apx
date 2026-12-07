@@ -132,7 +132,7 @@ const TOPIC_RULES = [
 ];
 
 // Optional features (apx-features) and the class they belong to (Part 6 §6.5, Part 26 §26.3).
-const FEATURE_CLASS = { negotiatedRates: 'apx-control', negotiatedAmounts: 'apx-control', ticketMatching: 'apx-control', cameraViews: 'apx-site-config', cameraPlayback: 'apx-site-config' };
+const FEATURE_CLASS = { negotiatedRates: 'apx-control', negotiatedAmounts: 'apx-control', ticketMatching: 'apx-control', deviceMessages: 'apx-control', cameraViews: 'apx-site-config', cameraPlayback: 'apx-site-config' };
 // A feature a client cannot use without the scope of its route is not listed for it.
 const FEATURE_SCOPE = { cameraViews: 'apx.cameras:view', cameraPlayback: 'apx.cameras:view' };
 const FEATURE_COMMANDS = { negotiatedRates: 'pushNegotiatedRate', ticketMatching: 'matchTicket' };
