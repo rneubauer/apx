@@ -1,5 +1,5 @@
 /**
- * The Part 6 §6.9 device model and the §6.4b device messages: one Device
+ * The Part 6 §6.9 device model and the §6.4a device messages: one Device
  * joining status and description, the deprecated aliases still served,
  * parent and child devices, the capability refusal, the history, metrics
  * and message routes, and the 0.18 command types.

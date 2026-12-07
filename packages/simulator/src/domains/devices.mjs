@@ -1,5 +1,5 @@
 /**
- * The Part 6 §6.9 device model and the §6.4b device messages: one
+ * The Part 6 §6.9 device model and the §6.4a device messages: one
  * `Device` per piece of hardware (its live status from `sim.control`
  * joined with what it is, from the world and from the Part 26 equipment
  * decorations), the capability check commands go through, and the
@@ -93,7 +93,7 @@ export default {
       }
     });
 
-    // A state change closes the open period and opens the next (Part 6 §6.4b).
+    // A state change closes the open period and opens the next (Part 6 §6.4a).
     sim.hooks.on('device.state', ({ device }) => {
       const now = device.stateChangedTime ?? sim.clock.now();
       for (const open of history().find((p) => p._device === device.id && !p.end)) history().update(open.id, (p) => ({ ...p, end: now }), { bump: false });
@@ -189,10 +189,10 @@ export default {
 
     sim.on('get-apx-v1-devices-id', (ctx) => deviceView(ctx, visibleDevice(ctx, ctx.params.id)));
 
-    // ---------- device messages (§6.4b) ----------
+    // ---------- device messages (§6.4a) ----------
 
     const requireFeature = () => {
-      if (!(sim.world.features ?? []).includes(FEATURE)) fail('target-not-found', `This host does not offer the ${FEATURE} feature (Part 6 §6.4b).`);
+      if (!(sim.world.features ?? []).includes(FEATURE)) fail('target-not-found', `This host does not offer the ${FEATURE} feature (Part 6 §6.4a).`);
     };
 
     const windowOf = (ctx) => ({ fromMs: parseInstant(ctx.query.get('from'), 'from'), toMs: parseInstant(ctx.query.get('to'), 'to') });

@@ -85,7 +85,7 @@ export class EventFabric {
    */
   publish({ type, data, subject, place, org, dataschema, source, id, time, excludeSubscription }) {
     if (!ALL_TOPICS.has(type) && !type.includes('.')) throw new Error(`simulator bug: unregistered topic ${type}`);
-    // Part 8 §8.2, Part 6 §6.4b: an event about a device names it and says which kind of device message it is.
+    // Part 8 §8.2, Part 6 §6.4a: an event about a device names it and says which kind of device message it is.
     const device = subject?.className === 'SupplementalEquipment' ? subject : data?.source?.device;
     const envelope = {
       id: id ?? randomUUID(),
