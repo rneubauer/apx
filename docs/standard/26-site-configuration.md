@@ -33,6 +33,16 @@ topics `apx.equipment.changed.v1`, `apx.commspoints.changed.v1` and
 `apx.displays.shown.v1`. Equipment
 *type* stays the APDS `EquipmentTypeEnum`; this Part never redefines it.
 
+**Since 0.18.0.** What a device is now lives in the Part 6 §6.9 device
+model: `deviceType` from `apx-device-types`, capabilities, parent and
+child devices, owner and maintainer, carried as
+`apds-ext:apx:device@1.0` and served as the `Device` at
+`GET /v1/devices/{id}`. The `equipment-detail` decoration, its `role` and
+`builtInto`, and the `external-ids` decoration on a device are
+deprecated in its favour (§6.9 rule 9). They keep working, with the same
+values, for the Part 3 §3.2 deprecation window, and `GET /v1/equipment`
+serves both decorations side by side.
+
 ## 26.1 Equipment detail (normative)
 
 1. Every piece of hardware at a location, cameras, signs, readers, doors
@@ -60,7 +70,9 @@ topics `apx.equipment.changed.v1`, `apx.commspoints.changed.v1` and
 
    The APDS `equipmentType` is still written, as the nearest APDS value
    (`paymentMachine` for a pay station, `other` for a gate); `role` adds
-   to it and never contradicts it.
+   to it and never contradicts it. Every code maps onto exactly one
+   Part 6 §6.9 `deviceType`, the table in §6.9 rule 2; since 0.18.0
+   `role` is a deprecated sub-type of that type.
 3. Identity of the item: `manufacturer`, `model`, `serialNumber`, and
    `macAddresses[]`, one per network interface, as twelve lower-case
    hexadecimal digits with no separators. The MAC is carried because it
@@ -77,8 +89,9 @@ topics `apx.equipment.changed.v1`, `apx.commspoints.changed.v1` and
    (a Reference to the VehicularAccess it serves). `lane` is optional: an
    access door, a pay-on-foot station or a server belongs to the place,
    not to a lane. `installedAt` is the date it went into service.
-6. How items relate: `builtInto` names the host equipment of an item
-   built into another (an intercom inside an access door's call box, a
+6. How items relate: `builtInto` (deprecated in 0.18.0 in favour of the
+   device model's `parentDevice`, Part 6 §6.9 rule 4, which names the
+   same host) names the host equipment of an item built into another (an intercom inside an access door's call box, a
    driver camera inside a pay station); `controls[]` names the barriers
    this item opens (an exit verifier that controls gate 2, a card reader
    that controls an access door). A command that targets a reader's
@@ -86,17 +99,17 @@ topics `apx.equipment.changed.v1`, `apx.commspoints.changed.v1` and
 7. `serviceProvider` names who services the item: an `organisation`
    Reference and a `supportReference` (the provider's own ticket or
    contract id), never a person.
-8. **No IP addresses (non-normative note).** Network addresses are
-   deliberately left out of this decoration in the interest of security.
-   Together with model and firmware version, an address map of a site's
-   devices tells an attacker which unit to reach and which known weakness
-   to try, and no APX flow needs one: commands go through the API, camera
-   views arrive as short-lived links (§26.3), launches as single-use URLs
-   (Part 25). Network setup stays in the vendor's or operator's own tools,
-   behind their own access controls. An optional member behind a
-   restricted scope could be added in a later edition if a real need
-   arises; taking one out after implementations publish it would be far
-   harder.
+8. **Network addresses.** This decoration carries no IP address. Since
+   0.18.0 the device model has one OPTIONAL member for it,
+   `networkAddress` (Part 6 §6.9 rule 8), for private, trusted exchanges
+   only, and never with a credential in it. The reasoning that kept
+   addresses out still holds for every other exchange: together with
+   model and firmware version, an address map of a site's devices tells
+   an attacker which unit to reach and which known weakness to try, and
+   no APX flow needs one. Commands go through the API, camera views
+   arrive as short-lived links (§26.3), launches as single-use URLs
+   (Part 25). A server that has no private exchange to serve leaves the
+   member out.
 9. `GET /v1/equipment?place=` (scope `apx.siteconfig:read`; `place`
    REQUIRED, optional `role`, `area`, `lane`, `level`) lists the
    SupplementalEquipment of a place subtree with their decorations;
@@ -146,7 +159,12 @@ item on a lane carries `area: lane` and names the `lane`.
    - `credentialRef`: a label the receiving system looks up in its own
      vault, for a camera that cannot sit behind a gateway. It is never
      the secret.
-   The decoration carries no address, user name or password.
+   - `illumination` (`none`, `infrared`, `whiteLight`, `other`) and
+     `powerSource` (`poe`, `mains`, `battery`, `solar`, `other`), since
+     0.18.0.
+   The decoration carries no address, user name or password. Since 0.18.0
+   the same shape is the camera type's attributes in the Part 6 §6.9
+   device model (`cameraAttributes`).
    `apds-ext:apx:lane-cameras@1.0` (Part 13 §13.3a(5)) is unchanged: it
    stays the LPR module's statement of which camera reads which lane.
 2. **Views.** `POST /v1/cameras/{id}/views` (scope `apx.cameras:view`)
@@ -251,9 +269,13 @@ Part 17 §17.3a approval request is addressed to a role from this list.
    `externalIdentifiers` are untyped strings, so a reader cannot tell
    which system an id belongs to; the decoration adds the system and
    changes nothing else. APX names no products or platforms: the issuer
-   names itself.
+   names itself. On a device, the device model's `altDeviceIds` (Part 6
+   §6.9 rule 7) is the newer name for the same list; a server that
+   serves both on a device keeps them equal, and places and lanes keep
+   this decoration.
 2. `POST /v1/identifiers:resolve` (scope `apx.siteconfig:read`) with
-   `{system, id}` answers 200 with the `target` Reference, its `className`
+   `{system, id}` (from an `external-ids` decoration or a device's
+   `altDeviceIds`) answers 200 with the `target` Reference, its `className`
    and its `place`, so any system finds the APX record for an id it holds
    in one call. An unknown pair, or one whose element lies outside the
    grant, is `404 target-not-found` (Part 9 §9.3a: the answer never
@@ -392,6 +414,7 @@ to every read of this Part. Annex A.24.
 | `apx-topics` v13 | `apx.equipment.changed.v1`, `apx.commspoints.changed.v1` |
 | `apx-topics` v14 | `apx.displays.shown.v1` |
 | `apx-display-message-kinds` v1 | the nine kinds of §26.9 |
+| `apx-device-types` v1 | the device types every `apx-equipment-roles` code maps onto (Part 6 §6.9, §6.10) |
 
 Scopes: `apx.siteconfig:read`, `apx.siteconfig:manage`, `apx.cameras:view`,
 `apx.displays:record`.

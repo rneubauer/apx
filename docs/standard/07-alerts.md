@@ -15,6 +15,10 @@ See the `Alert` schema. Key rules:
   learned of it) — both RFC 3339; detectionTime is required.
 - `source.place` carries a HierarchyElement UUID; filtering by place is
   **subtree-inclusive** (an alert on a lane matches its parent Place).
+- `source.device` names the device the alert is about, the `Device` of
+  Part 6 §6.9. Since 0.18.0 an alert MAY carry `messageType: event`: it
+  is an event message of that device, and the device's message query
+  lists it (Part 6 §6.4a).
 - `statusHistory[]` is the immutable audit trail; every transition appends.
 - `id` is server-assigned when the raise carries none. A client MAY supply
   its own UUID on raise (Part 4 §4.1; the schema's `readOnly` marks the

@@ -6,7 +6,13 @@
 
 EquipmentDetail:
   title: EquipmentDetail
+  deprecated: true
   description: |-
+    Deprecated in 0.18.0: use `DeviceDescription`, carried as
+    `apds-ext:apx:device@1.0` and served in the `Device` record
+    (Part 6 §6.9). A server keeps serving this decoration beside the new
+    one for the Part 3 §3.2 deprecation window, and the two agree.
+
     What a piece of hardware is, where it is, and what it does (Part 26
     §26.1). Carried on an APDS SupplementalEquipment as the Level B
     decoration `apds-ext:apx:equipment-detail@1.0` in its `extensions`
@@ -17,19 +23,18 @@ EquipmentDetail:
 
     `firmwareVersion` and `softwareVersion` are optional but RECOMMENDED,
     and readable by every client of the place, because knowing what runs
-    on each device is what makes integration at scale possible. IP
-    addresses are deliberately left out in the interest of security:
-    together with model and firmware they map a site's network for an
-    attacker, and no APX flow connects to a device directly. They could
-    be added later, as an optional member behind a restricted scope, if a
-    real need arises. MAC addresses stay, as the hardware identity when
-    the serial label is gone or when the MAC is the serial.
+    on each device is what makes integration at scale possible. This
+    decoration carries no IP address; since 0.18.0 an optional
+    `networkAddress` exists only on `DeviceDescription`, for private,
+    trusted exchanges (Part 6 §6.9 rule 8). MAC addresses stay, as the
+    hardware identity when the serial label is gone or when the MAC is the
+    serial.
   type: object
   required: [role]
   properties:
     role:
       type: string
-      description: definedValue from apx-equipment-roles (a fixed list; `other` is a code, not free text).
+      description: definedValue from apx-equipment-roles (a fixed list; `other` is a code, not free text). Since 0.18.0 the device's type is `DeviceDescription.deviceType`, onto which every role maps (Part 6 §6.9 rule 2); `role` is kept as its sub-type.
       examples: [exitVerifier]
     manufacturer:
       type: string
@@ -70,7 +75,8 @@ EquipmentDetail:
       description: The VehicularAccess the item serves. Absent for place-level equipment (an access door, a pay-on-foot station, a server).
       $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
     builtInto:
-      description: The host equipment this item is part of (an intercom in a door's call box, a camera in a pay station).
+      deprecated: true
+      description: Deprecated in 0.18.0; use `DeviceDescription.parentDevice`, which names the same device. The host equipment this item is part of (an intercom in a door's call box, a camera in a pay station).
       $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
     controls:
       type: array
@@ -115,7 +121,9 @@ CameraDetail:
     piece of hardware; this decoration adds how it is mounted, what it
     looks at, and how it can be viewed. It holds no addresses, usernames
     or passwords: a view is obtained through `POST /v1/cameras/{id}/views`
-    and the password never leaves the site (Part 26 §26.3). Camera models
+    and the password never leaves the site (Part 26 §26.3). Since 0.18.0
+    the same shape is the camera type's attributes,
+    `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models
     and stream profiles follow ONVIF (Profile S, Profile T) and are not
     redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged.
   type: object
@@ -167,6 +175,14 @@ CameraDetail:
           resolution:
             type: string
             examples: [1920x1080]
+    illumination:
+      type: string
+      enum: [none, infrared, whiteLight, other]
+      description: The light the camera brings for night views, if any.
+    powerSource:
+      type: string
+      enum: [poe, mains, battery, solar, other]
+      description: How the camera is powered.
     retentionDays:
       type: integer
       minimum: 0
@@ -201,6 +217,9 @@ ExternalIdentifiers:
     each id says which system issued it. `system` is a URI the issuer
     owns, usually its own domain, so APX names no products or platforms.
     `POST /v1/identifiers:resolve` finds the APX record from such an id.
+    On a device, `DeviceDescription.altDeviceIds` is the newer name for
+    the same list (Part 6 §6.9); a server serves both while it serves
+    this decoration on devices, and places and lanes keep this one.
   type: object
   required: [identifiers]
   properties:
@@ -527,7 +546,9 @@ EquipmentRecord:
     An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the
     stock APDS record plus its `extensions` container, which carries the
     `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every
-    record this class serves), `apds-ext:apx:camera@1.0` on a camera, and
+    record this class serves; deprecated in 0.18.0),
+    `apds-ext:apx:device@1.0` (`DeviceDescription`, its successor, Part 6
+    §6.9), `apds-ext:apx:camera@1.0` on a camera, and
     `apds-ext:apx:external-ids@1.0` where other systems have ids for it.
     The APDS record itself is never reshaped.
   allOf:

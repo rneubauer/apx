@@ -39,12 +39,20 @@ Alert:
       enum: [raised, acknowledged, resolved, expired]
       readOnly: true
       description: "Lifecycle: raised → acknowledged → resolved | expired."
+    messageType:
+      type: string
+      enum: [event]
+      readOnly: true
+      description: |-
+        Always `event`: an alert is an event message about its source
+        device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a,
+        Part 7 §7.1). OPTIONAL.
     source:
       type: object
       description: Where the condition was detected.
       properties:
         device:
-          description: Reference to a SupplementalEquipment.
+          description: Reference to a SupplementalEquipment, the device the alert is about (the Device of Part 6 §6.9).
           $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
         place:
           type: string

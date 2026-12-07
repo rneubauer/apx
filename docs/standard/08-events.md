@@ -77,6 +77,12 @@ Every delivery carries exactly one `EventEnvelope` (Part 4 conventions;
 CloudEvents-aligned). For APDS EventTypeEnum topics, `data` is the APDS
 `EventData` shape and `subject` references the changed entity.
 
+**The device (since 0.18.0).** An event about a device MAY carry
+`device` (the device, equal to `subject` when the subject is the device)
+and `messageType`: `status` on `apx.control.device.state.v1`, `event` on
+an alert or any other event about the device (Part 6 §6.4a). Both are
+OPTIONAL and absent on events about no device; no topic changes.
+
 **The provider (normative).** The envelope's optional `provider` member is
 the `providerId` (Part 11 §11.4) of the organisation that supplied the
 data the event is about. A publisher SHOULD set it. `source` names the

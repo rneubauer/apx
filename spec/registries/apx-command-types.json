@@ -1,6 +1,6 @@
 {
   "id": "0b1f8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b",
-  "version": 6,
+  "version": 7,
   "name": "apx-command-types",
   "creator": { "id": "a1000000-0000-4000-8000-000000000001", "className": "Organisation" },
   "locator": "https://apx-standard.org/registries/apx-command-types.json",
@@ -25,6 +25,12 @@
     { "definedValue": "unlockConnector", "entryDescription": "Release a cable the target ElectricChargingEquipment will not let go of; parameter connectorIndex; physicallyConfirmed only when the charger reported the connector unlocked or the bay camera saw the cable move (Part 23 §23.9).", "entryIndex": 17 },
     { "definedValue": "ejectTicket", "entryDescription": "Return the ticket or card held by the target device (a ticket stuck on cancel, a card the reader kept) to the customer (Part 6 §6.1).", "entryIndex": 18 },
     { "definedValue": "cancelTransaction", "entryDescription": "Abandon the transaction in progress at the target device and return it to idle, releasing any media it holds (Part 6 §6.1).", "entryIndex": 19 },
-    { "definedValue": "reprintReceipt", "entryDescription": "Print the receipt of the last, or the referenced, payment again at the target device; parameter payment (Part 6 §6.1, Part 13 §13.1b).", "entryIndex": 20 }
+    { "definedValue": "reprintReceipt", "entryDescription": "Print the receipt of the last, or the referenced, payment again at the target device; parameter payment (Part 6 §6.1, Part 13 §13.1b).", "entryIndex": 20 },
+    { "definedValue": "closeGate", "entryDescription": "Close (lower) the barrier or door at the target device. It releases a holdGateOpen on that barrier, as closeLane and setDeviceState do (Part 6 §6.1).", "entryIndex": 21 },
+    { "definedValue": "issueTicket", "entryDescription": "Issue an entry ticket or token at the target ticket dispenser; the result names the ticket and, where the server opens one, the Session (Part 6 §6.1a).", "entryIndex": 22 },
+    { "definedValue": "captureImage", "entryDescription": "Take a still image at the target camera or device now; the result carries an access-controlled link to it (Part 6 §6.1a, Part 9 §9.6).", "entryIndex": 23 },
+    { "definedValue": "openAudioChannel", "entryDescription": "Open a two-way audio channel at the target intercom, for example to speak to a parker who did not press the button; optional parameter durationSeconds. The audio itself travels outside APX (Part 6 §6.1).", "entryIndex": 24 },
+    { "definedValue": "activateLight", "entryDescription": "Switch or dim the target light; parameters on (boolean, default true), and optional level (0 to 100) and durationSeconds (Part 6 §6.1).", "entryIndex": 25 },
+    { "definedValue": "activateCharger", "entryDescription": "Start charging on the target charger or connector for a set time or energy: parameter minutes or kWh, exactly one, and optional connectorIndex (Part 6 §6.1, Part 23 §23.9).", "entryIndex": 26 }
   ]
 }

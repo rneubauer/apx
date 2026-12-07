@@ -499,9 +499,12 @@ source enough.
 | `POST /v1/display-records` · `GET /v1/display-records?place=&messageKind=` | **What the sign showed:** the system that drove a lane sign records which sign, which message (`transientExitUnpaid`, `entranceRefused`…), when, and for which read or stay. The proof of display for a refused car, and the data that shows whether signs change behaviour. Never the text or the plate |
 | `apx.equipment.changed.v1` · `apx.commspoints.changed.v1` · `apx.displays.shown.v1` | A wake-up when the setup changes or a sign shows a message, so no one re-reads the whole place |
 
-**Why this way:** no IP addresses, no SIP user names, no passwords,
-anywhere. Together with model and firmware they would map a site's
-network for an attacker, and no APX flow needs them. The MAC stays,
+**Why this way:** no SIP user names and no passwords, anywhere, and no
+IP addresses in any ordinary read. Together with model and firmware
+they would map a site's network for an attacker, and no APX flow needs
+them. Since 0.18.0 the device model has one optional `networkAddress`,
+for private, trusted exchanges only and never with a credential in it
+(Part 6 §6.9). The MAC stays,
 because it is sometimes the serial and labels fall off; the versions
 stay, because at scale there is no other way to learn what runs on a
 device.

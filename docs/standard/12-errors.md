@@ -91,6 +91,7 @@ table below.
 | `comms-point-unknown` | 422 | A resolve request names a comms point, caller id, dialled number or comms device id the implementation does not hold (Part 17 §17.1, Part 26 §26.4) |
 | `camera-view-unavailable` | 409 | A camera view cannot be issued now: the camera is offline, or has no recorder for playback (Part 26 §26.3) |
 | `playback-range-unavailable` | 422 | A playback view whose `from`/`to` is missing or outside the camera's retention (Part 26 §26.3) |
+| `capability-not-supported` | 422 | A command whose type needs a capability the target device does not declare in its `capabilities`; nothing is dispatched (Part 6 §6.9 rule 5) |
 | `evaluation-out-of-order` | 409 | A `stay-compliance` write whose `sequence` is lower than the one the Session holds (Part 5 §5.9 rule 4) |
 
 Problem responses SHOULD include `detail` and MAY carry additional members

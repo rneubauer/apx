@@ -2,7 +2,10 @@
 
 The `apx-control` conformance class. APDS inventories devices
 (`SupplementalEquipment`) and marks access-controlled places, but defines no
-actuation. This Part adds it, referencing APDS entities throughout.
+actuation. This Part adds it, referencing APDS entities throughout. Since
+0.18.0 it also holds the device model (§6.9): one `Device` per piece of
+hardware, with its type, capabilities, status history, metrics and
+messages.
 
 ## 6.1 Commands
 
@@ -28,7 +31,14 @@ actuation. This Part adds it, referencing APDS entities throughout.
   that no earlier command covered; a device that cannot perform one
   reports it `failed` in `statusHistory`. Re-sending a receipt to a
   customer, as opposed to printing it at the device, is a Part 13 §13.1a
-  domain operation.
+  domain operation. Registry v7 adds the common device commands:
+  `closeGate` (lower the barrier or door at the target device),
+  `issueTicket` (issue an entry ticket at a ticket dispenser),
+  `captureImage` (take a still now), `openAudioChannel` (open two-way
+  audio at an intercom; the audio itself travels outside APX),
+  `activateLight` (switch or dim a light) and `activateCharger` (start
+  charging for a set time or energy). Which device may receive which
+  command is §6.9 rule 5.
 - Normative parameters per type: `lostTicket.method` (string, operator code
   list); `pushRate.rateTable` (VersionedReference to RateTable);
   `applyValidation.ticket` + `applyValidation.provider` (Reference);
@@ -46,7 +56,13 @@ actuation. This Part adds it, referencing APDS entities throughout.
   `forceIn.credential`, and `forceOut.credential` (Reference to a
   Credential); `courtesyExit.holder` (Reference to the RightHolder the
   courtesy is counted against). Part 17 §17.4 defines when those four are
-  used; their parameters are the ones named here.
+  used; their parameters are the ones named here. For the registry v7
+  commands: `activateCharger` takes exactly one of `minutes` and `kWh`
+  (each a number greater than zero) and optionally `connectorIndex`
+  (§6.8); `activateLight` takes optional `on` (boolean, default true),
+  `level` (0 to 100) and `durationSeconds`; `openAudioChannel` takes
+  optional `durationSeconds`; `closeGate`, `issueTicket` and
+  `captureImage` take none.
 - `agent` / `agentType` (optional on every command; REQUIRED on
   `pushNegotiatedRate` and `matchTicket`) name the human or AI principal
   who initiated the command — distinct from `requestedBy` (the
@@ -71,9 +87,10 @@ actuation. This Part adds it, referencing APDS entities throughout.
   instant the hold ends, as well as the dispatch deadline), by a later
   `closeLane` at the same lane, or by a `setDeviceState` on the held gate
   device; on release it transitions to `succeeded` with the releasing
-  cause in `detail`. A hold is never cancelled once dispatched
+  cause in `detail`. A `closeGate` on the held gate device releases it
+  too. A hold is never cancelled once dispatched
   (`409 command-not-cancellable`, §6.1); a hold with no `expiryTime` holds
-  until one of the two releasing commands.
+  until one of the releasing commands.
 - `confirmationLevel` distinguishes how far success is physically
   confirmed: `accepted` (command taken), `deviceAcknowledged` (device
   acked), `physicallyConfirmed` (outcome verified, e.g. gate-state
@@ -123,6 +140,8 @@ members are normative per command type:
 | `lostTicket` | `ticketNumber`, `session` (Reference), `amountDue` (the fee) |
 | `matchTicket` | `session` (the matched Session), `amountDue` (priced from its true entry) |
 | `pushNegotiatedRate` | `rateTable` (VersionedReference, the version applied), `amountDue` |
+| `issueTicket` | `ticketNumber`, and `session` (Reference) where the server opened one for the ticket |
+| `captureImage` | `image`: an access-controlled link to the still (Part 9 §9.6), never one that carries a device credential |
 | `displayMessage` | `display` — what the device confirmed it showed: `shownTime`, `contentHash`, `wordingVersion`, an access-controlled `screenshot` link, and `acknowledgedBy` (`player`, `operator`, `none`); written when the device confirms, and the proof of display for a refused-service sign (Part 24 §24.4). OPTIONAL: present where the display reports it. The same shape is the Part 26 §26.9 `DisplayRecord`, which a sign driven without a command records, and which names the command when one drove it |
 
 Other command types leave `result` absent. `result` is server-assigned and
@@ -141,6 +160,17 @@ inside the token's `apx_places` grant are returned; naming a `place`
 outside it is `403 insufficient-grant` (Part 9 §9.3). This is the route for
 "what was vended at lane 2 between 18:00 and 19:00, and by whom" — the same
 records `apx.control.command.status.v1` publishes, readable after the fact.
+
+### 6.1c What a command or a message is for
+
+A command, and a device message (§6.4a), MAY name what it acts for:
+`session` (the APDS Session, for example the stay an "open gate" lets
+out), `credential` (the Credential presented), `assignedRight` (the
+permit or reservation it is taken under) and `observation` (the read
+that led to it). Each is an OPTIONAL Reference and a link for the audit
+record only: it changes nothing the command does, and a server MUST NOT
+refuse a command for carrying one. `matchTicket` still names the session
+it binds in `parameters.session` (§6.7).
 
 ## 6.2 Lane inquiry (screen-pop)
 
@@ -197,10 +227,14 @@ screenshot link — an APDS Observation), and monthly-credential context
   registry `apx-device-states` (`available, occupied, inoperative,
   outOfService, fault, unknown`), which follows that enumeration's style;
   `available`, `occupied`, `inoperative` and `unknown` are its own values.
-- The list takes two optional filters: `place` (comma-separated
-  HierarchyElement ids, subtree-inclusive, as the APDS `place` filter) and
-  `deviceState` (one `apx-device-states` value, e.g. `fault`). A `place`
+- The list takes optional filters: `place` (comma-separated
+  HierarchyElement ids, subtree-inclusive, as the APDS `place` filter),
+  `deviceState` (one `apx-device-states` value, e.g. `fault`), and since
+  0.18.0 `deviceType`, `capability` and `parentDevice` (§6.9). A `place`
   outside the token's grant is `403 insufficient-grant`.
+- Since 0.18.0 both routes return the `Device` of §6.9: these status
+  members, unchanged, joined with what the device is. A client written
+  for the status alone reads the same members as before.
 - State changes publish `apx.control.device.state.v1`. A transition to
   `fault` SHOULD auto-raise a `deviceFault` alert (Part 7).
 - **What is wrong, and what is running out.** A `DeviceStatus` in
@@ -215,8 +249,50 @@ screenshot link — an APDS Observation), and monthly-credential context
   `lastCommunication`; no second member is added for it.
 - The same object may decorate APDS payloads as
   `apds-ext:apx:devicestatus@1.0` (Level B). What the device *is* (its
-  role, make, model, versions, where it stands) is the Part 26 §26.1
-  equipment detail on the SupplementalEquipment, never repeated here.
+  type, make, model, versions, where it stands) is the §6.9 description,
+  carried on the SupplementalEquipment as `apds-ext:apx:device@1.0` and
+  joined with this status in the `Device`.
+
+### 6.4a Device messages (optional feature `deviceMessages`)
+
+What a device says about itself comes in four kinds of message: an
+**event** (something happened), a **status** (the state it was in, from
+when to when), a **metric** (a counter over a period) and a **log** line.
+The current status of §6.4 is the last status message; this section adds
+the rest. An implementation that offers the feature `deviceMessages`
+lists it in discovery (Part 16 §16.1) and serves, under
+`apx.control:read` and the place grant of §6.4:
+
+1. **History.** `GET /v1/devices/{id}/history` returns the device's
+   `DeviceStatusPeriod`s newest first: `deviceState`, `start`, and `end`
+   once the device left the state (absent on the period in progress),
+   with the `fault` and `maintenanceMode` of the period. Every state
+   change closes the open period at the instant the next one starts, so
+   the periods of a device never overlap. `from` and `to` keep the
+   periods that overlap the window.
+2. **Metrics.** `GET /v1/devices/{id}/metrics` returns `DeviceMetric`s
+   newest first: a `name` (a definedValue of `apx-device-metrics`, or the
+   implementer's own as `<vendor-ns>:<name>`), a numeric `value`, its
+   `unit` (`count`, `s`, `percent`, `kWh`, as the metric's registry entry
+   gives it) and the period counted, `start` to `end`. `name` narrows to
+   one metric; `from` and `to` as for the history.
+3. **Message query.** `GET /v1/devices/{id}/messages?type=&from=&to=`
+   returns one list of `DeviceMessage`s newest first. Each carries
+   `messageType` (`event`, `status`, `metric`, `log`), its `time`, the
+   `device`, and exactly the member that matches its type: `event` (the
+   event envelope as published, Part 8, alerts included), `status` (a
+   period of rule 1, at its `start`), `metric` (rule 2, at its `end`) or
+   `log` (`level`, optional `code`, `text`). A state change is a status
+   message, not a second event. `type` is a comma-separated list; an
+   unknown value is `400 invalid-request`. A message MAY carry the links
+   of §6.1c.
+4. **Events name their device.** An event about a device carries
+   `device` and `messageType` in its envelope (Part 8 §8.2):
+   `apx.control.device.state.v1` is `status`, an alert or any other event
+   about the device is `event`. An `Alert` carries `messageType: event`
+   and names the device in `source.device` (Part 7). No new topic is
+   added: device messages use the topics that already exist.
+5. A log line or a metric never carries a credential (Part 9 §9.7).
 
 ## 6.5 Conformance
 
@@ -235,6 +311,16 @@ meet the corresponding section in full (Annex A rows APX-CTL-09 through
 12, and APX-CTL-16 for negotiated amounts). `commandTypes` in a discovery document remains the permission list:
 `pushNegotiatedRate` or `matchTicket` appears there only for a client that
 may execute it, and never for a host that does not offer the feature.
+
+Since 0.18.0 the device routes return the §6.9 `Device` (Annex A
+APX-CTL-19), and the capability rule of §6.9 rule 5 applies to every
+device that declares `capabilities` (APX-CTL-21). Every description
+member is optional, so a 0.17 implementation that serves the status
+alone still conforms. The device message routes of §6.4a are the
+optional feature `deviceMessages` (APX-CTL-20), listed and met in full
+in the same way as the features above. The registry v7 commands are
+offered like any command type, by an implementation whose devices can
+perform them (APX-CTL-22).
 
 ## 6.6 Negotiated rates (optional feature)
 
@@ -375,3 +461,182 @@ protocol; `confirmationLevel` applies as in §6.1. Part 23 §23.9 defines
 their semantics; they are offered only by an implementation that claims
 `apx-charging`, and `commandTypes` in a discovery document lists them
 only for a client that may execute them.
+
+`activateCharger` (registry v7) is the common form of a remote start: it
+targets a charger or one of its connectors (a child device, §6.9 rule 4)
+and starts charging for a set time (`minutes`) or a set energy (`kWh`),
+exactly one of the two. On a connector device its `connectorIndex` is
+the device's own; on the charger, `parameters.connectorIndex` names the
+connector. Like the commands above it is translated by the bridge.
+
+## 6.9 The device model (normative)
+
+APX describes every piece of hardware as one **Device**: what it is, what
+it can do, how it is right now, who owns and maintains it, and what it
+has said about itself. Before 0.18.0 that was split between the Part 26
+equipment detail (what it is) and the §6.4 device status (how it is). The
+device is still an APDS `SupplementalEquipment` (or
+`ElectricChargingEquipment`) in the place hierarchy; APX adds to it and
+never reshapes it.
+
+1. **The record.** `GET /v1/devices/{id}` returns the `Device`: the §6.4
+   status members, unchanged, joined with the `DeviceDescription`, plus
+   `id` (the APDS element id) and `acceptedCommands` (rule 6). The
+   description is also carried on the SupplementalEquipment as the
+   Level B decoration `apds-ext:apx:device@1.0`, beside the deprecated
+   `apds-ext:apx:equipment-detail@1.0` it succeeds (Part 26 §26.1); while
+   a server serves both, they agree. Every description member is
+   OPTIONAL.
+2. **Device type.** `deviceType` is a definedValue of `apx-device-types`.
+   The list is editable: it holds every type the first release needs,
+   anything else is `custom` with `customType` naming it as
+   `<vendor-ns>:<name>` in the implementer's namespace (Part 3 §3.3), and
+   custom types that come up often are added to the list in a later
+   version (Part 11 §11.3). Every `apx-equipment-roles` value maps onto
+   exactly one type, as the table below and each type's registry entry
+   say. `role` stays as an OPTIONAL sub-type of the type and is
+   deprecated (rule 9).
+
+   | `deviceType` | Roles that map onto it |
+   |---|---|
+   | `barrierGate` | `gate`, `overheadDoor`, `bollard`, `trafficSpikes` |
+   | `door` | `accessDoor` |
+   | `turnstile` | `turnstile` |
+   | `ticketDispenser` | `ticketDispenser` |
+   | `exitVerifier` | `exitVerifier` |
+   | `paymentKiosk` | `exitPayStation`, `payOnFoot` |
+   | `cashierBooth` | `cashierBooth` |
+   | `validator` | `validationTerminal` |
+   | `paymentTerminal` | `paymentTerminal` |
+   | `reader` | `cardReader`, `tagReader`, `barcodeReader` |
+   | `vehicleDetector` | `loopDetector`, `presenceSensor` |
+   | `camera` | `camera` |
+   | `intercom` | `intercom`, `analogDialer`, `emergencyPhone` |
+   | `display` | `laneDisplay` |
+   | `digitalSign` | `countSign`, `laneSignal` |
+   | `laneController` | `laneController` |
+   | `facilityServer` | `facilityServer` |
+   | `videoRecorder` | `videoRecorder` |
+   | `videoGateway` | `videoGateway` |
+   | `custom` | `other` |
+   | `evCharger`, `spaceSensor`, `scale`, `lighting`, `handheld` | none yet: types for hardware the role list does not cover |
+
+   The APDS `equipmentType` is still written, as the nearest APDS value;
+   `deviceType` adds to it and never contradicts it.
+3. **Type attributes.** What only one type has is in a typed block, each
+   OPTIONAL and present only for its type: `cameraAttributes` (the
+   Part 26 §26.3 camera shape, `apds-ext:apx:camera@1.0`, which gains
+   `illumination` and `powerSource`), `intercomAttributes`
+   (`audioProtocol`, `video`, `volume`), `barrierGateAttributes`
+   (`openingSeconds`, and `stateSensor`, which is what lets a vend reach
+   `physicallyConfirmed`), `displayAttributes` (for `display` and
+   `digitalSign`: `lines`, `charactersPerLine`, `resolution`,
+   `languages`) and `evChargerAttributes` (`connectorCount`,
+   `maxPowerKw`). Anything else a vendor needs goes in `extensions`.
+4. **Parent and child devices.** `parentDevice` names the device this one
+   is part of: a charger's connector, the intercom in a pay station's
+   call box, the camera in a pay station. `childDevices` lists the
+   devices that name it as their parent, and the server keeps the two
+   sides in agreement. A connector of an `evCharger` is a child device
+   whose `connectorIndex` is its 1-based position in the charger's
+   `connectors[]`, the index the charging commands use (§6.8).
+   `parentDevice` replaces `builtInto`, which a server that knows it
+   keeps serving with the same value (rule 9).
+5. **Capabilities.** `capabilities[]` says what the device can do: a
+   definedValue of `apx-device-capabilities`, or the implementer's own as
+   `<vendor-ns>:<name>`. Each command type needs one capability, as the
+   table below and each capability's registry entry say. A server MUST
+   refuse a command whose target is a device that declares
+   `capabilities` without the one the command type needs, with
+   `422 capability-not-supported`, and MUST NOT create or dispatch it. A
+   device that declares no `capabilities` member is not checked: commands
+   to it behave as before 0.18.0. A command that targets a lane or a
+   place, or whose type is not in `apx-command-types`, is not checked
+   either.
+
+   | Capability | Command types that need it |
+   |---|---|
+   | `openGate` | `vendGate`, `holdGateOpen`, `courtesyExit` |
+   | `closeGate` | `closeGate`, `closeLane` |
+   | `issueTicket` | `issueTicket`, `lostTicket` |
+   | `manageTransaction` | `pushRate`, `pushNegotiatedRate`, `applyValidation`, `matchTicket`, `cancelTransaction` |
+   | `ejectMedia` | `ejectTicket` |
+   | `printReceipt` | `reprintReceipt` |
+   | `displayMessage` | `displayMessage` |
+   | `captureImage` | `captureImage` |
+   | `openAudioChannel` | `openAudioChannel` |
+   | `activateLight` | `activateLight` |
+   | `activateCharger` | `activateCharger`, `startCharging`, `stopCharging` |
+   | `unlockConnector` | `unlockConnector` |
+   | `setState` | `setDeviceState` |
+   | `restart` | `restartDevice` |
+   | `managePassback` | `resetPassback`, `forceIn`, `forceOut` |
+
+   `acceptPayment`, `readCredential`, `readPlate`, `detectVehicle`,
+   `streamVideo` and `recordVideo` describe the device; no command needs
+   them.
+6. **Per-device discovery.** `GET /v1/devices/{id}` is the discovery of
+   one device, beside the system-level `/.well-known/apx-configuration`:
+   its type, capabilities, type attributes and `acceptedCommands`, the
+   `apx-command-types` values whose capability the device declares,
+   narrowed to those the caller may execute (Part 16 §16.2).
+   `acceptedCommands` is present only when the device declares
+   `capabilities`, and empty for a caller that may execute none.
+7. **Owner, maintainer, hours, ids and access.** `owner` names the
+   Organisation that owns the device and grants third parties access to
+   it. `maintainer` names who maintains it, an `organisation` and a
+   `supportReference`, never a person (the shape of Part 26
+   `serviceProvider`). `operatingTimes` says when it is in service, in the
+   APDS time model (`OperatingTime`); absent means always. `altDeviceIds`
+   lists the ids other systems use for it, each `{system, id}` as in
+   Part 26 §26.6, and resolves through `POST /v1/identifiers:resolve`.
+   `accessMethod` names how a partner that has been granted access
+   reaches the device or its controlling system (`oauth2`, `mtls`,
+   `apiKey`, `vendorPortal`, `onSiteGateway`, `other`), as agreed outside
+   APX; `credentialRef` is the label of the credential the receiving
+   system looks up in its own vault. APDS defines no security model, and
+   neither member carries a secret: Part 9 §9.7 applies to both.
+8. **Network address.** `networkAddress` is the device's IPv4 or IPv6
+   address or host name, with an optional port. It is OPTIONAL and for
+   private, trusted exchanges only: between parties that already share
+   a network and have agreed to exchange it, such as an operator and its
+   own maintainer. A server includes it only where the device's owner
+   has agreed to share it with the clients that may read the device, and
+   it MUST NOT carry a user name, a password, a token or any other
+   credential; its pattern leaves no room for one. Together
+   with model and firmware an address maps a site's network for an
+   attacker, so a server that has no such exchange leaves it out. This
+   reverses, for this one member, the earlier rule that APX carries no
+   IP address (Part 26 §26.1 rule 8).
+9. **Deprecated names.** In 0.18.0 these are deprecated: the
+   `EquipmentDetail` decoration `apds-ext:apx:equipment-detail@1.0` (use
+   `apds-ext:apx:device@1.0` and the `Device`), its `role` (use
+   `deviceType`, with `role` kept as a sub-type), `builtInto` (use
+   `parentDevice`), and the `apds-ext:apx:external-ids@1.0` decoration
+   on a device (use `altDeviceIds`; places and lanes keep the
+   decoration). A server that serves them keeps serving them, with the
+   same values as their replacements, for the Part 3 §3.2 deprecation
+   window; nothing is removed within `/v1`.
+
+**APDS alignment (informative).** APDS 4.1 inventories equipment as
+`SupplementalEquipment` with an `equipmentType` written for rest areas,
+and defines no device type, capability, command or device message. The
+Device keeps the APDS element as its identity and adds what is missing
+as Level B members, so a plain APDS consumer still reads valid equipment.
+The shape follows the device work under way in the APDS community:
+device types from an editable list with a custom escape, capabilities,
+commands per capability, event, status, metric and query messages, and
+parent and child devices.
+
+## 6.10 Registry entries
+
+| Registry | Entries |
+|---|---|
+| `apx-device-types` v1 | the 25 types of §6.9 rule 2 |
+| `apx-device-capabilities` v1 | the 21 capabilities of §6.9 rule 5 |
+| `apx-device-metrics` v1 | `gateVends`, `ticketsIssued`, `transactions`, `paymentsTaken`, `platesRead`, `faults`, `commandsReceived`, `uptime`, `availability`, `energyDelivered` |
+| `apx-command-types` v7 | `closeGate`, `issueTicket`, `captureImage`, `openAudioChannel`, `activateLight`, `activateCharger` |
+| `apx-features` v4 | `deviceMessages` |
+
+Problem type: `capability-not-supported` (Part 12). Scope: the device
+routes stay under `apx.control:read`.

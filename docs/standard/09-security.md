@@ -183,8 +183,12 @@ reads. APX closes that door at the contract:
    member and to any JSON or text nested inside a member.
 2. Where a consumer must reach a protected resource, APX names the
    secret, never carries it: a subscription's `secretRef` (§9.4), a
-   camera's `credentialRef` (Part 26 §26.3), a key's `keyId` (§9.6 rule
-   6). The secret itself is exchanged once, outside APX, at onboarding,
+   camera's `credentialRef` (Part 26 §26.3), a device's `credentialRef`
+   beside its `accessMethod` (Part 6 §6.9 rule 7), a key's `keyId` (§9.6
+   rule 6). A device's optional `networkAddress` (Part 6 §6.9 rule 8) is
+   an address, never a credential: it MUST NOT carry user information,
+   and a server serves it only in a private, trusted exchange. The
+   secret itself is exchanged once, outside APX, at onboarding,
    and the receiver keeps it in its own vault.
 3. Every secret APX names is rotatable with an overlap window, as §9.4,
    and the rotation never requires the secret to pass through APX.

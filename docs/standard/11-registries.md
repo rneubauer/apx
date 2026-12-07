@@ -25,6 +25,9 @@ APX open vocabularies are published as **APDS UserDefinedCodeList documents**
 | `apx-interaction-outcomes` | How a support interaction ended (open) | `SupportInteraction.resolution.code` (Part 17 §17.6) |
 | `apx-refund-reasons` | Why a payment was refunded (open) | Refund request `reasonCode` (Part 13 §13.1a) |
 | `apx-equipment-roles` | What a piece of hardware does on a lane or in a place (fixed: implementations use the codes, only the maintainers add) | `EquipmentDetail.role` (Part 26 §26.1) |
+| `apx-device-types` | What kind of device a piece of hardware is; every `apx-equipment-roles` value maps onto one (editable: the maintainers add types, implementations use `custom` with their own `customType` meanwhile) | `DeviceDescription.deviceType` (Part 6 §6.9 rule 2) |
+| `apx-device-capabilities` | What a device can do, and which command types need which capability (open: implementer capabilities are `<vendor-ns>:<name>`) | `DeviceDescription.capabilities[]` (Part 6 §6.9 rule 5) |
+| `apx-device-metrics` | Named counters a device reports, each with its unit (open: implementer metrics are `<vendor-ns>:<name>`) | `DeviceMetric.name` (Part 6 §6.4a) |
 | `apx-area-types` | Where an item stands in a location (fixed) | `EquipmentDetail.area` (Part 26 §26.2) |
 | `apx-comms-point-types` | How a parker reaches help at a point (fixed) | `CommsPoint.type` (Part 26 §26.4) |
 | `apx-escalation-roles` | Whom an agent escalates to, as roles (fixed) | `PlaceOperations.escalationContacts[].role`, `ApprovalRequest.role` (Part 26 §26.5, Part 17 §17.3a) |

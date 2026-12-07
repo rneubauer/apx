@@ -653,8 +653,10 @@ paths:
             applicable rate deck has no `lostTicketFee` line
             (`lost-ticket-fee-undefined`, Part 6 §6.1); a RateTable not
             flagged negotiable (`rate-not-negotiable`); a session that is not
-            open (`session-not-open`); or a parameter Reference that names
-            nothing (`reference-unknown`) — Part 12.
+            open (`session-not-open`); a parameter Reference that names
+            nothing (`reference-unknown`); or a device target that declares
+            `capabilities` without the one the command type needs
+            (`capability-not-supported`, Part 6 §6.9 rule 5) — Part 12.
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -793,10 +795,13 @@ paths:
       security:
         - apxOAuth: ["apx.control:read"]
       tags: [Control]
-      summary: List device status overlays
+      summary: List devices with their status and description
       description: |-
-        Live DeviceStatus for every SupplementalEquipment the caller may
-        see, optionally narrowed by place and state (Part 6 §6.4). Naming a
+        Every device the caller may see, each a `Device`: the live status
+        of Part 6 §6.4 joined with what the device is, what it can do and
+        who maintains it (Part 6 §6.9). The `DeviceStatus` members are
+        unchanged, so a 0.17 client reads the list as before. Optionally
+        narrowed by place, state, type, capability or parent. Naming a
         `place` outside the token's `apx_places` grant is 403
         `insufficient-grant`.
       parameters:
@@ -812,10 +817,22 @@ paths:
           in: query
           schema: { type: string }
           description: An apx-device-states value, e.g. `fault` for everything in fault.
+        - name: deviceType
+          in: query
+          schema: { type: string }
+          description: An apx-device-types value, e.g. `barrierGate`.
+        - name: capability
+          in: query
+          schema: { type: string }
+          description: Devices that declare this capability (an apx-device-capabilities value or `<vendor-ns>:<name>`).
+        - name: parentDevice
+          in: query
+          schema: { type: string, format: uuid }
+          description: The child devices of this device (a charger's connectors).
         - $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/parameters/page"
       responses:
         "200":
-          description: Device status list.
+          description: Device list.
           content:
             application/json:
               schema:
@@ -825,7 +842,7 @@ paths:
                     $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/PaginatedListMeta"
                   data:
                     type: array
-                    items: { $ref: "#/components/schemas/DeviceStatus" }
+                    items: { $ref: "#/components/schemas/Device" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
@@ -836,8 +853,12 @@ paths:
       security:
         - apxOAuth: ["apx.control:read"]
       tags: [Control]
-      summary: Read one device's status overlay
-      description: DeviceStatus keyed by the SupplementalEquipment id.
+      summary: Read one device (per-device discovery)
+      description: |-
+        The `Device` keyed by its APDS element id: its status, type,
+        capabilities, type attributes, parent and child devices, and the
+        commands it accepts from the caller (Part 6 §6.9 rule 6), beside the
+        system-level `/.well-known/apx-configuration`.
       parameters:
         - name: id
           in: path
@@ -845,10 +866,10 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         "200":
-          description: Device status.
+          description: The device.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/DeviceStatus" }
+              schema: { $ref: "#/components/schemas/Device" }
         "404":
           description: No such device.
           content:
@@ -856,6 +877,126 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /v1/devices/{id}/history:
+    get:
+      operationId: get-apx-v1-devices-id-history
+      security:
+        - apxOAuth: ["apx.control:read"]
+      tags: [Control]
+      summary: A device's state history, as periods
+      description: |-
+        The periods the device spent in each state, newest first, each
+        with `start` and, once it ended, `end` (Part 6 §6.4a). `from` and
+        `to` keep the periods that overlap the window. Served by an
+        implementation that offers the `deviceMessages` feature.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: "Periods that end at or after this instant, or are still in progress." }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: Periods that start before this instant. }
+        - $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/parameters/page"
+      responses:
+        "200":
+          description: The device's status periods (APDS PaginatedList shape).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/PaginatedListMeta"
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DeviceStatusPeriod" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /v1/devices/{id}/metrics:
+    get:
+      operationId: get-apx-v1-devices-id-metrics
+      security:
+        - apxOAuth: ["apx.control:read"]
+      tags: [Control]
+      summary: A device's metrics (named counters per period)
+      description: |-
+        The counters the device reports, each with `name`, `value`, `unit`
+        and the period it covers (Part 6 §6.4a), newest first. `name`
+        narrows to one metric; `from` and `to` keep the periods that
+        overlap the window. Served by an implementation that offers the
+        `deviceMessages` feature.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: name, in: query, schema: { type: string }, description: An apx-device-metrics value or `<vendor-ns>:<name>`. }
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: Periods that end at or after this instant. }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: Periods that start before this instant. }
+        - $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/parameters/page"
+      responses:
+        "200":
+          description: The device's metrics (APDS PaginatedList shape).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/PaginatedListMeta"
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DeviceMetric" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /v1/devices/{id}/messages:
+    get:
+      operationId: get-apx-v1-devices-id-messages
+      security:
+        - apxOAuth: ["apx.control:read"]
+      tags: [Control]
+      summary: Query a device's messages (events, status, metrics, logs)
+      description: |-
+        One query across everything said about a device (Part 6 §6.4a):
+        its events (alerts and published events), its status periods, its
+        metrics and its log lines, as `DeviceMessage`s newest first.
+        `type` narrows to some kinds; `from` and `to` bound the message
+        `time`. An unknown `type` value is 400 `invalid-request`. Served by
+        an implementation that offers the `deviceMessages` feature.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: type
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string, enum: [event, status, metric, log] }
+          description: Comma-separated message types; all four when absent.
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: Messages at or after this instant. }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: Messages before this instant. }
+        - $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/parameters/page"
+      responses:
+        "200":
+          description: The device's messages (APDS PaginatedList shape).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/PaginatedListMeta"
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DeviceMessage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /v1/lanes/{id}/current:
@@ -7330,7 +7471,8 @@ paths:
       summary: Find the APX record behind another system's id
       description: |-
         Looks up a `{system, id}` pair from any
-        `apds-ext:apx:external-ids@1.0` decoration the caller may see
+        `apds-ext:apx:external-ids@1.0` decoration, or any device's
+        `altDeviceIds` (Part 6 §6.9), the caller may see
         (Part 26 §26.6), so a PARCS, a call platform or an aggregator goes
         from its own id to the place, lane, equipment or comms point
         without a table of its own. A read, as a POST so the id never sits
@@ -7978,7 +8120,7 @@ components:
           scopes:
             apx.data:read: Read parking data via APDS-native routes
             apx.data:write: Create/update parking data via APDS-native routes
-            apx.control:read: Read commands, lanes, and device status
+            apx.control:read: Read commands, lanes, devices, and device status, history, metrics and messages
             apx.control:execute: Execute commands (vend gate, lost ticket, push rate, apply validation…)
             apx.alerts:read: Read alerts
             apx.alerts:write: Raise, acknowledge, and resolve alerts
@@ -8057,6 +8199,24 @@ components:
       $ref: "./domains/control/schemas.yaml#/Approval"
     DeviceStatus:
       $ref: "./domains/control/schemas.yaml#/DeviceStatus"
+    Device:
+      $ref: "./domains/control/schemas.yaml#/Device"
+    DeviceDescription:
+      $ref: "./domains/control/schemas.yaml#/DeviceDescription"
+    IntercomAttributes:
+      $ref: "./domains/control/schemas.yaml#/IntercomAttributes"
+    BarrierGateAttributes:
+      $ref: "./domains/control/schemas.yaml#/BarrierGateAttributes"
+    DisplayAttributes:
+      $ref: "./domains/control/schemas.yaml#/DisplayAttributes"
+    EvChargerAttributes:
+      $ref: "./domains/control/schemas.yaml#/EvChargerAttributes"
+    DeviceStatusPeriod:
+      $ref: "./domains/control/schemas.yaml#/DeviceStatusPeriod"
+    DeviceMetric:
+      $ref: "./domains/control/schemas.yaml#/DeviceMetric"
+    DeviceMessage:
+      $ref: "./domains/control/schemas.yaml#/DeviceMessage"
     LaneStatus:
       $ref: "./domains/control/schemas.yaml#/LaneStatus"
     ValidationProvider:

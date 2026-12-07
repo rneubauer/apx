@@ -302,6 +302,7 @@ writes (Part 17 §17.4 rule 1). Proposed `apx-command-types` entries:
 | `startCharging` | `ElectricChargingEquipment` | `connectorIndex`; `chargingSession` (Reference), or an `authorization` object (the `ChargingSession.authorization` shape) for the server to open one | Remote start for a plugged-in vehicle whose own authorization failed |
 | `stopCharging` | `ElectricChargingEquipment` | `connectorIndex`; `chargingSession` | Remote stop; the bridge reports `chargingEnded` with `stopReason: remote` |
 | `unlockConnector` | `ElectricChargingEquipment` | `connectorIndex` | Release a cable the charger will not let go of |
+| `activateCharger` (since 0.18.0, registry v7) | the charger, or one of its connectors as a child device (Part 6 §6.9 rule 4) | exactly one of `minutes` and `kWh`; optional `connectorIndex` | Start charging for a set time or energy, the common form of a remote start |
 
 The bridge translates them to the charger protocol. `confirmationLevel`
 applies as in Part 6 §6.1: an agent may say "the cable is released" only

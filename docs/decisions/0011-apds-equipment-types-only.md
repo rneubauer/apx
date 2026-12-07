@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. Superseded in part by [ADR 0021](0021-device-model.md) (2026-12-07): APX now has a device-type
+registry, `apx-device-types`, beside the APDS `equipmentType`, which is still written.
 
 ## Date
 

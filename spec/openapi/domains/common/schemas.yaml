@@ -246,6 +246,17 @@ EventEnvelope:
     subject:
       description: The entity this event is about.
       $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
+    messageType:
+      type: string
+      enum: [event, status, metric, log]
+      description: |-
+        For an event about a device, which kind of device message it is
+        (Part 6 §6.4a, Part 8 §8.2): `status` for
+        `apx.control.device.state.v1`, `event` for an alert or any other
+        event about the device. OPTIONAL; absent on events about no device.
+    device:
+      description: The device the event is about, when it is about one (equal to `subject` when the subject is the device). OPTIONAL.
+      $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"
     dataschema:
       type: string
       format: uri

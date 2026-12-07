@@ -502,9 +502,11 @@ classDiagram
     +Uuid provider
     +Uuid installation
     +DateTime time
+    +Enum messageType
     +Url dataschema
     +Object data
     +Reference subject
+    +Reference device
   }
   <<D2Class>> EventEnvelope
   class Extensions
@@ -614,7 +616,7 @@ classDiagram
 | `ApxResourceCore` | Identity core shared by every APX-defined resource. Shaped so any APX resource can itself be the target of an APDS Reference or VersionedReference (RFC 4122 UUID identifier + integer version). | 4 | APX only |
 | `CodeListValue` | A value drawn from an APX or implementer UserDefinedCodeList — carries the defined value plus an optional ReferencedCodeListEntry-style pointer to the list that defines it. | 2 | APX only |
 | `CredentialDigest` | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | 4 | APX only |
-| `EventEnvelope` | The single envelope for all APX asynchronous delivery (webhooks and SSE). Attribute names are aligned with CloudEvents 1.0 (informative mapping in the standard's annex); `subject` carries an APDS Reference so events bind to APDS/APX entities natively. | 10 | APX only |
+| `EventEnvelope` | The single envelope for all APX asynchronous delivery (webhooks and SSE). Attribute names are aligned with CloudEvents 1.0 (informative mapping in the standard's annex); `subject` carries an APDS Reference so events bind to APDS/APX entities natively. | 12 | APX only |
 | `Extensions` | The official APDS extension container (Use Case Document §C.2.5). Keys MUST follow `apds-ext:<namespace>:<class>@<major>.<minor>`. Implementations MUST preserve unknown extension keys on round-trip (tolerant reader, faithful writer). An APX decoration key, wherever the container appears, MUST carry a value valid against that decoration's schema (Part 4 §4.3); other keys are any object. | 17 | APX only |
 | `Problem` | RFC 9457 problem details. APX problem `type` URIs are registered in the APX problem-type registry. Used for all APX error responses; APDS-native routes may alternatively use the APDS ResponseStatus shape. | 5 | APX only |
 | `RecordInfo` | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 8 | Offered for later: RecordType (Tier 3) |
@@ -624,6 +626,7 @@ classDiagram
 | Enumeration | Values |
 | --- | --- |
 | `CredentialDigest.alg` | `HS256` |
+| `EventEnvelope.messageType` | `event`, `status`, `metric`, `log` |
 
 #### External code lists used in Common elements
 
@@ -837,7 +840,7 @@ classDiagram
 
 | Code list | Entries | Examples |
 | --- | --- | --- |
-| `apx-features` | 5 | `negotiatedRates`, `ticketMatching`, `negotiatedAmounts`, `cameraViews` |
+| `apx-features` | 6 | `negotiatedRates`, `ticketMatching`, `negotiatedAmounts`, `cameraViews` |
 
 ### 3 Data exchange
 
@@ -1847,9 +1850,42 @@ APDS-style `lastCommunication` already says when the device was last
 heard from, so no separate "last seen" member is added. A consumable that
 runs low raises a `consumableLow` alert. Three commands complete what an
 agent does at a device: `ejectTicket`, `cancelTransaction` and
-`reprintReceipt` (APX Part 6 §6.1). What a device *is*, its role, make,
-model and position, is the Site configuration module's equipment detail
-(APX Part 26 §26.1).
+`reprintReceipt` (APX Part 6 §6.1). What a device *is*, its type, make,
+model and position, is the device description below; before 0.18.0 it
+was the Site configuration module's equipment detail (APX Part 26
+§26.1), which stays as a deprecated alias.
+
+##### Device, device description and device messages
+
+A **Device** is one piece of hardware as APX serves it at
+`GET /v1/devices/{id}`: the device status above, unchanged, joined with
+its **DeviceDescription** (APX Part 6 §6.9). The description says what
+the device is and can do: `deviceType` from the editable
+`apx-device-types` list, onto which every equipment role maps (with
+`custom` and a namespaced `customType` for anything else); the typed
+attribute block of its type (`cameraAttributes`, `intercomAttributes`,
+`barrierGateAttributes`, `displayAttributes`, `evChargerAttributes`);
+`capabilities` from `apx-device-capabilities`; `parentDevice` and
+`childDevices`, so a charger's connectors are child devices with their
+`connectorIndex`; `owner`, `maintainer`, `operatingTimes` and
+`altDeviceIds`; and `accessMethod` with a `credentialRef`, which name a
+way in and a vault label, never a secret. An optional `networkAddress`
+serves private, trusted exchanges only. The description is carried on
+the SupplementalEquipment as `apds-ext:apx:device@1.0`.
+
+Each command type needs one capability. A command to a device that
+declares `capabilities` without that one is refused with
+`capability-not-supported` and never dispatched; a device that declares
+none is not checked. `acceptedCommands` on the Device is per-device
+discovery: the command types the device accepts from this caller.
+
+A device's **messages** are events, status periods
+(**DeviceStatusPeriod**, with `start` and `end`), metrics
+(**DeviceMetric**: a named counter with value, unit and period) and log
+lines, each a **DeviceMessage** of its `messageType`, served by the
+optional feature `deviceMessages` (APX Part 6 §6.4a). Commands and
+messages may link the Session, Credential, AssignedRight and Observation
+they concern (APX Part 6 §6.1c).
 
 #### Lifecycle
 
@@ -1923,7 +1959,88 @@ and stay in the APX API.
 
 #### Class diagrams
 
-Figures 22 to 26 provide the UML class diagrams for the Control package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 22 to 28 provide the UML class diagrams for the Control package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+
+```mermaid
+classDiagram
+  direction LR
+  class BarrierGateAttributes {
+    +Decimal openingSeconds
+    +Boolean stateSensor
+  }
+  <<D2Class>> BarrierGateAttributes
+  class Device {
+    +Uuid id
+    +String deviceState
+    +DateTime lastCommunication
+    +DateTime stateChangedTime
+    +Structure fault
+    +Structure[] consumables
+    +Boolean maintenanceMode
+    +String[] acceptedCommands
+    +Reference device
+  }
+  <<D2Class>> Device
+  class DeviceDescription {
+    +String deviceType
+    +String customType
+    +String role
+    +MultilingualString name
+    +String manufacturer
+    +String model
+    +String serialNumber
+    +String firmwareVersion
+    +String softwareVersion
+    +String[] macAddresses
+    +Date installedAt
+    +String area
+    +15 more in 03
+  }
+  <<D2Class>> DeviceDescription
+  class DisplayAttributes {
+    +Integer lines
+    +Integer charactersPerLine
+    +String resolution
+    +String[] languages
+  }
+  <<D2Class>> DisplayAttributes
+  class EvChargerAttributes {
+    +Integer connectorCount
+    +Decimal maxPowerKw
+  }
+  <<D2Class>> EvChargerAttributes
+  class IntercomAttributes {
+    +Enum audioProtocol
+    +Boolean video
+    +Integer volume
+  }
+  <<D2Class>> IntercomAttributes
+  DeviceDescription <|-- Device
+  Device --> "0..1" Extensions : extensions
+  Device ..> "1..1" SupplementalEquipment : device
+  DeviceDescription --> "0..1" OperatingTime : operatingTimes
+  DeviceDescription --> "0..1" CameraDetail : cameraAttributes
+  DeviceDescription --> "0..1" IntercomAttributes : intercomAttributes
+  DeviceDescription --> "0..1" BarrierGateAttributes : barrierGateAttributes
+  DeviceDescription --> "0..1" DisplayAttributes : displayAttributes
+  DeviceDescription --> "0..1" EvChargerAttributes : evChargerAttributes
+  DeviceDescription ..> "0..1" Place : place
+  DeviceDescription ..> "0..1" VehicularAccess : lane
+  class Extensions
+  <<APX>> Extensions
+  class SupplementalEquipment
+  <<APDS>> SupplementalEquipment
+  class OperatingTime
+  <<APDS>> OperatingTime
+  class CameraDetail
+  <<APX>> CameraDetail
+  class Place
+  <<APDS>> Place
+  class VehicularAccess
+  <<APDS>> VehicularAccess
+```
+
+*Figure 22 - DeviceDescription class diagram*
 
 ```mermaid
 classDiagram
@@ -1948,11 +2065,12 @@ classDiagram
     +DateTime expiryTime
     +Enum priority
     +Enum status
-    +5 more in 03
+    +9 more in 03
   }
   <<D2Class>> Command
   class CommandResult {
     +String ticketNumber
+    +Url image
     +Reference session
     +VersionedReference rateTable
   }
@@ -1972,6 +2090,9 @@ classDiagram
   Command --> "0..1" Extensions : extensions
   Command ..> "1..1" SupplementalEquipment : target
   Command ..> "0..1" ResolutionContext : resolutionContext
+  Command ..> "0..1" Session : session
+  Command ..> "0..1" Credential : credential
+  Command ..> "0..1" AssignedRight : assignedRight
   CommandResult --> "0..1" AmountInCurrency : amountDue
   CommandResult --> "0..1" DisplayProof : display
   CommandResult --> "0..1" Extensions : extensions
@@ -1987,15 +2108,60 @@ classDiagram
   <<APDS>> SupplementalEquipment
   class ResolutionContext
   <<APX>> ResolutionContext
-  class AmountInCurrency
-  <<APDS>> AmountInCurrency
   class Session
   <<APDS>> Session
+  class Credential
+  <<APDS>> Credential
+  class AssignedRight
+  <<APDS>> AssignedRight
+  class AmountInCurrency
+  <<APDS>> AmountInCurrency
   class RateTable
   <<APDS>> RateTable
 ```
 
-*Figure 22 - Command class diagram*
+*Figure 23 - Command class diagram*
+
+```mermaid
+classDiagram
+  direction LR
+  class DeviceMessage {
+    +Enum messageType
+    +DateTime time
+    +Structure log
+    +Reference device
+    +Reference session
+    +Reference credential
+    +Reference assignedRight
+    +Reference observation
+  }
+  <<D2Class>> DeviceMessage
+  class DeviceMetric {
+    +String name
+    +Decimal value
+    +String unit
+    +DateTime start
+    +DateTime end
+    +Reference device
+  }
+  <<D2Class>> DeviceMetric
+  class DeviceStatusPeriod {
+    +String deviceState
+    +DateTime start
+    +DateTime end
+    +Structure fault
+    +Boolean maintenanceMode
+    +Reference device
+  }
+  <<D2Class>> DeviceStatusPeriod
+  DeviceMessage --> "0..1" EventEnvelope : event
+  DeviceMessage --> "0..1" DeviceStatusPeriod : status
+  DeviceMessage --> "0..1" DeviceMetric : metric
+  class EventEnvelope
+  <<APX>> EventEnvelope
+```
+
+*Figure 24 - DeviceMessage class diagram*
 
 ```mermaid
 classDiagram
@@ -2033,7 +2199,7 @@ classDiagram
   <<APDS>> Credential
 ```
 
-*Figure 23 - LaneStatus class diagram*
+*Figure 25 - LaneStatus class diagram*
 
 ```mermaid
 classDiagram
@@ -2053,7 +2219,7 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 24 - DeviceStatus class diagram*
+*Figure 26 - DeviceStatus class diagram*
 
 ```mermaid
 classDiagram
@@ -2071,7 +2237,7 @@ classDiagram
   <<APX>> ValidationProgram
 ```
 
-*Figure 25 - ValidationProvider class diagram*
+*Figure 27 - ValidationProvider class diagram*
 
 ```mermaid
 classDiagram
@@ -2084,17 +2250,26 @@ classDiagram
   <<proposed>> RatePolicy
 ```
 
-*Figure 26 - Control classes*
+*Figure 28 - Control classes*
 
 #### Classes in Control
 
 | Class | Definition | Members | APDS status |
 | --- | --- | --- | --- |
 | `Approval` | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | 4 | APX only |
-| `Command` | A request for an operational action against a lane/device/place. Perishable (expiryTime), idempotent (Idempotency-Key), fully audited (immutable statusHistory). | 25 | APX only |
-| `CommandResult` | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`). Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 6 | APX only |
+| `BarrierGateAttributes` | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | 2 | APX only |
+| `Command` | A request for an operational action against a lane/device/place. Perishable (expiryTime), idempotent (Idempotency-Key), fully audited (immutable statusHistory). | 29 | APX only |
+| `CommandResult` | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 7 | APX only |
+| `Device` | One piece of hardware as APX serves it at `GET /v1/devices/{id}` (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right now (`DeviceStatus`), joined in one record, plus the commands it accepts from the caller. The device is still an APDS SupplementalEquipment (or ElectricChargingEquipment) in the place hierarchy, and `id` is that element's id; this record adds to it and never reshapes it. The `DeviceStatus` members keep their meaning, so a client written for the 0.17 device status reads a Device unchanged. | 15 | APX only |
+| `DeviceDescription` | What a device is, where it is, what it can do and who owns and maintains it (Part 6 §6.9). Served as part of `Device`, and carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3), the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1). Every member is optional. | 37 | APX only |
+| `DeviceMessage` | One message about a device, as `GET /v1/devices/{id}/messages` returns them (Part 6 §6.4a): an `event` (an alert or a published event), a `status` period, a `metric`, or a `log` line, in time order. Exactly the member that matches `messageType` is present. The links to the Session, Credential, AssignedRight and Observation the message concerns are optional (Part 6 §6.1c). | 14 | APX only |
+| `DeviceMetric` | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | 6 | APX only |
 | `DeviceStatus` | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | 13 | Offered for later: EquipmentStatus (Tier 1) |
+| `DeviceStatusPeriod` | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | 8 | APX only |
+| `DisplayAttributes` | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | 4 | APX only |
 | `DisplayProof` | What a sign or display confirmed it showed, and when (Part 6 §6.1a): `CommandResult.display` for a commanded message, and the proof members of a Part 26 §26.9 DisplayRecord for any message. Carries a hash and the wording version, never the message text. | 5 | APX only |
+| `EvChargerAttributes` | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | 2 | APX only |
+| `IntercomAttributes` | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | 3 | APX only |
 | `LaneStatus` | The transaction context at a lane right now (the call-center screen-pop). Composes APDS references and data; adds no parallel entities. | 41 | APX only |
 | `MatchCandidate` | An open session at the place that plausibly belongs to the vehicle in the lane (Part 6 §6.7). Produced by the lane inquiry from the lane's own LPR read, a presented credential, the account registry (by plate or phone), or a checked-in reservation. Composes APDS references; adds no parallel session store. Advisory until a matchTicket command binds one. | 10 | APX only |
 | `RatePolicy` | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | 3 | Offered for later: RateTable (Tier 2) |
@@ -2108,9 +2283,15 @@ classDiagram
 | `Command.confirmationLevel` | `accepted`, `deviceAcknowledged`, `physicallyConfirmed` |
 | `Command.priority` | `normal`, `high` |
 | `Command.status` | `received`, `accepted`, `rejected`, `dispatched`, `executing`, `succeeded`, `failed`, `expired`, `cancelled` |
+| `Device.consumables.kind` | `tickets`, `receiptPaper`, `cash`, `coins` |
+| `Device.consumables.level` | `ok`, `low`, `empty`, `unknown` |
+| `DeviceDescription.accessMethod` | `oauth2`, `mtls`, `apiKey`, `vendorPortal`, `onSiteGateway`, `other` |
+| `DeviceMessage.log.level` | `debug`, `info`, `warning`, `error` |
+| `DeviceMessage.messageType` | `event`, `status`, `metric`, `log` |
 | `DeviceStatus.consumables.kind` | `tickets`, `receiptPaper`, `cash`, `coins` |
 | `DeviceStatus.consumables.level` | `ok`, `low`, `empty`, `unknown` |
 | `DisplayProof.acknowledgedBy` | `player`, `operator`, `none` |
+| `IntercomAttributes.audioProtocol` | `sip`, `analog`, `vendor`, `other` |
 | `MatchCandidate.matchedBy` | `plateRead`, `credential`, `account`, `reservation` |
 
 #### External code lists used in Control
@@ -2118,6 +2299,9 @@ classDiagram
 | Code list | Entries | Examples |
 | --- | --- | --- |
 | `apx-access-denial-reasons` | 11 | `credentialSuspended`, `credentialLost`, `credentialRevoked`, `credentialReplaced` |
+| `apx-command-types` | 27 | `vendGate`, `holdGateOpen`, `closeLane`, `lostTicket` |
+| `apx-device-types` | 25 | `evCharger`, `camera`, `intercom`, `barrierGate` |
+| `apx-equipment-roles` | 30 | `gate`, `overheadDoor`, `bollard`, `trafficSpikes` |
 
 ### 6 Site configuration
 
@@ -2380,7 +2564,7 @@ DisplayRecord, whose message kinds come from one deployment's signs.
 
 #### Class diagrams
 
-Figures 27 to 32 provide the UML class diagrams for the Site configuration package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 29 to 34 provide the UML class diagrams for the Site configuration package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -2402,11 +2586,14 @@ classDiagram
   }
   <<proposed>> EquipmentDetail
   EquipmentDetail ..> "0..1" VehicularAccess : lane
+  EquipmentDetail ..> "0..1" DeviceDescription : builtInto
   class VehicularAccess
   <<APDS>> VehicularAccess
+  class DeviceDescription
+  <<APX>> DeviceDescription
 ```
 
-*Figure 27 - EquipmentDetail class diagram*
+*Figure 29 - EquipmentDetail class diagram*
 
 ```mermaid
 classDiagram
@@ -2436,7 +2623,7 @@ classDiagram
   <<APDS>> SupplementalEquipment
 ```
 
-*Figure 28 - CommsPoint class diagram*
+*Figure 30 - CommsPoint class diagram*
 
 ```mermaid
 classDiagram
@@ -2472,7 +2659,7 @@ classDiagram
   <<APX>> CommandResult
 ```
 
-*Figure 29 - DisplayRecord class diagram*
+*Figure 31 - DisplayRecord class diagram*
 
 ```mermaid
 classDiagram
@@ -2487,7 +2674,7 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 30 - EquipmentRecord class diagram*
+*Figure 32 - EquipmentRecord class diagram*
 
 ```mermaid
 classDiagram
@@ -2500,6 +2687,8 @@ classDiagram
     +Boolean ptz
     +Structure recorder
     +Structure[] streams
+    +Enum illumination
+    +Enum powerSource
     +Integer retentionDays
     +String credentialRef
   }
@@ -2532,7 +2721,7 @@ classDiagram
   <<D2Class>> ExternalIdentifiers
 ```
 
-*Figure 31 - Site configuration classes*
+*Figure 33 - Site configuration classes*
 
 ```mermaid
 classDiagram
@@ -2555,20 +2744,20 @@ classDiagram
   <<D2Class>> PlaceOperations
 ```
 
-*Figure 32 - Site configuration classes (continued)*
+*Figure 34 - Site configuration classes (continued)*
 
 #### Classes in Site configuration
 
 | Class | Definition | Members | APDS status |
 | --- | --- | --- | --- |
-| `CameraDetail` | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | 14 | Offered for later: Camera (Tier 2), CameraMountingEnum (Tier 2), CameraViewEnum (Tier 2) |
+| `CameraDetail` | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | 16 | Offered for later: Camera (Tier 2), CameraMountingEnum (Tier 2), CameraViewEnum (Tier 2) |
 | `CameraView` | A single-use, short-lived link to a camera's live stream, a still, or a recording (Part 26 §26.3). Bound to the agent it was issued to and logged against the `correlationId`; it expires at `expiresAt`, never more than 5 minutes after issue, and it never contains a camera credential. | 9 | APX only |
 | `CameraViewRequest` | Asks for a short-lived link to see a camera (Part 26 §26.3). Whoever holds the camera answers, the PARCS, the video system or an on-site gateway, and the camera's password never leaves the site. `playback` needs `from` and `to` and the `cameraPlayback` feature. | 7 | APX only |
 | `CommsPoint` | Any way a parker reaches help from a lane or a location (Part 26 §26.4): an intercom, an analog dialler, a posted phone number, a kiosk, a QR code, an app. A call platform matches an inbound contact to a comms point by the number it calls out as (`callerId`), the number it called (`phoneNumber`), or its own device id (`commsDeviceId`), and APX then answers with the lane, or with the location only when the comms point serves no single lane (a posted number shared by many lanes can never name the lane by itself). | 13 | Offered for later: CommsPoint (Tier 3) |
 | `DisplayRecord` | The record that a sign showed a message (Part 26 §26.9): which sign, which kind of message, when, and for which read or stay. Written by whichever system drove the display, the edge controller, the PARCS or the sign's own player, often with no APX command involved; immutable once written. It is the proof of display a refused-service message needs (Part 24 §24.4), and the data an operator measures the signs by. | 8 | APX only |
-| `EquipmentDetail` | What a piece of hardware is, where it is, and what it does (Part 26 §26.1). Carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:equipment-detail@1.0` in its `extensions` container (Part 4 §4.3). The equipment TYPE stays the APDS `EquipmentTypeEnum` (often `paymentMachine` or `other`); `role` says what the item does on the site, from the fixed code list `apx-equipment-roles`. | 16 | Offered for later: SupplementalEquipment (Tier 2) |
-| `EquipmentRecord` | An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the stock APDS record plus its `extensions` container, which carries the `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every record this class serves), `apds-ext:apx:camera@1.0` on a camera, and `apds-ext:apx:external-ids@1.0` where other systems have ids for it. The APDS record itself is never reshaped. | 1 | APX only |
-| `ExternalIdentifiers` | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. | 3 | APX only |
+| `EquipmentDetail` | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | 16 | Offered for later: SupplementalEquipment (Tier 2) |
+| `EquipmentRecord` | An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the stock APDS record plus its `extensions` container, which carries the `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every record this class serves; deprecated in 0.18.0), `apds-ext:apx:device@1.0` (`DeviceDescription`, its successor, Part 6 §6.9), `apds-ext:apx:camera@1.0` on a camera, and `apds-ext:apx:external-ids@1.0` where other systems have ids for it. The APDS record itself is never reshaped. | 1 | APX only |
+| `ExternalIdentifiers` | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | 3 | APX only |
 | `IdentifierResolution` | The APX record an external id names (Part 26 §26.6). | 3 | APX only |
 | `IdentifierResolveRequest` | An external id to look up (Part 26 §26.6), as it appears in an ExternalIdentifiers entry. | 2 | APX only |
 | `PlaceOperations` | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | 5 | APX only |
@@ -2578,7 +2767,9 @@ classDiagram
 | Enumeration | Values |
 | --- | --- |
 | `CameraDetail.faces` | `inward`, `outward` |
+| `CameraDetail.illumination` | `none`, `infrared`, `whiteLight`, `other` |
 | `CameraDetail.mounting` | `builtIn`, `overhead`, `pole`, `wall`, `ceiling`, `other` |
+| `CameraDetail.powerSource` | `poe`, `mains`, `battery`, `solar`, `other` |
 | `CameraDetail.streams.protocol` | `webrtc`, `hls`, `rtsp`, `mjpeg`, `snapshot` |
 | `CameraDetail.view` | `plate`, `vehicle`, `driver`, `equipmentInteraction`, `pedestrians`, `areaOverview`, `other` |
 | `CameraView.kind` | `live`, `snapshot`, `playback` |
@@ -2757,7 +2948,7 @@ binding of place-less alerts.
 
 #### Class diagrams
 
-Figures 33 to 34 provide the UML class diagrams for the Alerts package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 35 to 36 provide the UML class diagrams for the Alerts package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -2768,14 +2959,14 @@ classDiagram
     +String alertType
     +Enum severity
     +Enum status
+    +Enum messageType
     +Structure source
     +DateTime occurrenceTime
     +DateTime detectionTime
     +DateTime expiryTime
     +MultilingualString description
     +Structure[] statusHistory
-    +Reference relatedEntity
-    +1 more in 03
+    +2 more in 03
   }
   <<proposed>> Alert
   Alert --> "0..1" RecordInfo : recordInfo
@@ -2792,7 +2983,7 @@ classDiagram
   <<APX>> SupportInteraction
 ```
 
-*Figure 33 - Alert class diagram*
+*Figure 35 - Alert class diagram*
 
 ```mermaid
 classDiagram
@@ -2807,19 +2998,20 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 34 - AlertTransition class diagram*
+*Figure 36 - AlertTransition class diagram*
 
 #### Classes in Alerts
 
 | Class | Definition | Members | APDS status |
 | --- | --- | --- | --- |
-| `Alert` | An operational condition requiring attention. Alert types are OPEN (UserDefinedCodeList `apx-alert-types`, seeded from APDS Use Case C.2.2 transaction exceptions and space statuses); severity is CLOSED. | 21 | Offered for later: Alert (Tier 2), AlertSeverityEnum (Tier 2), AlertStatusEnum (Tier 2) |
+| `Alert` | An operational condition requiring attention. Alert types are OPEN (UserDefinedCodeList `apx-alert-types`, seeded from APDS Use Case C.2.2 transaction exceptions and space statuses); severity is CLOSED. | 22 | Offered for later: Alert (Tier 2), AlertSeverityEnum (Tier 2), AlertStatusEnum (Tier 2) |
 | `AlertTransition` | Optional body of `POST /v1/alerts/{id}/acknowledge` and `/resolve` (Part 7 §7.2). Annotates the `statusHistory[]` entry the transition appends. Sending no body is equivalent to sending `{}`. | 3 | APX only |
 
 #### Enumerations in Alerts
 
 | Enumeration | Values |
 | --- | --- |
+| `Alert.messageType` | `event` |
 | `Alert.severity` | `info`, `warning`, `minor`, `major`, `critical` |
 | `Alert.status` | `raised`, `acknowledged`, `resolved`, `expired` |
 
@@ -3032,7 +3224,7 @@ stay on the APX surface (APX Part 13 §13.6).
 
 #### Class diagrams
 
-Figures 35 to 39 provide the UML class diagrams for the Accounts and payments package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 37 to 41 provide the UML class diagrams for the Accounts and payments package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -3098,7 +3290,7 @@ classDiagram
   <<APDS>> HierarchyElement
 ```
 
-*Figure 35 - PaymentLink class diagram*
+*Figure 37 - PaymentLink class diagram*
 
 ```mermaid
 classDiagram
@@ -3138,7 +3330,7 @@ classDiagram
   <<APDS>> HierarchyElement
 ```
 
-*Figure 36 - Account class diagram*
+*Figure 38 - Account class diagram*
 
 ```mermaid
 classDiagram
@@ -3152,7 +3344,7 @@ classDiagram
   <<APDS>> PaymentLine
 ```
 
-*Figure 37 - PaymentDetail class diagram*
+*Figure 39 - PaymentDetail class diagram*
 
 ```mermaid
 classDiagram
@@ -3193,7 +3385,7 @@ classDiagram
   <<D2Class>> ReceiptDelivery
 ```
 
-*Figure 38 - Accounts and payments classes*
+*Figure 40 - Accounts and payments classes*
 
 ```mermaid
 classDiagram
@@ -3207,7 +3399,7 @@ classDiagram
   <<D2Class>> ReceiptRequest
 ```
 
-*Figure 39 - Accounts and payments classes (continued)*
+*Figure 41 - Accounts and payments classes (continued)*
 
 #### Classes in Accounts and payments
 
@@ -3427,7 +3619,7 @@ are not part of the proposal and remain in the APX decoration.
 
 #### Class diagrams
 
-Figures 40 to 42 provide the UML class diagrams for the License plate recognition package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 42 to 44 provide the UML class diagrams for the License plate recognition package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -3464,7 +3656,9 @@ classDiagram
     +Enum accessEvent
     +String captureGroup
     +String engine
-    +Structure review
+    +Enum observationMethod
+    +Boolean trusted
+    +1 more in 03
   }
   <<proposed>> LprReadDetail
   LprRead --> "0..1" LprReadDetail : detail
@@ -3490,7 +3684,7 @@ classDiagram
   <<APDS>> VehicularAccess
 ```
 
-*Figure 40 - LprReadDetail class diagram*
+*Figure 42 - LprReadDetail class diagram*
 
 ```mermaid
 classDiagram
@@ -3509,7 +3703,7 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 41 - PlateCorrection class diagram*
+*Figure 43 - PlateCorrection class diagram*
 
 ```mermaid
 classDiagram
@@ -3529,7 +3723,7 @@ classDiagram
   <<D2Class>> LprReadSearch
 ```
 
-*Figure 42 - License plate recognition classes*
+*Figure 44 - License plate recognition classes*
 
 #### Classes in License plate recognition
 
@@ -3538,7 +3732,7 @@ classDiagram
 | `AttributeRead` | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | 2 | Offered for later: AttributeRead (Tier 1) |
 | `LaneCameras` | The LPR cameras on a lane and which way each one faces (Part 13 §13.3a(5)). Carried on an APDS VehicularAccess as the Level B decoration `apds-ext:apx:lane-cameras@1.0` in its `extensions` container (Part 4 §4.3). Facing is relative to the facility, not to the lane's mode, so it holds on `reversible` lanes. Describes the setup only; APX derives nothing from it. | 3 | Offered for later: VehicularAccess (Tier 2), LaneCamera (Tier 2), CameraFacingEnum (Tier 2) |
 | `LprRead` | One plate read joined with its ticket/session context. | 20 | Offered for later: ImageTypeEnum (Tier 2) |
-| `LprReadDetail` | What a modern LPR camera knows beyond the plate string and one overall score (Part 13 §13.3a). Carried on the ingested APDS Observation as the Level B decoration `apds-ext:apx:lpr-read@1.0` in its `extensions` container (Part 4 §4.3 — plain APDS consumers ignore it), and projected on `LprRead.detail` and `PlateCandidate.detail`. Every field optional; each recognized attribute carries its own confidence. APDS's `vehicleAncillaryIdentification` (country, stateProvince, make, model, color) remains the APDS-visible copy of the winning values; this block adds the per-attribute confidence, the candidates that lost, and the passage geometry APDS has no fields for. | 34 | Offered for later: ObservationElement (Tier 1), AlternateRead (Tier 1), ReadReview (Tier 2), Image (Tier 2), ImageRegion (Tier 2), ReadAttributeEnum (Tier 1), VehicleMovementEnum (Tier 1), PlateFaceEnum (Tier 2), ReadReviewStateEnum (Tier 2) |
+| `LprReadDetail` | What a modern LPR camera knows beyond the plate string and one overall score (Part 13 §13.3a). Carried on the ingested APDS Observation as the Level B decoration `apds-ext:apx:lpr-read@1.0` in its `extensions` container (Part 4 §4.3 — plain APDS consumers ignore it), and projected on `LprRead.detail` and `PlateCandidate.detail`. Every field optional; each recognized attribute carries its own confidence. APDS's `vehicleAncillaryIdentification` (country, stateProvince, make, model, color) remains the APDS-visible copy of the winning values; this block adds the per-attribute confidence, the candidates that lost, and the passage geometry APDS has no fields for. | 36 | Offered for later: ObservationElement (Tier 1), AlternateRead (Tier 1), ReadReview (Tier 2), Image (Tier 2), ImageRegion (Tier 2), ReadAttributeEnum (Tier 1), VehicleMovementEnum (Tier 1), PlateFaceEnum (Tier 2), ReadReviewStateEnum (Tier 2) |
 | `LprReadSearch` | Request body of `POST /v1/lpr/reads:search` (Part 13 §13.3): the same keys as the `GET` lookup, carried in a body so a plate never enters a URL that proxies and access logs keep (Part 9 §9.6). At least one of `plate`, `ticket`, `observation`, or `session` is REQUIRED. | 6 | APX only |
 | `PlateCorrection` | Request body of `PUT /v1/lpr/reads/{observation}/plate` (Part 13 §13.3a(4a)): a reviewer's decision on one read. `confirmed` keeps the engine's values; `corrected` replaces them with the ones given; `rejected` marks the read unusable for pairing and enforcement. `plate`, `country`, and `stateProvince` belong to `corrected` only: sent with another decision they are 422 `request-unprocessable`. | 7 | APX only |
 
@@ -3550,6 +3744,7 @@ classDiagram
 | `LprRead.laneTravel` | `withLane`, `againstLane`, `unknown` |
 | `LprReadDetail.accessEvent` | `entry`, `exit`, `unknown` |
 | `LprReadDetail.movement` | `toward`, `away`, `stopped`, `unknown`, `approaching`, `receding` |
+| `LprReadDetail.observationMethod` | `video`, `loop`, `radar`, `ultrasonic`, `magnetic`, `infrared`, `manual`, `other` |
 | `LprReadDetail.plateFace` | `front`, `rear`, `unknown` |
 | `LprReadDetail.review.state` | `pending`, `confirmed`, `corrected`, `rejected`, `notRequired` |
 | `PlateCorrection.decision` | `confirmed`, `corrected`, `rejected` |
@@ -3724,7 +3919,7 @@ are not proposed. The waitlist is not standardised at all (APX Part 14
 
 #### Class diagrams
 
-Figures 43 to 47 provide the UML class diagrams for the Reservations and permits package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 45 to 49 provide the UML class diagrams for the Reservations and permits package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -3744,7 +3939,7 @@ classDiagram
   <<APDS>> CustomerCredential
 ```
 
-*Figure 43 - PermitIssueRequest class diagram*
+*Figure 45 - PermitIssueRequest class diagram*
 
 ```mermaid
 classDiagram
@@ -3766,7 +3961,7 @@ classDiagram
   <<APDS>> RightPool
 ```
 
-*Figure 44 - PoolAvailability class diagram*
+*Figure 46 - PoolAvailability class diagram*
 
 ```mermaid
 classDiagram
@@ -3785,7 +3980,7 @@ classDiagram
   <<APDS>> AmountInCurrency
 ```
 
-*Figure 45 - ReservationSummary class diagram*
+*Figure 47 - ReservationSummary class diagram*
 
 ```mermaid
 classDiagram
@@ -3802,7 +3997,7 @@ classDiagram
   <<APDS>> AssignedRight
 ```
 
-*Figure 46 - PermitExtension class diagram*
+*Figure 48 - PermitExtension class diagram*
 
 ```mermaid
 classDiagram
@@ -3820,7 +4015,7 @@ classDiagram
   <<APDS>> Session
 ```
 
-*Figure 47 - ReservationExtension class diagram*
+*Figure 49 - ReservationExtension class diagram*
 
 #### Classes in Reservations and permits
 
@@ -3979,7 +4174,7 @@ are not proposed. The void reason is an implementer code list.
 
 #### Class diagrams
 
-Figures 48 to 53 provide the UML class diagrams for the Tolling package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 50 to 55 provide the UML class diagrams for the Tolling package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -4013,7 +4208,7 @@ classDiagram
   <<APX>> PaymentRecord
 ```
 
-*Figure 48 - TollTransaction class diagram*
+*Figure 50 - TollTransaction class diagram*
 
 ```mermaid
 classDiagram
@@ -4029,7 +4224,7 @@ classDiagram
   <<APDS>> Contact
 ```
 
-*Figure 49 - TollDisputeOpen class diagram*
+*Figure 51 - TollDisputeOpen class diagram*
 
 ```mermaid
 classDiagram
@@ -4044,7 +4239,7 @@ classDiagram
   <<APDS>> AmountInCurrency
 ```
 
-*Figure 50 - TollDisputeResolution class diagram*
+*Figure 52 - TollDisputeResolution class diagram*
 
 ```mermaid
 classDiagram
@@ -4059,7 +4254,7 @@ classDiagram
   <<APDS>> Payment
 ```
 
-*Figure 51 - TollPaymentAttachment class diagram*
+*Figure 53 - TollPaymentAttachment class diagram*
 
 ```mermaid
 classDiagram
@@ -4073,7 +4268,7 @@ classDiagram
   <<APDS>> AmountInCurrency
 ```
 
-*Figure 52 - TollPricing class diagram*
+*Figure 54 - TollPricing class diagram*
 
 ```mermaid
 classDiagram
@@ -4085,7 +4280,7 @@ classDiagram
   <<D2Class>> TollVoid
 ```
 
-*Figure 53 - Tolling classes*
+*Figure 55 - Tolling classes*
 
 #### Classes in Tolling
 
@@ -4393,7 +4588,7 @@ construct wins and this Part migrates to it (APX Part 3 §3.3(8)).
 
 #### Class diagrams
 
-Figures 54 to 61 provide the UML class diagrams for the Violations and enforcement package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 56 to 63 provide the UML class diagrams for the Violations and enforcement package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -4563,7 +4758,7 @@ classDiagram
   <<APDS>> SupplementalEquipment
 ```
 
-*Figure 54 - Violation class diagram*
+*Figure 56 - Violation class diagram*
 
 ```mermaid
 classDiagram
@@ -4585,7 +4780,7 @@ classDiagram
   <<APDS>> Contact
 ```
 
-*Figure 55 - ViolationIssue class diagram*
+*Figure 57 - ViolationIssue class diagram*
 
 ```mermaid
 classDiagram
@@ -4603,7 +4798,7 @@ classDiagram
   <<APDS>> Contact
 ```
 
-*Figure 56 - ViolationReview class diagram*
+*Figure 58 - ViolationReview class diagram*
 
 ```mermaid
 classDiagram
@@ -4620,7 +4815,7 @@ classDiagram
   <<APDS>> Contact
 ```
 
-*Figure 57 - ViolationAppealOpen class diagram*
+*Figure 59 - ViolationAppealOpen class diagram*
 
 ```mermaid
 classDiagram
@@ -4636,7 +4831,7 @@ classDiagram
   <<APDS>> AmountInCurrency
 ```
 
-*Figure 58 - ViolationAppealResolution class diagram*
+*Figure 60 - ViolationAppealResolution class diagram*
 
 ```mermaid
 classDiagram
@@ -4654,7 +4849,7 @@ classDiagram
   <<APDS>> Payment
 ```
 
-*Figure 59 - ViolationPaymentAttachment class diagram*
+*Figure 61 - ViolationPaymentAttachment class diagram*
 
 ```mermaid
 classDiagram
@@ -4672,7 +4867,7 @@ classDiagram
   <<APDS>> Session
 ```
 
-*Figure 60 - ViolationSessionLink class diagram*
+*Figure 62 - ViolationSessionLink class diagram*
 
 ```mermaid
 classDiagram
@@ -4698,7 +4893,7 @@ classDiagram
   <<D2Class>> ViolationVoid
 ```
 
-*Figure 61 - Violations and enforcement classes*
+*Figure 63 - Violations and enforcement classes*
 
 #### Classes in Violations and enforcement
 
@@ -4942,7 +5137,7 @@ them (APX Part 20 §20.6).
 
 #### Class diagrams
 
-Figures 62 to 65 provide the UML class diagrams for the Validations package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 64 to 67 provide the UML class diagrams for the Validations package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -5046,7 +5241,7 @@ classDiagram
   <<APX>> Command
 ```
 
-*Figure 62 - ValidationRedemption class diagram*
+*Figure 64 - ValidationRedemption class diagram*
 
 ```mermaid
 classDiagram
@@ -5079,7 +5274,7 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 63 - ValidationStatement class diagram*
+*Figure 65 - ValidationStatement class diagram*
 
 ```mermaid
 classDiagram
@@ -5106,7 +5301,7 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 64 - ValidationIssuanceRequest class diagram*
+*Figure 66 - ValidationIssuanceRequest class diagram*
 
 ```mermaid
 classDiagram
@@ -5129,7 +5324,7 @@ classDiagram
   <<D2Class>> ValidationVoid
 ```
 
-*Figure 65 - Validations classes*
+*Figure 67 - Validations classes*
 
 #### Classes in Validations
 
@@ -5353,7 +5548,7 @@ the CredentialAssigned additions above rather than as a separate record.
 
 #### Class diagrams
 
-Figures 66 to 67 provide the UML class diagrams for the Credentials package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 68 to 69 provide the UML class diagrams for the Credentials package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -5439,7 +5634,7 @@ classDiagram
   <<APDS>> HierarchyElement
 ```
 
-*Figure 66 - CredentialRecord class diagram*
+*Figure 68 - CredentialRecord class diagram*
 
 ```mermaid
 classDiagram
@@ -5461,7 +5656,7 @@ classDiagram
   <<D2Class>> CredentialTransition
 ```
 
-*Figure 67 - Credentials classes*
+*Figure 69 - Credentials classes*
 
 #### Classes in Credentials
 
@@ -5670,7 +5865,7 @@ stage, retrieval, cancel and handback request bodies are API operations.
 
 #### Class diagrams
 
-Figures 68 to 71 provide the UML class diagrams for the Valet package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 70 to 73 provide the UML class diagrams for the Valet package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -5695,7 +5890,7 @@ classDiagram
   ValetHandbackRequest --> "0..1" ConditionReport : conditionReport
 ```
 
-*Figure 68 - ConditionReport class diagram*
+*Figure 70 - ConditionReport class diagram*
 
 ```mermaid
 classDiagram
@@ -5733,7 +5928,7 @@ classDiagram
   <<APDS>> AssignedRight
 ```
 
-*Figure 69 - ValetTicket class diagram*
+*Figure 71 - ValetTicket class diagram*
 
 ```mermaid
 classDiagram
@@ -5762,7 +5957,7 @@ classDiagram
   <<D2Class>> ValetPickupRequest
 ```
 
-*Figure 70 - Valet classes*
+*Figure 72 - Valet classes*
 
 ```mermaid
 classDiagram
@@ -5781,7 +5976,7 @@ classDiagram
   <<D2Class>> ValetStageRequest
 ```
 
-*Figure 71 - Valet classes (continued)*
+*Figure 73 - Valet classes (continued)*
 
 #### Classes in Valet
 
@@ -5953,7 +6148,7 @@ left to implementations.
 
 #### Class diagrams
 
-Figure 72 provides a UML class diagram for the Plate lists package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figure 74 provides a UML class diagram for the Plate lists package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -6001,7 +6196,7 @@ classDiagram
   <<APDS>> HierarchyElement
 ```
 
-*Figure 72 - PlateListEntry class diagram*
+*Figure 74 - PlateListEntry class diagram*
 
 #### Classes in Plate lists
 
@@ -6243,7 +6438,7 @@ proposed.
 
 #### Class diagrams
 
-Figures 73 to 76 provide the UML class diagrams for the Resolution and customer support package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 75 to 78 provide the UML class diagrams for the Resolution and customer support package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -6356,7 +6551,7 @@ classDiagram
   <<APDS>> AssignedRight
 ```
 
-*Figure 73 - ResolutionContext class diagram*
+*Figure 75 - ResolutionContext class diagram*
 
 ```mermaid
 classDiagram
@@ -6390,7 +6585,7 @@ classDiagram
   <<APX>> ApxResourceCore
 ```
 
-*Figure 74 - ApprovalRequest class diagram*
+*Figure 76 - ApprovalRequest class diagram*
 
 ```mermaid
 classDiagram
@@ -6419,7 +6614,7 @@ classDiagram
   <<APX>> CommsPoint
 ```
 
-*Figure 75 - ResolutionResolveRequest class diagram*
+*Figure 77 - ResolutionResolveRequest class diagram*
 
 ```mermaid
 classDiagram
@@ -6445,7 +6640,7 @@ classDiagram
   <<APX>> Extensions
 ```
 
-*Figure 76 - PlateCandidate class diagram*
+*Figure 78 - PlateCandidate class diagram*
 
 #### Classes in Resolution and customer support
 
@@ -6651,7 +6846,7 @@ informative UiLaunchToken claim set.
 
 #### Class diagrams
 
-Figures 77 to 78 provide the UML class diagrams for the UI launch package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 79 to 80 provide the UML class diagrams for the UI launch package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -6717,7 +6912,7 @@ classDiagram
   <<APDS>> VehicularAccess
 ```
 
-*Figure 77 - UiActionRecord class diagram*
+*Figure 79 - UiActionRecord class diagram*
 
 ```mermaid
 classDiagram
@@ -6737,7 +6932,7 @@ classDiagram
   <<APDS>> HierarchyElement
 ```
 
-*Figure 78 - UiSurface class diagram*
+*Figure 80 - UiSurface class diagram*
 
 #### Classes in UI launch
 
@@ -6975,7 +7170,7 @@ rules.
 
 #### Class diagrams
 
-Figures 79 to 81 provide the UML class diagrams for the EV charging package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
+Figures 81 to 83 provide the UML class diagrams for the EV charging package. A class marked «proposed» is offered to APDS for later adoption (06, Appendix); one marked «APDS» is defined in APDS 4.1. Up to 12 attributes are shown per class; 03 Data Dictionary lists them all.
 
 ```mermaid
 classDiagram
@@ -7055,7 +7250,7 @@ classDiagram
   <<APX>> ValetTicket
 ```
 
-*Figure 79 - ChargingSession class diagram*
+*Figure 81 - ChargingSession class diagram*
 
 ```mermaid
 classDiagram
@@ -7071,7 +7266,7 @@ classDiagram
   <<APDS>> Payment
 ```
 
-*Figure 80 - ChargingPaymentAttachment class diagram*
+*Figure 82 - ChargingPaymentAttachment class diagram*
 
 ```mermaid
 classDiagram
@@ -7092,7 +7287,7 @@ classDiagram
   <<D2Class>> ChargingEvent
 ```
 
-*Figure 81 - EV charging classes*
+*Figure 83 - EV charging classes*
 
 #### Classes in EV charging
 

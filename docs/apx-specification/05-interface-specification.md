@@ -52,14 +52,14 @@ can be read on its own.
 
 ## Operations at a glance
 
-The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations are APDS 4.1 native routes that APX carries; the rest are defined by APX.
+The APX OpenAPI document declares 210 operations and 6 webhooks. 40 operations are APDS 4.1 native routes that APX carries; the rest are defined by APX.
 
 | Group | Tag | Operations |
 | --- | --- | --- |
 | Start here | Discovery | 3 |
 | Platform | Data | 2 |
 | Platform | Subscription | 7 |
-| Platform | Control | 8 |
+| Platform | Control | 11 |
 | Platform | Alerts | 5 |
 | Platform | Site configuration | 12 |
 | Platform | UI launch | 5 |
@@ -409,8 +409,11 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 | POST | `/v1/commands` | Execute a command (idempotent, perishable, audited) | `apx.control:execute` |
 | GET | `/v1/commands/{id}` | Read a command (lifecycle + audit trail) | `apx.control:read` |
 | POST | `/v1/commands/{id}/cancel` | Cancel a command before dispatch | `apx.control:execute` |
-| GET | `/v1/devices` | List device status overlays | `apx.control:read` |
-| GET | `/v1/devices/{id}` | Read one device's status overlay | `apx.control:read` |
+| GET | `/v1/devices` | List devices with their status and description | `apx.control:read` |
+| GET | `/v1/devices/{id}` | Read one device (per-device discovery) | `apx.control:read` |
+| GET | `/v1/devices/{id}/history` | A device's state history, as periods | `apx.control:read` |
+| GET | `/v1/devices/{id}/metrics` | A device's metrics (named counters per period) | `apx.control:read` |
+| GET | `/v1/devices/{id}/messages` | Query a device's messages (events, status, metrics, logs) | `apx.control:read` |
 | GET | `/v1/lanes/{id}/current` | Lane inquiry — current transaction context (screen-pop) | `apx.control:read` |
 | GET | `/v1/validations/providers` | List validation providers for a place | `apx.control:read` |
 
@@ -469,7 +472,7 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 | 401 | Problem | Missing, malformed, expired, or revoked access token (problem type `unauthenticated`, Part 12). |
 | 403 | Problem | Insufficient scope or place grant (Part 9), the current resolution context evaluated the action as not allowed (`action-not-allowed`), or approval evidence is missing (`approval-required`) — Part 17 §17.3. |
 | 409 | Problem | Idempotency-Key replayed with a different body (`idempotency-conflict`), or `pushNegotiatedRate` / `matchTicket` at a lane with no transaction in progress (`lane-no-current-transaction`) — Part 12. |
-| 422 | Problem | Refused synchronously, nothing dispatched: command expired before dispatch (`command-expired`); unknown validation provider (`validation-provider-unknown`); `lostTicket` at a place whose applicable rate deck has no `lostTicketFee` line (`lost-ticket-fee-undefined`, Part 6 §6.1); a RateTable not flagged negotiable (`rate-not-negotiable`); a session that is not open (`session-not-open`); or a parameter Reference that names nothing (`reference-unknown`) — Part 12. |
+| 422 | Problem | Refused synchronously, nothing dispatched: command expired before dispatch (`command-expired`); unknown validation provider (`validation-provider-unknown`); `lostTicket` at a place whose applicable rate deck has no `lostTicketFee` line (`lost-ticket-fee-undefined`, Part 6 §6.1); a RateTable not flagged negotiable (`rate-not-negotiable`); a session that is not open (`session-not-open`); a parameter Reference that names nothing (`reference-unknown`); or a device target that declares `capabilities` without the one the command type needs (`capability-not-supported`, Part 6 §6.9 rule 5) — Part 12. |
 | 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
 
 #### 2.3.3 GET /v1/commands/{id}
@@ -521,7 +524,7 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 
 #### 2.3.5 GET /v1/devices
 
-**List device status overlays.** Live DeviceStatus for every SupplementalEquipment the caller may see, optionally narrowed by place and state (Part 6 §6.4). Naming a `place` outside the token's `apx_places` grant is 403 `insufficient-grant`.
+**List devices with their status and description.** Every device the caller may see, each a `Device`: the live status of Part 6 §6.4 joined with what the device is, what it can do and who maintains it (Part 6 §6.9). The `DeviceStatus` members are unchanged, so a 0.17 client reads the list as before. Optionally narrowed by place, state, type, capability or parent. Naming a `place` outside the token's `apx_places` grant is 403 `insufficient-grant`.
 
 | Item | Value |
 | --- | --- |
@@ -534,18 +537,21 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 | --- | --- | --- | --- | --- |
 | `place` | query | no | array of string | Comma-separated HierarchyElement ids; subtree-inclusive (a device on a lane matches its parent Place). |
 | `deviceState` | query | no | string | An apx-device-states value, e.g. `fault` for everything in fault. |
+| `deviceType` | query | no | string | An apx-device-types value, e.g. `barrierGate`. |
+| `capability` | query | no | string | Devices that declare this capability (an apx-device-capabilities value or `<vendor-ns>:<name>`). |
+| `parentDevice` | query | no | string uuid | The child devices of this device (a charger's connectors). |
 | `page` | query | no | integer | The page number for paginated responses. |
 
 | Response | Body | Meaning |
 | --- | --- | --- |
-| 200 | object | Device status list. |
+| 200 | object | Device list. |
 | 401 | Problem | Missing, malformed, expired, or revoked access token (problem type `unauthenticated`, Part 12). |
 | 403 | Problem | Insufficient scope (problem type `insufficient-scope`) or place grant (`insufficient-grant`) for this operation (Part 9). |
 | 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
 
 #### 2.3.6 GET /v1/devices/{id}
 
-**Read one device's status overlay.** DeviceStatus keyed by the SupplementalEquipment id.
+**Read one device (per-device discovery).** The `Device` keyed by its APDS element id: its status, type, capabilities, type attributes, parent and child devices, and the commands it accepts from the caller (Part 6 §6.9 rule 6), beside the system-level `/.well-known/apx-configuration`.
 
 | Item | Value |
 | --- | --- |
@@ -560,13 +566,96 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 
 | Response | Body | Meaning |
 | --- | --- | --- |
-| 200 | DeviceStatus | Device status. |
+| 200 | Device | The device. |
 | 401 | Problem | Missing, malformed, expired, or revoked access token (problem type `unauthenticated`, Part 12). |
 | 403 | Problem | Insufficient scope (problem type `insufficient-scope`) or place grant (`insufficient-grant`) for this operation (Part 9). |
 | 404 | Problem | No such device. |
 | 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
 
-#### 2.3.7 GET /v1/lanes/{id}/current
+#### 2.3.7 GET /v1/devices/{id}/history
+
+**A device's state history, as periods.** The periods the device spent in each state, newest first, each with `start` and, once it ended, `end` (Part 6 §6.4a). `from` and `to` keep the periods that overlap the window. Served by an implementation that offers the `deviceMessages` feature.
+
+| Item | Value |
+| --- | --- |
+| Operation id | `get-apx-v1-devices-id-history` |
+| Origin | APX |
+| Scopes | `apx.control:read` |
+| Request body | — |
+
+| Parameter | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | string uuid |  |
+| `from` | query | no | string date-time | Periods that end at or after this instant, or are still in progress. |
+| `to` | query | no | string date-time | Periods that start before this instant. |
+| `page` | query | no | integer | The page number for paginated responses. |
+
+| Response | Body | Meaning |
+| --- | --- | --- |
+| 200 | object | The device's status periods (APDS PaginatedList shape). |
+| 400 | Problem | The request is malformed: the body or a parameter fails the operation's schema or a normative field rule (problem type `invalid-request`, with an `errors[]` member naming each offending JSON Pointer), or a REQUIRED Idempotency-Key is absent (`idempotency-key-required`). Part 12. |
+| 401 | Problem | Missing, malformed, expired, or revoked access token (problem type `unauthenticated`, Part 12). |
+| 403 | Problem | Insufficient scope (problem type `insufficient-scope`) or place grant (`insufficient-grant`) for this operation (Part 9). |
+| 404 | Problem | The addressed resource does not exist (problem type `target-not-found`). A resource at a place outside the caller's `apx_places` grant is 403 `insufficient-grant` instead (Part 9 §9.3). A resource that exists but lies outside a narrower ownership scope (a merchant's own programs, a valet customer's own ticket) is reported as 404, so the answer never confirms another party's record exists (Part 9 §9.3a). |
+| 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
+
+#### 2.3.8 GET /v1/devices/{id}/metrics
+
+**A device's metrics (named counters per period).** The counters the device reports, each with `name`, `value`, `unit` and the period it covers (Part 6 §6.4a), newest first. `name` narrows to one metric; `from` and `to` keep the periods that overlap the window. Served by an implementation that offers the `deviceMessages` feature.
+
+| Item | Value |
+| --- | --- |
+| Operation id | `get-apx-v1-devices-id-metrics` |
+| Origin | APX |
+| Scopes | `apx.control:read` |
+| Request body | — |
+
+| Parameter | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | string uuid |  |
+| `name` | query | no | string | An apx-device-metrics value or `<vendor-ns>:<name>`. |
+| `from` | query | no | string date-time | Periods that end at or after this instant. |
+| `to` | query | no | string date-time | Periods that start before this instant. |
+| `page` | query | no | integer | The page number for paginated responses. |
+
+| Response | Body | Meaning |
+| --- | --- | --- |
+| 200 | object | The device's metrics (APDS PaginatedList shape). |
+| 400 | Problem | The request is malformed: the body or a parameter fails the operation's schema or a normative field rule (problem type `invalid-request`, with an `errors[]` member naming each offending JSON Pointer), or a REQUIRED Idempotency-Key is absent (`idempotency-key-required`). Part 12. |
+| 401 | Problem | Missing, malformed, expired, or revoked access token (problem type `unauthenticated`, Part 12). |
+| 403 | Problem | Insufficient scope (problem type `insufficient-scope`) or place grant (`insufficient-grant`) for this operation (Part 9). |
+| 404 | Problem | The addressed resource does not exist (problem type `target-not-found`). A resource at a place outside the caller's `apx_places` grant is 403 `insufficient-grant` instead (Part 9 §9.3). A resource that exists but lies outside a narrower ownership scope (a merchant's own programs, a valet customer's own ticket) is reported as 404, so the answer never confirms another party's record exists (Part 9 §9.3a). |
+| 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
+
+#### 2.3.9 GET /v1/devices/{id}/messages
+
+**Query a device's messages (events, status, metrics, logs).** One query across everything said about a device (Part 6 §6.4a): its events (alerts and published events), its status periods, its metrics and its log lines, as `DeviceMessage`s newest first. `type` narrows to some kinds; `from` and `to` bound the message `time`. An unknown `type` value is 400 `invalid-request`. Served by an implementation that offers the `deviceMessages` feature.
+
+| Item | Value |
+| --- | --- |
+| Operation id | `get-apx-v1-devices-id-messages` |
+| Origin | APX |
+| Scopes | `apx.control:read` |
+| Request body | — |
+
+| Parameter | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | string uuid |  |
+| `type` | query | no | array of string | Comma-separated message types; all four when absent. |
+| `from` | query | no | string date-time | Messages at or after this instant. |
+| `to` | query | no | string date-time | Messages before this instant. |
+| `page` | query | no | integer | The page number for paginated responses. |
+
+| Response | Body | Meaning |
+| --- | --- | --- |
+| 200 | object | The device's messages (APDS PaginatedList shape). |
+| 400 | Problem | The request is malformed: the body or a parameter fails the operation's schema or a normative field rule (problem type `invalid-request`, with an `errors[]` member naming each offending JSON Pointer), or a REQUIRED Idempotency-Key is absent (`idempotency-key-required`). Part 12. |
+| 401 | Problem | Missing, malformed, expired, or revoked access token (problem type `unauthenticated`, Part 12). |
+| 403 | Problem | Insufficient scope (problem type `insufficient-scope`) or place grant (`insufficient-grant`) for this operation (Part 9). |
+| 404 | Problem | The addressed resource does not exist (problem type `target-not-found`). A resource at a place outside the caller's `apx_places` grant is 403 `insufficient-grant` instead (Part 9 §9.3). A resource that exists but lies outside a narrower ownership scope (a merchant's own programs, a valet customer's own ticket) is reported as 404, so the answer never confirms another party's record exists (Part 9 §9.3a). |
+| 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
+
+#### 2.3.10 GET /v1/lanes/{id}/current
 
 **Lane inquiry — current transaction context (screen-pop).** The ticket/credential currently in the machine at this lane, amount due, applied validations, latest LPR read, and monthly-credential context including the last 10 activity events. When no ticket is in the machine — or when a lookup parameter is given — also `matchCandidates[]`: the open sessions at the place that plausibly belong to the vehicle in the lane (Part 6 §6.7), for a driver who has lost the ticket.
 
@@ -592,7 +681,7 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 | 404 | Problem | No such lane or no live state. |
 | 429 | Problem | Rate limited (problem type `rate-limited`, Part 12). |
 
-#### 2.3.8 GET /v1/validations/providers
+#### 2.3.11 GET /v1/validations/providers
 
 **List validation providers for a place.** The venues allowed to validate tickets at the place.
 
@@ -961,7 +1050,7 @@ The APX OpenAPI document declares 207 operations and 6 webhooks. 40 operations a
 
 #### 2.5.8 POST /v1/identifiers:resolve
 
-**Find the APX record behind another system's id.** Looks up a `{system, id}` pair from any `apds-ext:apx:external-ids@1.0` decoration the caller may see (Part 26 §26.6), so a PARCS, a call platform or an aggregator goes from its own id to the place, lane, equipment or comms point without a table of its own. A read, as a POST so the id never sits in a URL. No match is 404 `target-not-found`.
+**Find the APX record behind another system's id.** Looks up a `{system, id}` pair from any `apds-ext:apx:external-ids@1.0` decoration, or any device's `altDeviceIds` (Part 6 §6.9), the caller may see (Part 26 §26.6), so a PARCS, a call platform or an aggregator goes from its own id to the place, lane, equipment or comms point without a table of its own. A read, as a POST so the id never sits in a URL. No match is 404 `target-not-found`.
 
 | Item | Value |
 | --- | --- |
@@ -5911,7 +6000,7 @@ Scopes are defined in the OpenAPI security schemes below and explained in APX Pa
 | oAuth | `ad` | Administrator |
 | apxOAuth | `apx.data:read` | Read parking data via APDS-native routes |
 | apxOAuth | `apx.data:write` | Create/update parking data via APDS-native routes |
-| apxOAuth | `apx.control:read` | Read commands, lanes, and device status |
+| apxOAuth | `apx.control:read` | Read commands, lanes, devices, and device status, history, metrics and messages |
 | apxOAuth | `apx.control:execute` | Execute commands (vend gate, lost ticket, push rate, apply validation…) |
 | apxOAuth | `apx.alerts:read` | Read alerts |
 | apxOAuth | `apx.alerts:write` | Raise, acknowledge, and resolve alerts |

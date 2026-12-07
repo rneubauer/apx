@@ -48,13 +48,14 @@ records the change, and the old one is marked Superseded.
 | [0008](0008-lpr-access-event.md) | LPR reads record what happened; no derivation logic in APX | 2026-09-28 | Accepted |
 | [0009](0009-negotiated-amounts.md) | Negotiated rates may push any amount | 2026-10-08 | Accepted |
 | [0010](0010-api-stays-out-of-iso.md) | The API stays in APX; only data elements go to APDS | 2026-10-14 | Accepted |
-| [0011](0011-apds-equipment-types-only.md) | Devices use APDS EquipmentTypeEnum only | 2026-10-14 | Accepted |
+| [0011](0011-apds-equipment-types-only.md) | Devices use APDS EquipmentTypeEnum only | 2026-10-14 | Accepted, partly superseded by 0021 |
 | [0012](0012-signage-in-place.md) | Signage sits in the Place domain, Tier 2 | 2026-10-14 | Accepted |
 | [0013](0013-ui-launch.md) | UI launch is defined once for every module | 2026-10-17 | Accepted |
-| [0014](0014-site-configuration.md) | Site configuration from APX alone | 2026-10-18 | Accepted |
+| [0014](0014-site-configuration.md) | Site configuration from APX alone | 2026-10-18 | Accepted, partly superseded by 0021 |
 | [0015](0015-stay-grace.md) | Separate entry and exit grace on EnforcementPolicy | 2026-10-22 | Accepted |
 | [0016](0016-display-records.md) | Display records in Part 26 | 2026-10-22 | Accepted |
 | [0017](0017-stay-compliance.md) | Stay compliance on the Session, under its own scope | 2026-10-22 | Accepted |
 | [0018](0018-apds-first-prime-directive.md) | APDS-first is the prime directive | Foundational (since 0.1.0) | Accepted |
 | [0019](0019-gaps-rulings-2026-10-12.md) | Stricter rules adopted with gaps G1 to G21 | 2026-10-12 | Accepted |
 | [0020](0020-camera-decoration.md) | Cameras get their own decoration; lane-cameras stays unchanged | 2026-10-18 | Accepted |
+| [0021](0021-device-model.md) | One device model, with types, capabilities and messages | 2026-12-07 | Accepted |

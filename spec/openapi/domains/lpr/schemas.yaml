@@ -228,6 +228,24 @@ LprReadDetail:
     engine:
       type: string
       description: Recognition engine/vendor identifier, opaque (for confidence calibration downstream).
+    observationMethod:
+      type: string
+      enum: [video, loop, radar, ultrasonic, magnetic, infrared, manual, other]
+      description: |-
+        How the observation was made (Part 13 §13.3a(9)): `video` for a
+        camera read, which is every LPR read; a detector type for an
+        observation made by a sensor; `manual` for one a person entered.
+        Absent means the producer did not say.
+    trusted:
+      type: boolean
+      description: |-
+        Whether the producing system vouches for the observation as fact,
+        so a consumer may act on it without a review of its own (Part 13
+        §13.3a(9)). It is the producer's statement and changes nothing in
+        the review state: a consumer MUST treat a read whose `review.state`
+        is `pending` or `rejected` as not trusted, whatever this member
+        says. Absent means not stated. The single confidence of the observation stays APDS
+        `Confidence.overallConfidence`; APX adds no second one.
     review:
       type: object
       description: |-

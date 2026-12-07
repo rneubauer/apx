@@ -12,6 +12,7 @@ in its header comment. Part of the [simulator](../../README.md).
 | `common.mjs` | Helpers every module shares: pagination, status history, visibility checks, reference resolution, and the change feed. |
 | `data.mjs` | `apx-data` (Part 5): the APDS native routes, update modes, change feed, occupancy. |
 | `control.mjs` | `apx-control` (Part 6): commands, device status, lane inquiry, validation providers, negotiated rates. |
+| `devices.mjs` | `apx-control` (Part 6 §6.9, §6.4a): the Device model at `/v1/devices`, the capability check, and the device history, metrics and message routes. |
 | `events.mjs` | `apx-events` and `apx-events-sse` (Part 8): subscriptions, delivery ledger, SSE stream. |
 | `alerts.mjs` | `apx-alerts` (Part 7): alert lifecycle and server-raised alerts. |
 | `discovery.mjs` | `apx-discovery` (Part 16): bootstrap and capability documents. |

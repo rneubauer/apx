@@ -19,8 +19,16 @@
  * externalIds[], operations{} }), displayRecords[] (wire shape; `place`
  * derived from the display when absent), video{ base, viewTtlSeconds }.
  *
- * Never holds an IP address, a username or a password: Part 26 §26.1 and
- * Part 9 §9.7.
+ * Since 0.18.0 every equipment record also carries
+ * `apds-ext:apx:device@1.0` (Part 6 §6.9), derived from the deprecated
+ * equipment detail it succeeds: the role mapped to its device type,
+ * `builtInto` as `parentDevice`, the service provider as `maintainer`,
+ * the camera decoration as `cameraAttributes`, the external ids as
+ * `altDeviceIds`. A world entry's own `device{}` is laid over it.
+ *
+ * Never holds a username or a password (Part 9 §9.7). A network address
+ * appears only where a world entry's `device{}` states one (Part 6 §6.9
+ * rule 8).
  */
 import { createHash } from 'node:crypto';
 import { registryValues } from '../kernel/spec.mjs';
@@ -36,6 +44,7 @@ export const DETAIL = 'apds-ext:apx:equipment-detail@1.0';
 export const CAMERA = 'apds-ext:apx:camera@1.0';
 export const EXT_IDS = 'apds-ext:apx:external-ids@1.0';
 export const PLACE_OPS = 'apds-ext:apx:place-operations@1.0';
+export const DEVICE = 'apds-ext:apx:device@1.0';
 
 const EQUIPMENT = 'equipment';
 const COMMS = 'commsPoints';
@@ -82,6 +91,25 @@ export default {
 
     // ---------- seeding ----------
 
+    /** The Part 6 §6.9 description of an equipment record, from its (deprecated) equipment detail and its other decorations. */
+    const deriveDevice = (ext, overlay, name) => {
+      const d = ext[DETAIL] ?? {};
+      const type = sim.devices?.ROLE_TYPE?.[d.role];
+      const ids = ext[EXT_IDS]?.identifiers;
+      const { serviceProvider, builtInto, ...rest } = d;
+      return {
+        ...(type ? { deviceType: type } : {}),
+        ...rest,
+        ...(name ? { name } : {}),
+        ...(builtInto ? { parentDevice: builtInto, builtInto } : {}),
+        ...(serviceProvider ? { maintainer: serviceProvider } : {}),
+        ...(ext[CAMERA] ? { cameraAttributes: ext[CAMERA] } : {}),
+        ...(ids?.length ? { altDeviceIds: ids } : {}),
+        ...(overlay ?? {}),
+      };
+    };
+    const withDevice = (ext, overlay, name) => ({ ...ext, [DEVICE]: deriveDevice(ext, overlay, name) });
+
     /** A world equipment entry → the APDS SupplementalEquipment record with its APX decorations. */
     const equipmentRecord = (e, clockStart) => {
       const parent = e.laneId ?? e.placeId;
@@ -106,14 +134,19 @@ export default {
         hierarchyElementRecord: { creationTime: e.installed ?? clockStart },
         supplementalFacilityIndex: e.supplementalFacilityIndex ?? 1,
         equipmentType: e.equipmentType ?? 'other',
-        extensions: {
-          [DETAIL]: detail,
-          ...(camera ? { [CAMERA]: camera } : {}),
-          ...(e.externalIds?.length ? { [EXT_IDS]: { identifiers: e.externalIds } } : {}),
-          ...(e.extensions ?? {}),
-        },
+        extensions: withDevice(
+          {
+            [DETAIL]: detail,
+            ...(camera ? { [CAMERA]: camera } : {}),
+            ...(e.externalIds?.length ? { [EXT_IDS]: { identifiers: e.externalIds } } : {}),
+            ...(e.extensions ?? {}),
+          },
+          e.device,
+          typeof e.name === 'string' ? mls(e.name) : e.name
+        ),
         _place: e.placeId ?? sim.hierarchy.placeOf(parent)?.id,
         _lane: e.laneId ?? null,
+        ...(e.device ? { _deviceOverlay: e.device } : {}),
       };
     };
 
@@ -217,12 +250,16 @@ export default {
           ...r,
           ...(name ? { name: typeof name === 'string' ? mls(name) : name } : {}),
           ...(equipmentType ? { equipmentType } : {}),
-          extensions: {
-            ...r.extensions,
-            ...(detail ? { [DETAIL]: { ...r.extensions[DETAIL], ...detail } } : {}),
-            ...(camera ? { [CAMERA]: { ...(r.extensions[CAMERA] ?? {}), ...camera } } : {}),
-            ...(externalIds ? { [EXT_IDS]: { identifiers: externalIds } } : {}),
-          },
+          extensions: withDevice(
+            {
+              ...r.extensions,
+              ...(detail ? { [DETAIL]: { ...r.extensions[DETAIL], ...detail } } : {}),
+              ...(camera ? { [CAMERA]: { ...(r.extensions[CAMERA] ?? {}), ...camera } } : {}),
+              ...(externalIds ? { [EXT_IDS]: { identifiers: externalIds } } : {}),
+            },
+            r._deviceOverlay,
+            name ? (typeof name === 'string' ? mls(name) : name) : r.name
+          ),
         }),
         { actor: { user: actor } }
       );
@@ -312,7 +349,8 @@ export default {
 
     // ---------- identifiers (§26.6) ----------
 
-    const identifiersOf = (rec) => rec.extensions?.[EXT_IDS]?.identifiers ?? [];
+    // A device's altDeviceIds (Part 6 §6.9) resolve like the external-ids decoration they succeed.
+    const identifiersOf = (rec) => [...(rec.extensions?.[EXT_IDS]?.identifiers ?? []), ...(rec.extensions?.[DEVICE]?.altDeviceIds ?? [])];
 
     sim.on('post-apx-v1-identifiers-resolve', (ctx) => {
       const { system, id } = ctx.body;
@@ -513,6 +551,11 @@ export default {
       return { feed, cursor: name, position: sim.store.changeSeq };
     });
 
-    sim.siteconfig = { commsPointBy, detailOf, roleOf, isBarrier, decorationsOf, changeEquipment, equipment, comms, displays, DETAIL, CAMERA, EXT_IDS, PLACE_OPS };
+    const deviceDescriptionOf = (id) => {
+      const rec = equipment().get(id);
+      return rec ? { ...rec.extensions?.[DEVICE] } : null;
+    };
+
+    sim.siteconfig = { commsPointBy, detailOf, roleOf, isBarrier, decorationsOf, changeEquipment, deviceDescriptionOf, equipment, comms, displays, DETAIL, CAMERA, EXT_IDS, PLACE_OPS, DEVICE };
   },
 };
