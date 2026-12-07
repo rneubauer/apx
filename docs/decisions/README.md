@@ -59,3 +59,4 @@ records the change, and the old one is marked Superseded.
 | [0019](0019-gaps-rulings-2026-10-12.md) | Stricter rules adopted with gaps G1 to G21 | 2026-10-12 | Accepted |
 | [0020](0020-camera-decoration.md) | Cameras get their own decoration; lane-cameras stays unchanged | 2026-10-18 | Accepted |
 | [0021](0021-device-model.md) | One device model, with types, capabilities and messages | 2026-12-07 | Accepted |
+| [0022](0022-datex-alignment.md) | APX data elements follow the DATEX II modelling rules | 2026-12-07 | Accepted |

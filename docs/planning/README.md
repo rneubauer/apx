@@ -21,6 +21,7 @@ products, customers and go-to-market is kept privately.
 | [proposals/APX-provider-registry-2026-11-08.md](proposals/APX-provider-registry-2026-11-08.md) | Design note for the provider registry: required registration, keying by provider, installation and local id | 2026-11-08 | Current (implemented in #60) |
 | [proposals/APX-apds-minimal-ask-2026-11-13.md](proposals/APX-apds-minimal-ask-2026-11-13.md) | Design note for making the request to APDS minimal: corrections plus five equipment values | 2026-11-13 | Current (implemented in #62) |
 | [proposals/APX-device-model-2026-12-07.md](proposals/APX-device-model-2026-12-07.md) | Design note for the 0.18 device model: device types, capabilities, messages, parent and child devices, deprecations | 2026-12-07 | Current (branch feat/0.18-device-model) |
+| [proposals/APX-datex-alignment-2026-12-07.md](proposals/APX-datex-alignment-2026-12-07.md) | Design note for the 0.18 DATEX II alignment: extension levels, naming audit, extensible enumerations, identity, multilingual text, the UML model (XMI), status and fault, exchange | 2026-12-07 | Current (branch feat/0.18-datex-alignment) |
 | [plans/docs-backlog.md](plans/docs-backlog.md) | The documentation backlog against the lab documentation standard | 2026-11-03 | Current |
 | [decisions-and-discussions/2026-10-to-11-decisions.md](decisions-and-discussions/2026-10-to-11-decisions.md) | What was asked and decided, October to November 2026 | 2026-11-16 | Current |
 
