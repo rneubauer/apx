@@ -129,6 +129,8 @@ Extensions:
       $ref: "../siteconfig/schemas.yaml#/ExternalIdentifiers"
     "apds-ext:apx:place-operations@1.0":
       $ref: "../siteconfig/schemas.yaml#/PlaceOperations"
+    "apds-ext:apx:device@1.0":
+      $ref: "../control/schemas.yaml#/DeviceDescription"
   additionalProperties:
     type: object
 

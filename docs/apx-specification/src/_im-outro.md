@@ -34,16 +34,22 @@ to an APDS entity rides in that entity's `extensions` container, under a
 key `apds-ext:apx:<class>@<M.m>`, and its value is validated against the
 APX schema the `Extensions` schema binds to that key (APX Part 4 §4.3).
 
-Measured against the DATEX II extension taxonomy the APDS Information
+Measured against the DATEX II extension levels the APDS Information
 Model adopts (APX Part 10 §10.3):
 
-- **Level B.** The APX decorations on APDS entities are backward
-  compatible. A valid decorated instance is a valid APDS 4.1 instance,
-  and a plain APDS consumer ignores the decoration.
-- **Level C-adjacent.** The APX companion API (commands, alerts, the
-  subscription superset, discovery and the other resources) adds new
-  interaction roots that APDS consumers never see. They reference APDS
-  entities by Reference only.
+- **Level A.** APDS 4.1 classes, datatypes and enumerations used as
+  published.
+- **Level B.** The APX decorations on APDS entities, the classes they
+  use, and specialisations of APDS classes. A valid decorated instance is
+  a valid APDS 4.1 instance, and a plain APDS consumer ignores the
+  decoration.
+- **Level C.** The APX companion API (commands, alerts, the subscription
+  superset, discovery and the other resources): new interaction roots
+  that APDS consumers never see. They reference APDS entities by
+  Reference only.
+
+Every class, member, enumeration and code list in the Data Dictionary
+states its level.
 
 APX declares `extensionName: apx` and `extensionVersion` in the
 `x-apds-extension` member of the OpenAPI `info` block, following the
@@ -59,12 +65,18 @@ root concepts (APX Data Specification, Introduction).
 APDS has substantively adopted the CEN DATEX II modelling approach of EN
 16157-1 and describes its model as a Level C model in those terms. APX
 does not change that model. APX itself is defined as an OpenAPI 3.1
-document with JSON Schema 2020-12 schemas (APX Part 1 §1.1). The class
-diagrams in this document are a view generated from those schemas; APX
-does not claim to be a platform-independent UML model under the EN
-16157-1 rules. The elements proposed to APDS are written in the APDS UML
-form, which aligns with EN 16157-1, so that they can sit in the APDS model
-unchanged if adopted.
+document with JSON Schema 2020-12 schemas (APX Part 1 §1.1), and that
+document stays normative. Since 0.18.0 APX also publishes its data
+elements as a UML model in XMI 2.1, `spec/uml/apx-data-elements.xmi`,
+generated from the OpenAPI document, the registries and the proposals,
+in the form DATEX II uses for import into Enterprise Architect (APX Part
+10 §10.6). It uses the DATEX II stereotypes, marks each element's
+extension level, and gives each registry its DATEX II extensible
+enumeration form (APX Part 11 §11.5). New APX names follow the DATEX II
+naming rules (APX Part 10 §10.5); `spec/uml/datex-audit.md` reports how
+the existing names, identities and texts measure up. The elements
+proposed to APDS are written in the APDS UML form, which aligns with EN
+16157-1, so that they can sit in the APDS model unchanged if adopted.
 
 ## Extending APX
 

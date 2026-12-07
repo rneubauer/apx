@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { loadModel, MODULES } from './apx-docs/model.mjs';
 import { header, table, code } from './apx-docs/md.mjs';
 import { renderDataDictionary, dataDictionaryStats } from './apx-docs/data-dictionary.mjs';
+import { loadAlignment } from './apx-docs/levels.mjs';
 import { renderInformationModel, IM_SECTIONS } from './apx-docs/information-model.mjs';
 import { renderInterface } from './apx-docs/interface.mjs';
 
@@ -96,7 +97,7 @@ function build() {
     model,
     docs: {
       '02-information-model.md': renderInformationModel(model, fragments(), src('_im-intro.md'), src('_im-outro.md'), header('APX Information Model', ed, SELF)),
-      '03-data-dictionary.md': renderDataDictionary(model, src('_dd-intro.md'), header('APX Data Dictionary', ed, SELF)),
+      '03-data-dictionary.md': renderDataDictionary(model, src('_dd-intro.md'), header('APX Data Dictionary', ed, SELF), loadAlignment(ROOT)),
       '04-use-cases.md': [header('APX Use Case Document', ed, SELF), stripTitle(src('uc-part1.md')), '', stripTitle(src('uc-part2.md'))].join('\n'),
       '05-interface-specification.md': renderInterface(model, src('_if-intro.md'), header('APX Interface Specification', ed, SELF)),
       '06-apds-requests.md': [header('APX Requests to APDS', ed, SELF), stripTitle(requests).replace(ASK_MARKER, minimalAsk(model)).replace(PROPOSAL_MARKER, proposalSummary(model))].join('\n'),

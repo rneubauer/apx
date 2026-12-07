@@ -37,6 +37,7 @@ packages:
     enumerations:
       - name: RecordEndReasonEnum
         change: new
+        level: C
         designation: Record end reason
         definition: Why a record that was in use is no longer in use, beyond what its Validity already says.
         tier: 2
@@ -54,6 +55,7 @@ packages:
             definition: Withdrawn from use, or physically removed, without a replacement.
       - name: InteractionChannelEnum
         change: new
+        level: C
         designation: Interaction channel
         definition: >-
           The channel through which a customer, merchant, member of staff or system carried out an

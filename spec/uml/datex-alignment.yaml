@@ -1,0 +1,48 @@
+# The hand-written part of APX's alignment with the DATEX II modelling
+# rules (APX Part 10 §10.3, Part 11 §11.5). Read by tools/apx-docs/levels.mjs,
+# tools/build-uml.mjs and tools/audit-datex.mjs.
+#
+# Most of the alignment is derived by rule and needs nothing here. This
+# file holds only what a rule cannot decide, each entry with its reason.
+# Design note: docs/planning/proposals/APX-datex-alignment-2026-12-07.md
+
+# Extension level of an APX class, where the rule in levels.mjs would
+# give the wrong answer. level: A, B or C.
+levels:
+  Extensions:
+    level: B
+    reason: >-
+      The typing of the APDS extensions container itself (APDS Use Case
+      Document §C.2.5), the mechanism every Level B decoration rides in.
+  CodeListValue:
+    level: B
+    reason: >-
+      A value from an APDS UserDefinedCodeList, the APDS mechanism APX
+      uses for its open vocabularies; it may appear in APDS payloads.
+
+# DATEX II form of a code list, where the default (the registry name
+# without "apx-", singular, UpperCamelCase, ending in Enum) is not right.
+# enumeration: the name; level: overrides the derived level;
+# literalsKept: why the list's values keep a form other than lowerCamelCase.
+codeLists:
+  apx-conformance-classes:
+    literalsKept: >-
+      Conformance class identifiers (apx-<module>), the form Part 3 §3.1
+      and the discovery document use. They name classes of the standard,
+      not values of a data element.
+  apx-topics:
+    literalsKept: >-
+      Event topic names (apx.<domain>.<event>.vN), the form Part 8 sets and
+      the style check enforces. A topic is a channel name, not a value of a
+      data element.
+
+# Names the naming audit flags under a DATEX II "should" rule or an
+# inferred convention, that APX keeps on purpose. A name listed here is
+# reported as "kept" with the reason, not as open. Names that break a
+# "shall" rule cannot be listed here: they are renamed with an alias.
+namingKept:
+  HS256:
+    reason: >-
+      The JOSE algorithm identifier (RFC 7518), an external code that APX
+      quotes verbatim. DATEX II states no rule for literals; the
+      lowerCamelCase convention is inferred.

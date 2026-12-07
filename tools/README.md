@@ -10,6 +10,8 @@ Files here:
 - `apply-overlay.mjs`: applies the three overlays to the bundle.
 - `build-apds-submission.mjs`, `build-apds-submission-pdf.mjs`: build the APDS submission documents, and print a document set to PDF.
 - `build-apx-docs.mjs`, `build-apx-docs-html.mjs`: build the APX Specification document set, and render it to HTML for the site.
+- `build-uml.mjs`: builds `spec/uml/apx-data-elements.xmi`, the data elements as a UML model in XMI 2.1 for Enterprise Architect, and checks that it is well formed and complete (`--check` also fails if it is stale).
+- `audit-datex.mjs`: writes `spec/uml/datex-audit.md`, the data elements against the DATEX II modelling rules (levels, names, code lists, identity, multilingual text); fails if a name APX owns breaks a DATEX II "shall" naming rule.
 - `build-edition.mjs`: writes `spec/edition.json`.
 - `build-profile-spec.mjs`: builds the PARCS starter profile bundle.
 - `build-reference-input.mjs`: writes the input for the Redoc reference page.

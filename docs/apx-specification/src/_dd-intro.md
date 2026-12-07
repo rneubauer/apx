@@ -26,7 +26,7 @@ Dictionary.
 
 ### How to read the tables
 
-The tables use the columns of the APDS 4.1 Data Dictionary, with three
+The tables use the columns of the APDS 4.1 Data Dictionary, with four
 additions for APX:
 
 1. **Class name:** the symbolic name (UpperCamelCase) of the class, as
@@ -56,3 +56,12 @@ additions for APX:
 9. **APDS status (APX):** `APX only` when the class stays in the APX
    specification, or the APDS element proposed from it and its tier (see
    06 Requests to APDS).
+10. **Level (APX):** the DATEX II extension level of the element (APX
+    Part 10 §10.3). **A**: APDS 4.1 used as published. **B**: extends
+    APDS so that a plain APDS reader can ignore it, as a decoration in
+    the `extensions` container does. **C**: new, outside APDS payloads,
+    such as an APX resource or request. Members take the level of their
+    class; each enumeration and code list states its level under its
+    heading, and each code list also names its DATEX II extensible
+    enumeration form (APX Part 11 §11.5). The same levels are in the UML
+    model, `spec/uml/apx-data-elements.xmi`.

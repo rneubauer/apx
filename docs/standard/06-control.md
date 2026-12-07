@@ -481,7 +481,10 @@ never reshapes it.
 
 1. **The record.** `GET /v1/devices/{id}` returns the `Device`: the §6.4
    status members, unchanged, joined with the `DeviceDescription`, plus
-   `id` (the APDS element id) and `acceptedCommands` (rule 6). The
+   `id` (the APDS element id), the OPTIONAL read-only `version` (that
+   element's version, served when the server knows it, so a Device can be
+   the target of a VersionedReference; Part 10 §10.4) and
+   `acceptedCommands` (rule 6). The
    description is also carried on the SupplementalEquipment as the
    Level B decoration `apds-ext:apx:device@1.0`, beside the deprecated
    `apds-ext:apx:equipment-detail@1.0` it succeeds (Part 26 §26.1); while

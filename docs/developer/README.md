@@ -20,6 +20,8 @@ flowchart LR
   bundle --> profile["spec/dist/apx-parcs.json<br>PARCS profile"]
   bundle --> spec6["docs/apx-specification/<br>APDS-form documents"]
   props["spec/proposals/<br>data elements for APDS"] --> sub["docs/apds-submission/"]
+  bundle --> uml["spec/uml/<br>UML model (XMI) and DATEX II audit"]
+  props --> uml
   bundle --> sim["packages/simulator/<br>reference simulator"]
   prose["docs/standard/<br>written standard"] --> site["site/<br>GitHub Pages"]
   ref --> site
@@ -41,6 +43,7 @@ flowchart LR
 | `spec/vendor/apds/4.1/` | APDS 4.1 vendored verbatim and checksum-guarded |
 | `spec/registries/` | Code-list registries (alert types, command types, topics, conformance classes and others) |
 | `spec/proposals/` | Data elements proposed to APDS, one YAML file per APDS domain |
+| `spec/uml/` | The data elements as a UML model (XMI 2.1, generated), the hand-written DATEX II alignment file, and the generated DATEX II audit |
 | `spec/oasdiff/` | Configuration for the breaking-change gate |
 | `docs/standard/` | The written standard, Parts 0 to 26 and Annex A |
 | `docs/scenarios/` | Worked scenarios; `by-module/` is the vetting suite, `proposed/` holds candidate scenarios |
@@ -64,6 +67,7 @@ flowchart LR
 | `vetting-scenarios.mjs` | `vetting` | Reports vetting-suite coverage per module |
 | `build-apx-docs.mjs`, `check-apx-docs-coverage.mjs` | `apxdocs:build`, `apxdocs:check` | Generates and checks `docs/apx-specification/` |
 | `build-apds-submission.mjs` | `submission:build`, `submission:check` | Generates and checks `docs/apds-submission/` |
+| `build-uml.mjs`, `audit-datex.mjs` | `uml:build`, `uml:check` | Generate and check `spec/uml/apx-data-elements.xmi` (XMI 2.1 for Enterprise Architect) and `spec/uml/datex-audit.md` (Part 10 §10.3 to §10.6) |
 | `check-doc-links.mjs` | `docs:links` | Fails if a relative link in any Markdown file points at nothing |
 | `sim-screenshots.mjs` | `docs:screenshots` | Retakes the user-guide screenshots from a local simulator with headless Chromium (Node 22 or later) |
 | `build-apds-submission-pdf.mjs` | `apxdocs:pdf` | Prints either document set to PDF (needs Chrome or Edge) |
@@ -80,6 +84,7 @@ npm test                 # the full gate CI runs
 npm run spec:bundle      # regenerate spec/dist/ after editing spec/openapi/
 npm run apxdocs:build    # regenerate docs/apx-specification/
 npm run submission:build # regenerate docs/apds-submission/
+npm run uml:build        # regenerate spec/uml/ (XMI model and DATEX II audit)
 npm run docs:build       # build the site into site/
 npm run sim              # simulator with its UI on http://127.0.0.1:4100
 npm test --prefix packages/simulator   # simulator tests and vetting replay
@@ -97,7 +102,9 @@ A change to the API is one pull request that contains all of:
    `apx:validate` markers, and simulator support in
    `packages/simulator/src/domains/` so the replay passes.
 4. Regenerated document sets (`npm run apxdocs:build` and, if
-   `spec/proposals/` changed, `npm run submission:build`).
+   `spec/proposals/` changed, `npm run submission:build`), and the UML
+   model (`npm run uml:build`). New names follow the DATEX II naming
+   rules in Part 10 §10.5; `npm test` fails on one that breaks them.
 5. A decision record in `docs/decisions/` if the change settles a design
    question.
 6. A `CHANGELOG.md` entry under `[Unreleased]`.
@@ -110,8 +117,8 @@ The pull request template has a checkbox for each of these.
    CHANGELOG heading, the README version line, the Part 0 status line,
    `info.version` in `spec/openapi/apx.yaml`, both overlays and the
    discovery schema example.
-2. Run `npm run spec:bundle`, `npm run submission:build` and
-   `npm run apxdocs:build`. Their checks fail if the edition is not
+2. Run `npm run spec:bundle`, `npm run submission:build`,
+   `npm run apxdocs:build` and `npm run uml:build`. Their checks fail if the edition is not
    stamped.
 3. Open a pull request and merge it once CI is green.
 4. Push an annotated tag `vX.Y.Z` on the merge commit. `release.yml`

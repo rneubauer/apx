@@ -32,7 +32,7 @@ Dictionary.
 
 ### How to read the tables
 
-The tables use the columns of the APDS 4.1 Data Dictionary, with three
+The tables use the columns of the APDS 4.1 Data Dictionary, with four
 additions for APX:
 
 1. **Class name:** the symbolic name (UpperCamelCase) of the class, as
@@ -62,6 +62,15 @@ additions for APX:
 9. **APDS status (APX):** `APX only` when the class stays in the APX
    specification, or the APDS element proposed from it and its tier (see
    06 Requests to APDS).
+10. **Level (APX):** the DATEX II extension level of the element (APX
+    Part 10 §10.3). **A**: APDS 4.1 used as published. **B**: extends
+    APDS so that a plain APDS reader can ignore it, as a decoration in
+    the `extensions` container does. **C**: new, outside APDS payloads,
+    such as an APX resource or request. Members take the level of their
+    class; each enumeration and code list states its level under its
+    heading, and each code list also names its DATEX II extensible
+    enumeration form (APX Part 11 §11.5). The same levels are in the UML
+    model, `spec/uml/apx-data-elements.xmi`.
 
 ## A.1 Data dictionary of packages for "APX"
 
@@ -75,15 +84,15 @@ additions for APX:
 
 *Table A.1 -- Classes of the "Common" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| ApxResourceCore | Apx resource core | Identity core shared by every APX-defined resource. Shaped so any APX resource can itself be the target of an APDS Reference or VersionedReference (RFC 4122 UUID identifier + integer version). | class | APX only |
-| CodeListValue | Code list value | A value drawn from an APX or implementer UserDefinedCodeList — carries the defined value plus an optional ReferencedCodeListEntry-style pointer to the list that defines it. | class | APX only |
-| CredentialDigest | Credential digest | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | class | APX only |
-| EventEnvelope | Event envelope | The single envelope for all APX asynchronous delivery (webhooks and SSE). Attribute names are aligned with CloudEvents 1.0 (informative mapping in the standard's annex); `subject` carries an APDS Reference so events bind to APDS/APX entities natively. | class | APX only |
-| Extensions | Extensions | The official APDS extension container (Use Case Document §C.2.5). Keys MUST follow `apds-ext:<namespace>:<class>@<major>.<minor>`. Implementations MUST preserve unknown extension keys on round-trip (tolerant reader, faithful writer). An APX decoration key, wherever the container appears, MUST carry a value valid against that decoration's schema (Part 4 §4.3); other keys are any object. | class | APX only |
-| Problem | Problem | RFC 9457 problem details. APX problem `type` URIs are registered in the APX problem-type registry. Used for all APX error responses; APDS-native routes may alternatively use the APDS ResponseStatus shape. | class | APX only |
-| RecordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | class | Offered for later: RecordType (Tier 3) |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| ApxResourceCore | Apx resource core | Identity core shared by every APX-defined resource. Shaped so any APX resource can itself be the target of an APDS Reference or VersionedReference (RFC 4122 UUID identifier + integer version). | class | APX only | C |
+| CodeListValue | Code list value | A value drawn from an APX or implementer UserDefinedCodeList — carries the defined value plus an optional ReferencedCodeListEntry-style pointer to the list that defines it. | class | APX only | B |
+| CredentialDigest | Credential digest | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | class | APX only | B |
+| EventEnvelope | Event envelope | The single envelope for all APX asynchronous delivery (webhooks and SSE). Attribute names are aligned with CloudEvents 1.0 (informative mapping in the standard's annex); `subject` carries an APDS Reference so events bind to APDS/APX entities natively. | class | APX only | C |
+| Extensions | Extensions | The official APDS extension container (Use Case Document §C.2.5). Keys MUST follow `apds-ext:<namespace>:<class>@<major>.<minor>`. Implementations MUST preserve unknown extension keys on round-trip (tolerant reader, faithful writer). An APX decoration key, wherever the container appears, MUST carry a value valid against that decoration's schema (Part 4 §4.3); other keys are any object. | class | APX only | B |
+| Problem | Problem | RFC 9457 problem details. APX problem `type` URIs are registered in the APX problem-type registry. Used for all APX error responses; APDS-native routes may alternatively use the APDS ResponseStatus shape. | class | APX only | C |
+| RecordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | class | Offered for later: RecordType (Tier 3) | C |
 
 **A.1.1.3 Specializations of the "Common" package**
 
@@ -93,67 +102,68 @@ There are no specializations in the "Common" package.
 
 *Table A.2 -- Associations of the "Common" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ApxResourceCore | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ApxResourceCore | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| CodeListValue | codeListId | Code list id | VersionedReference to the defining UserDefinedCodeList. | 0..1 | PkCommon.VersionedReference |  |
-| EventEnvelope | subject | Subject | The entity this event is about. | 0..1 | PkCommon.Reference |  |
-| EventEnvelope | device | Device | The device the event is about, when it is about one (equal to `subject` when the subject is the device). OPTIONAL. | 0..1 | PkCommon.Reference |  |
-| EventEnvelope | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| Extensions | apds-ext:apx:devicestatus@1.0 | 0 | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | 0..1 | Control.DeviceStatus |  |
-| Extensions | apds-ext:apx:ratepolicy@1.0 | 0 | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | 0..1 | Control.RatePolicy |  |
-| Extensions | apds-ext:apx:lpr-read@1.0 | 0 | What a modern LPR camera knows beyond the plate string and one overall score (Part 13 §13.3a). Carried on the ingested APDS Observation as the Level B decoration `apds-ext:apx:lpr-read@1.0` in its `extensions` container (Part 4 §4.3 — plain APDS consumers ignore it), and projected on `LprRead.detail` and `PlateCandidate.detail`. Every field optional; each recognized attribute carries its own confidence. APDS's `vehicleAncillaryIdentification` (country, stateProvince, make, model, color) remains the APDS-visible copy of the winning values; this block adds the per-attribute confidence, the candidates that lost, and the passage geometry APDS has no fields for. | 0..1 | Lpr.LprReadDetail |  |
-| Extensions | apds-ext:apx:lane-cameras@1.0 | 0 | The LPR cameras on a lane and which way each one faces (Part 13 §13.3a(5)). Carried on an APDS VehicularAccess as the Level B decoration `apds-ext:apx:lane-cameras@1.0` in its `extensions` container (Part 4 §4.3). Facing is relative to the facility, not to the lane's mode, so it holds on `reversible` lanes. Describes the setup only; APX derives nothing from it. | 0..1 | Lpr.LaneCameras |  |
-| Extensions | apds-ext:apx:reservation@1.0 | 0 | The apds-ext:apx:reservation@1.0 extension object attached to a native AssignedRight. Presence of this extension marks the AssignedRight as a reservation; state transitions follow Part 14 §14.1 (transition table). `plannedStart`/`plannedEnd` MUST mirror the AssignedRight's `plannedUses[0].startTime`/`endTime`, which is authoritative. | 0..1 | Reservations.ReservationExtension |  |
-| Extensions | apds-ext:apx:permit@1.0 | 0 | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | 0..1 | Reservations.PermitExtension |  |
-| Extensions | apds-ext:apx:permit@1.1 | 1 | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | 0..1 | Reservations.PermitExtension |  |
-| Extensions | apds-ext:apx:session-detail@1.0 | 0 | The `apds-ext:apx:session-detail@1.0` decoration on an APDS Session (Part 5 §5.8): what the pairing of reads decided and APDS has no members for — the reads behind the visit, why and how it ended, the matches it rests on, and the parent visit of an area Session. Written with the native Session POST/PUT by an external pairing engine; a server that pairs reads itself SHOULD write the same block on its own Sessions. A plain APDS client ignores it. It adds no event topic and carries no plate characters. A write that breaks a consistency rule of §5.8 is 422 and nothing is written. | 0..1 | Data.SessionDetail |  |
-| Extensions | apds-ext:apx:match-evidence@1.0 | 0 | How a link to a Session was established and how sure it is (Part 5 §5.8; shared by the `matches[]` member of `apds-ext:apx:session-detail@1.0` and the decoration `apds-ext:apx:match-evidence@1.0` on a Violation or ValetTicket). Carries no plate characters and no vehicle attribute values (Part 9 §9.6). Where both ends of one link carry evidence (the Session's `matches[]` entry and the decoration on the Violation or ValetTicket), the two MUST agree. Evidence with `plate.method: lenient` or `applied: false` may excuse a stay but never accuse one: `issue` on a Violation resting on it is 409 `violation-not-issuable` (Part 19 §19.4 rule 5). | 0..1 | Data.MatchEvidence |  |
-| Extensions | apds-ext:apx:stay-compliance@1.0 | 0 | The `apds-ext:apx:stay-compliance@1.0` decoration on an APDS Session (Part 5 §5.9): the outcome a compliance engine scored for the stay, and the policy it measured against. Written with the native Session POST/PUT by the engine; a server that scores stays itself SHOULD write the same block. The rules that produce the outcome stay in the engine. | 0..1 | Data.StayCompliance |  |
-| Extensions | apds-ext:apx:violation-source@1.0 | 0 | The `apds-ext:apx:violation-source@1.0` decoration (Part 19 §19.13): a violation issued by an external enforcement system and imported through `POST /v1/enforcement/violation-imports`, keyed on `system` + `recordId`. `sourceRevision`, or without one `sourceUpdatedTime`, orders the source's revisions. | 0..1 | Violations.ViolationSource |  |
-| Extensions | apds-ext:apx:payment-detail@1.0 | 0 | The `apds-ext:apx:payment-detail@1.0` decoration (Part 13 §13.6a) on a `PaymentRecord` or an APDS `Payment`: the rate sold and the lines that sum to the total, so revenue reports and the deck price check have the base amount, the fee, and the product without a bilateral code. On a `PaymentRecord` it carries `rateSold` and `lines`; on a native APDS `Payment` it carries `rateSold` only, because the Payment's own `paymentLines` are the itemization there. | 0..1 | Accounts.PaymentDetail |  |
-| Extensions | apds-ext:apx:credential-digest@1.0 | 0 | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | 0..1 | Common.CredentialDigest |  |
-| Extensions | apds-ext:apx:equipment-detail@1.0 | 0 | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | 0..1 | SiteConfiguration.EquipmentDetail |  |
-| Extensions | apds-ext:apx:camera@1.0 | 0 | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | 0..1 | SiteConfiguration.CameraDetail |  |
-| Extensions | apds-ext:apx:external-ids@1.0 | 0 | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | 0..1 | SiteConfiguration.ExternalIdentifiers |  |
-| Extensions | apds-ext:apx:place-operations@1.0 | 0 | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | 0..1 | SiteConfiguration.PlaceOperations |  |
-| RecordInfo | creator | Creator | Reference to the creating Organisation or Contact. | 0..1 | PkCommon.Reference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ApxResourceCore | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ApxResourceCore | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| CodeListValue | codeListId | Code list id | VersionedReference to the defining UserDefinedCodeList. | 0..1 | PkCommon.VersionedReference |  | B |
+| EventEnvelope | subject | Subject | The entity this event is about. | 0..1 | PkCommon.Reference |  | C |
+| EventEnvelope | device | Device | The device the event is about, when it is about one (equal to `subject` when the subject is the device). OPTIONAL. | 0..1 | PkCommon.Reference |  | C |
+| EventEnvelope | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| Extensions | apds-ext:apx:devicestatus@1.0 | 0 | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | 0..1 | Control.DeviceStatus |  | B |
+| Extensions | apds-ext:apx:ratepolicy@1.0 | 0 | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | 0..1 | Control.RatePolicy |  | B |
+| Extensions | apds-ext:apx:lpr-read@1.0 | 0 | What a modern LPR camera knows beyond the plate string and one overall score (Part 13 §13.3a). Carried on the ingested APDS Observation as the Level B decoration `apds-ext:apx:lpr-read@1.0` in its `extensions` container (Part 4 §4.3 — plain APDS consumers ignore it), and projected on `LprRead.detail` and `PlateCandidate.detail`. Every field optional; each recognized attribute carries its own confidence. APDS's `vehicleAncillaryIdentification` (country, stateProvince, make, model, color) remains the APDS-visible copy of the winning values; this block adds the per-attribute confidence, the candidates that lost, and the passage geometry APDS has no fields for. | 0..1 | Lpr.LprReadDetail |  | B |
+| Extensions | apds-ext:apx:lane-cameras@1.0 | 0 | The LPR cameras on a lane and which way each one faces (Part 13 §13.3a(5)). Carried on an APDS VehicularAccess as the Level B decoration `apds-ext:apx:lane-cameras@1.0` in its `extensions` container (Part 4 §4.3). Facing is relative to the facility, not to the lane's mode, so it holds on `reversible` lanes. Describes the setup only; APX derives nothing from it. | 0..1 | Lpr.LaneCameras |  | B |
+| Extensions | apds-ext:apx:reservation@1.0 | 0 | The apds-ext:apx:reservation@1.0 extension object attached to a native AssignedRight. Presence of this extension marks the AssignedRight as a reservation; state transitions follow Part 14 §14.1 (transition table). `plannedStart`/`plannedEnd` MUST mirror the AssignedRight's `plannedUses[0].startTime`/`endTime`, which is authoritative. | 0..1 | Reservations.ReservationExtension |  | B |
+| Extensions | apds-ext:apx:permit@1.0 | 0 | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | 0..1 | Reservations.PermitExtension |  | B |
+| Extensions | apds-ext:apx:permit@1.1 | 1 | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | 0..1 | Reservations.PermitExtension |  | B |
+| Extensions | apds-ext:apx:session-detail@1.0 | 0 | The `apds-ext:apx:session-detail@1.0` decoration on an APDS Session (Part 5 §5.8): what the pairing of reads decided and APDS has no members for — the reads behind the visit, why and how it ended, the matches it rests on, and the parent visit of an area Session. Written with the native Session POST/PUT by an external pairing engine; a server that pairs reads itself SHOULD write the same block on its own Sessions. A plain APDS client ignores it. It adds no event topic and carries no plate characters. A write that breaks a consistency rule of §5.8 is 422 and nothing is written. | 0..1 | Data.SessionDetail |  | B |
+| Extensions | apds-ext:apx:match-evidence@1.0 | 0 | How a link to a Session was established and how sure it is (Part 5 §5.8; shared by the `matches[]` member of `apds-ext:apx:session-detail@1.0` and the decoration `apds-ext:apx:match-evidence@1.0` on a Violation or ValetTicket). Carries no plate characters and no vehicle attribute values (Part 9 §9.6). Where both ends of one link carry evidence (the Session's `matches[]` entry and the decoration on the Violation or ValetTicket), the two MUST agree. Evidence with `plate.method: lenient` or `applied: false` may excuse a stay but never accuse one: `issue` on a Violation resting on it is 409 `violation-not-issuable` (Part 19 §19.4 rule 5). | 0..1 | Data.MatchEvidence |  | B |
+| Extensions | apds-ext:apx:stay-compliance@1.0 | 0 | The `apds-ext:apx:stay-compliance@1.0` decoration on an APDS Session (Part 5 §5.9): the outcome a compliance engine scored for the stay, and the policy it measured against. Written with the native Session POST/PUT by the engine; a server that scores stays itself SHOULD write the same block. The rules that produce the outcome stay in the engine. | 0..1 | Data.StayCompliance |  | B |
+| Extensions | apds-ext:apx:violation-source@1.0 | 0 | The `apds-ext:apx:violation-source@1.0` decoration (Part 19 §19.13): a violation issued by an external enforcement system and imported through `POST /v1/enforcement/violation-imports`, keyed on `system` + `recordId`. `sourceRevision`, or without one `sourceUpdatedTime`, orders the source's revisions. | 0..1 | Violations.ViolationSource |  | B |
+| Extensions | apds-ext:apx:payment-detail@1.0 | 0 | The `apds-ext:apx:payment-detail@1.0` decoration (Part 13 §13.6a) on a `PaymentRecord` or an APDS `Payment`: the rate sold and the lines that sum to the total, so revenue reports and the deck price check have the base amount, the fee, and the product without a bilateral code. On a `PaymentRecord` it carries `rateSold` and `lines`; on a native APDS `Payment` it carries `rateSold` only, because the Payment's own `paymentLines` are the itemization there. | 0..1 | Accounts.PaymentDetail |  | B |
+| Extensions | apds-ext:apx:credential-digest@1.0 | 0 | The `apds-ext:apx:credential-digest@1.0` decoration (Part 9 §9.6 rule 6): a keyed digest of a normalized credential identification (a plate), so a consumer that only needs "same plate?" can match without the plate itself. `value` is base64url(HMAC-SHA-256(key, normalized identification)); the key is named by `keyId` and distributed through `GET /v1/digest-keys`. Visible under `apx.data:read`. | 0..1 | Common.CredentialDigest |  | B |
+| Extensions | apds-ext:apx:equipment-detail@1.0 | 0 | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | 0..1 | SiteConfiguration.EquipmentDetail |  | B |
+| Extensions | apds-ext:apx:camera@1.0 | 0 | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | 0..1 | SiteConfiguration.CameraDetail |  | B |
+| Extensions | apds-ext:apx:external-ids@1.0 | 0 | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | 0..1 | SiteConfiguration.ExternalIdentifiers |  | B |
+| Extensions | apds-ext:apx:place-operations@1.0 | 0 | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | 0..1 | SiteConfiguration.PlaceOperations |  | B |
+| Extensions | apds-ext:apx:device@1.0 | 0 | What a device is, where it is, what it can do and who owns and maintains it (Part 6 §6.9). Served as part of `Device`, and carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3), the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1). Every member is optional. | 0..1 | Control.DeviceDescription |  | B |
+| RecordInfo | creator | Creator | Reference to the creating Organisation or Contact. | 0..1 | PkCommon.Reference |  | C |
 
 **A.1.1.5 Attributes of the "Common" package**
 
 *Table A.3 -- Attributes of the "Common" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ApxResourceCore | id | Id | RFC 4122 UUID, unique within the resource class. | 1..1 | Uuid |  |
-| ApxResourceCore | version | Version | Monotonically increasing object version. | 1..1 | Integer |  |
-| CodeListValue | value | Value | The definedValue from the code list entry. | 1..1 | String |  |
-| CredentialDigest | alg | Alg | The digest algorithm: HMAC-SHA-256. † | 1..1 | CredentialDigest.alg (enumeration) |  |
-| CredentialDigest | keyId | Key id | The digest key the value was computed under (rotation by keyId). | 1..1 | String |  |
-| CredentialDigest | value | Value | base64url, no padding. | 1..1 | String |  |
-| CredentialDigest | credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  |
-| EventEnvelope | id | Id | Unique event id (delivery-stable; retries reuse it). | 1..1 | Uuid |  |
-| EventEnvelope | type | Type | Event topic. Either an APX topic (`apx.<domain>.<event>.vN`) or an APDS EventTypeEnum value (e.g. `SessionCreated`). | 1..1 | String |  |
-| EventEnvelope | source | Source | Identifies the publishing implementation/site. | 1..1 | String |  |
-| EventEnvelope | provider | Provider | The `providerId` (Part 11 §11.4 provider registry) of the organisation that supplied the data the event is about. An aggregator relaying an event keeps the original provider, so this can differ from the provider behind `source` (Part 8 §8.2, Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  |
-| EventEnvelope | installation | Installation | The `installationId` (Part 16 §16.1) of the installation whose data the event is about, so a receiver can key `subject` by (`provider`, `installation`, `subject.id`) (Part 4 §4.1b). An aggregator relaying an event keeps the original installation (Part 8 §8.2, Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  |
-| EventEnvelope | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| EventEnvelope | messageType | Message type | For an event about a device, which kind of device message it is (Part 6 §6.4a, Part 8 §8.2): `status` for `apx.control.device.state.v1`, `event` for an alert or any other event about the device. OPTIONAL; absent on events about no device. | 0..1 | EventEnvelope.messageType (enumeration) |  |
-| EventEnvelope | dataschema | Dataschema | Optional URI of the schema that `data` validates against. | 0..1 | Url |  |
-| EventEnvelope | data | Data | Event payload. For APDS EventTypeEnum topics this is the APDS EventData shape. | 1..1 | Object |  |
-| Problem | type | Type | Problem type URI from the APX problem registry. | 1..1 | Url |  |
-| Problem | title | Title | Short human-readable summary of the problem type. | 1..1 | String |  |
-| Problem | status | Status | HTTP status code. | 1..1 | Integer |  |
-| Problem | detail | Detail | Human-readable explanation specific to this occurrence. | 0..1 | String |  |
-| Problem | instance | Instance | URI reference identifying this specific occurrence. | 0..1 | String |  |
-| RecordInfo | creationTime | Creation time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| RecordInfo | creationUser | Creation user | Human or system principal that created the record. | 0..1 | String |  |
-| RecordInfo | lastUpdate | Last update | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| RecordInfo | lastUpdateUser | Last update user | Human or system principal that last updated the record. | 0..1 | String |  |
-| RecordInfo | origin | Origin | The implementation that first created the record, when it differs from the one serving it (Part 18 §18.6 replication): the origin's `EventEnvelope.source` value. Absent on records the serving implementation created itself. | 0..1 | String |  |
-| RecordInfo | provider | Provider | The `providerId` (Part 11 §11.4 provider registry) of the organisation that supplied the record, so a receiver can key it by (`provider`, `installation`, local id) (Part 4 §4.1b). An aggregator or replicator that re-publishes a record keeps the original provider: this names the source, never the aggregator (Part 18 §18.2). `origin` names an implementation; `provider` names an organisation. OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  |
-| RecordInfo | installation | Installation | The `installationId` (Part 16 §16.1) of the installation that created the record: the one deployment or instance of the provider's implementation whose local ids the record's ids are. With `provider` it scopes the record's local ids (Part 4 §4.1b). An aggregator or replicator that re-publishes a record keeps the original installation, never its own (Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ApxResourceCore | id | Id | RFC 4122 UUID, unique within the resource class. | 1..1 | Uuid |  | C |
+| ApxResourceCore | version | Version | Monotonically increasing object version. | 1..1 | Integer |  | C |
+| CodeListValue | value | Value | The definedValue from the code list entry. | 1..1 | String |  | B |
+| CredentialDigest | alg | Alg | The digest algorithm: HMAC-SHA-256. † | 1..1 | CredentialDigest.alg (enumeration) |  | B |
+| CredentialDigest | keyId | Key id | The digest key the value was computed under (rotation by keyId). | 1..1 | String |  | B |
+| CredentialDigest | value | Value | base64url, no padding. | 1..1 | String |  | B |
+| CredentialDigest | credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  | B |
+| EventEnvelope | id | Id | Unique event id (delivery-stable; retries reuse it). | 1..1 | Uuid |  | C |
+| EventEnvelope | type | Type | Event topic. Either an APX topic (`apx.<domain>.<event>.vN`) or an APDS EventTypeEnum value (e.g. `SessionCreated`). | 1..1 | String |  | C |
+| EventEnvelope | source | Source | Identifies the publishing implementation/site. | 1..1 | String |  | C |
+| EventEnvelope | provider | Provider | The `providerId` (Part 11 §11.4 provider registry) of the organisation that supplied the data the event is about. An aggregator relaying an event keeps the original provider, so this can differ from the provider behind `source` (Part 8 §8.2, Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  | C |
+| EventEnvelope | installation | Installation | The `installationId` (Part 16 §16.1) of the installation whose data the event is about, so a receiver can key `subject` by (`provider`, `installation`, `subject.id`) (Part 4 §4.1b). An aggregator relaying an event keeps the original installation (Part 8 §8.2, Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  | C |
+| EventEnvelope | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| EventEnvelope | messageType | Message type | For an event about a device, which kind of device message it is (Part 6 §6.4a, Part 8 §8.2): `status` for `apx.control.device.state.v1`, `event` for an alert or any other event about the device. OPTIONAL; absent on events about no device. | 0..1 | EventEnvelope.messageType (enumeration) |  | C |
+| EventEnvelope | dataschema | Dataschema | Optional URI of the schema that `data` validates against. | 0..1 | Url |  | C |
+| EventEnvelope | data | Data | Event payload. For APDS EventTypeEnum topics this is the APDS EventData shape. | 1..1 | Object |  | C |
+| Problem | type | Type | Problem type URI from the APX problem registry. | 1..1 | Url |  | C |
+| Problem | title | Title | Short human-readable summary of the problem type. | 1..1 | String |  | C |
+| Problem | status | Status | HTTP status code. | 1..1 | Integer |  | C |
+| Problem | detail | Detail | Human-readable explanation specific to this occurrence. | 0..1 | String |  | C |
+| Problem | instance | Instance | URI reference identifying this specific occurrence. | 0..1 | String |  | C |
+| RecordInfo | creationTime | Creation time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| RecordInfo | creationUser | Creation user | Human or system principal that created the record. | 0..1 | String |  | C |
+| RecordInfo | lastUpdate | Last update | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| RecordInfo | lastUpdateUser | Last update user | Human or system principal that last updated the record. | 0..1 | String |  | C |
+| RecordInfo | origin | Origin | The implementation that first created the record, when it differs from the one serving it (Part 18 §18.6 replication): the origin's `EventEnvelope.source` value. Absent on records the serving implementation created itself. | 0..1 | String |  | C |
+| RecordInfo | provider | Provider | The `providerId` (Part 11 §11.4 provider registry) of the organisation that supplied the record, so a receiver can key it by (`provider`, `installation`, local id) (Part 4 §4.1b). An aggregator or replicator that re-publishes a record keeps the original provider: this names the source, never the aggregator (Part 18 §18.2). `origin` names an implementation; `provider` names an organisation. OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  | C |
+| RecordInfo | installation | Installation | The `installationId` (Part 16 §16.1) of the installation that created the record: the one deployment or instance of the provider's implementation whose local ids the record's ids are. With `provider` it scopes the record's local ids (Part 4 §4.1b). An aggregator or replicator that re-publishes a record keeps the original installation, never its own (Part 18 §18.2). OPTIONAL in this edition and SHOULD be set; a later edition is expected to require it. | 0..1 | Uuid |  | C |
 
 ### A.1.2 "Discovery" package
 
@@ -165,10 +175,10 @@ There are no specializations in the "Common" package.
 
 *Table A.4 -- Classes of the "Discovery" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| ApxConfiguration | Apx configuration | Unauthenticated bootstrap configuration document. | class | APX only |
-| DiscoveryDocument | Discovery document | What THIS credential can do: exactly the endpoints, commands, topics, and places reachable with the presented token's scopes and grants. Two clients with different grants receive different documents; a client can call everything its document lists and nothing more. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| ApxConfiguration | Apx configuration | Unauthenticated bootstrap configuration document. | class | APX only | C |
+| DiscoveryDocument | Discovery document | What THIS credential can do: exactly the endpoints, commands, topics, and places reachable with the presented token's scopes and grants. Two clients with different grants receive different documents; a client can call everything its document lists and nothing more. | class | APX only | C |
 
 **A.1.2.3 Specializations of the "Discovery" package**
 
@@ -178,51 +188,51 @@ There are no specializations in the "Discovery" package.
 
 *Table A.5 -- Associations of the "Discovery" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ApxConfiguration | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| DiscoveryDocument | organisation | Organisation | The client's Organisation (token claim apx_org). | 0..1 | PkCommon.Reference |  |
-| DiscoveryDocument | uiSurfaces | Ui surfaces | The vendor screens this client may launch (Part 25 §25.1), each with its display and launch modes and the actions it reports back. Present only when the host implements `apx-ui-launch` and the client holds `apx.ui:launch`. | 0..* | UiLaunch.UiSurface |  |
-| DiscoveryDocument | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ApxConfiguration | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| DiscoveryDocument | organisation | Organisation | The client's Organisation (token claim apx_org). | 0..1 | PkCommon.Reference |  | C |
+| DiscoveryDocument | uiSurfaces | Ui surfaces | The vendor screens this client may launch (Part 25 §25.1), each with its display and launch modes and the actions it reports back. Present only when the host implements `apx-ui-launch` and the client holds `apx.ui:launch`. | 0..* | UiLaunch.UiSurface |  | C |
+| DiscoveryDocument | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.2.5 Attributes of the "Discovery" package**
 
 *Table A.6 -- Attributes of the "Discovery" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ApxConfiguration | apxVersion | Apx version | APX standard version implemented (semver). This is the edition (Part 3 §3.4) whose Parts and registries the implementation follows; when `edition` is also present the two are equal. | 1..1 | String |  |
-| ApxConfiguration | edition | Edition | The APX edition implemented (Part 3 §3.4), as named in its `spec/edition.json`. | 0..1 | String |  |
-| ApxConfiguration | apdsVersion | Apds version | APDS version this implementation extends. | 1..1 | String |  |
-| ApxConfiguration | providerId | Provider id | The `providerId` under which the organisation running this implementation is registered in the APX provider registry (Part 11 §11.4; Part 16 §16.1): its company entry's, or that of the product entry for this implementation when it has one. SHOULD be present in this edition; a later edition is expected to require it. | 0..1 | Uuid |  |
-| ApxConfiguration | installationId | Installation id | Identifies this installation: one deployment or instance of the provider's implementation (Part 16 §16.1). The installation generates it (a UUID, version 4 recommended) and it is not registered. It never changes for the life of the installation, across restarts and upgrades alike, and is never reused. Ids are local to an installation, so a receiver keys records from this host by (`providerId`, `installationId`, local id) (Part 4 §4.1b). SHOULD be present in this edition; a later edition is expected to require it. | 0..1 | Uuid |  |
-| ApxConfiguration | tokenEndpoint | Token endpoint | OAuth2 token endpoint (client-credentials grant). | 1..1 | Url |  |
-| ApxConfiguration | apiBase | Api base | The URL every path in the bundle is relative to (APX `/v1/…` and APDS-native routes alike). Absent means the origin root that serves this document. REQUIRED when the API is mounted elsewhere (Part 16 §16.1). | 0..1 | Url |  |
-| ApxConfiguration | conformanceClasses | Conformance classes | APX conformance classes this implementation supports, closed under the Part 3 §3.1 dependency table, plus any vendor classes (`<vendor-ns>-<class>`). Clients ignore classes they do not recognise. | 0..* | String |  |
-| ApxConfiguration | features | Features | Optional features the implementation offers — definedValues from `apx-features` or vendor features (Part 6 §6.5, Part 11, Part 16 §16.1). | 0..* | String (code list apx-features) |  |
-| ApxConfiguration | registries | Registries | Locations of the published UserDefinedCodeList registries, keyed by the registry `name` from Part 11 (vendor lists by their own name). | 0..1 | Map of Url |  |
-| ApxConfiguration | registryVersions | Registry versions | The version of each registry the implementation validates against, keyed as `registries`. | 0..1 | Map of Integer |  |
-| DiscoveryDocument | client | Client | The OAuth client id this document was computed for. | 1..1 | String |  |
-| DiscoveryDocument | conformanceClasses | Conformance classes | Server classes usable by this client (intersection with its scopes). Always a subset of the bootstrap document's `conformanceClasses` (Part 16 §16.2). | 0..* | String |  |
-| DiscoveryDocument | scopes | Scopes | The scopes of the presented token, reflected exactly (Part 16 §16.2). † | 0..* | String |  |
-| DiscoveryDocument | places | Places | Granted HierarchyElement subtree roots (token claim apx_places), reflected exactly. Fail-closed semantics (Part 9 §9.3): an empty array means NO places; the explicit wildcard entry "*" means all places. A token with no `apx_places` claim is reflected as `[]`, never by omitting the member (Part 16 §16.2). | 0..* | String |  |
-| DiscoveryDocument | endpoints | Endpoints | Callable endpoints (APDS-native, APX, and vendor routes under `/apx/x/<vendor-ns>/`), each callable for at least one target inside the granted places (Part 16 §16.2). | 0..* | Structure (members below) |  |
-| DiscoveryDocument | endpoints.path | Path | The OpenAPI path template exactly as it appears in the bundle (`/v1/commands/{id}`; APDS-native routes unchanged), relative to the bootstrap document's `apiBase`. | 1..1 | String |  |
-| DiscoveryDocument | endpoints.methods | Methods | Upper-case HTTP method names. | 0..* | String |  |
-| DiscoveryDocument | commandTypes | Command types | Command types this client may execute (empty without apx.control:execute). A permission list; what the host offers is `features` (Part 16 §16.2). | 0..* | String |  |
-| DiscoveryDocument | features | Features | Optional features of claimed classes that this client may use (definedValues from `apx-features`, Part 11; Part 6 §6.5). Listed whenever the host offers the feature and the client holds a read or execute scope of the class, so a read-only client can see it too. | 0..* | String (code list apx-features) |  |
-| DiscoveryDocument | placeCapabilities | Place capabilities | What each granted place can do, before a call (Part 16 §16.2): the command types the site executes, the surfaces offered there, and the optional features it supports. A site with no revenue control link lists no command types, so an agent knows to use the vendor's screen instead. Absent when every place offers the same as the document-level `commandTypes`, `uiSurfaces` and `features`. | 0..* | Structure (members below) |  |
-| DiscoveryDocument | placeCapabilities.place | Place | The HierarchyElement subtree root the row applies to. | 1..1 | Uuid |  |
-| DiscoveryDocument | placeCapabilities.commandTypes | Command types | The apx-command-types values this client may send at this place (Part 16 §16.2). † | 0..* | String |  |
-| DiscoveryDocument | placeCapabilities.uiSurfaces | Ui surfaces | apx-ui-surfaces values offered at this place. | 0..* | String |  |
-| DiscoveryDocument | placeCapabilities.features | Features | The apx-features values the implementation offers at this place. † | 0..* | String |  |
-| DiscoveryDocument | topics | Topics | Topics this client may subscribe to: APX registry topics, APDS `EventTypeEnum` values (Part 8), and vendor topics (`<vendor-ns>.`). | 0..* | String |  |
-| DiscoveryDocument | rateLimits | Rate limits | Advisory per-credential limits (Part 16 §16.2). Defined keys: `requestsPerMinute`, `commandsPerMinute`, `burst` (most requests in any one second), `subscriptionsMax`, `streamConnectionsMax`. Every value is a per-credential integer; other keys are advisory vendor additions. | 0..1 | Map of Integer |  |
-| DiscoveryDocument | replication | Replication | Part 18 §18.6 — for a place this implementation shares with a replicated site or aggregator implementation, which side is authoritative for each entity class. A write to a class from the non-authoritative side is 409 `not-authoritative`. Absent when the implementation replicates nothing. | 0..* | Structure (members below) |  |
-| DiscoveryDocument | replication.place | Place | The HierarchyElement subtree root the row applies to. | 1..1 | Uuid |  |
-| DiscoveryDocument | replication.class | Class | An APDS class (`Session`, `RateTable`…) or APX resource class (`Violation`, `Alert`…). | 1..1 | String |  |
-| DiscoveryDocument | replication.authority | Authority | Which side, site or aggregator, is authoritative for the class at the place (Part 18 §18.6). † | 1..1 | DiscoveryDocument.replication.authority (enumeration) |  |
-| DiscoveryDocument | replication.peer | Peer | The other implementation's `EventEnvelope.source`. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ApxConfiguration | apxVersion | Apx version | APX standard version implemented (semver). This is the edition (Part 3 §3.4) whose Parts and registries the implementation follows; when `edition` is also present the two are equal. | 1..1 | String |  | C |
+| ApxConfiguration | edition | Edition | The APX edition implemented (Part 3 §3.4), as named in its `spec/edition.json`. | 0..1 | String |  | C |
+| ApxConfiguration | apdsVersion | Apds version | APDS version this implementation extends. | 1..1 | String |  | C |
+| ApxConfiguration | providerId | Provider id | The `providerId` under which the organisation running this implementation is registered in the APX provider registry (Part 11 §11.4; Part 16 §16.1): its company entry's, or that of the product entry for this implementation when it has one. SHOULD be present in this edition; a later edition is expected to require it. | 0..1 | Uuid |  | C |
+| ApxConfiguration | installationId | Installation id | Identifies this installation: one deployment or instance of the provider's implementation (Part 16 §16.1). The installation generates it (a UUID, version 4 recommended) and it is not registered. It never changes for the life of the installation, across restarts and upgrades alike, and is never reused. Ids are local to an installation, so a receiver keys records from this host by (`providerId`, `installationId`, local id) (Part 4 §4.1b). SHOULD be present in this edition; a later edition is expected to require it. | 0..1 | Uuid |  | C |
+| ApxConfiguration | tokenEndpoint | Token endpoint | OAuth2 token endpoint (client-credentials grant). | 1..1 | Url |  | C |
+| ApxConfiguration | apiBase | Api base | The URL every path in the bundle is relative to (APX `/v1/…` and APDS-native routes alike). Absent means the origin root that serves this document. REQUIRED when the API is mounted elsewhere (Part 16 §16.1). | 0..1 | Url |  | C |
+| ApxConfiguration | conformanceClasses | Conformance classes | APX conformance classes this implementation supports, closed under the Part 3 §3.1 dependency table, plus any vendor classes (`<vendor-ns>-<class>`). Clients ignore classes they do not recognise. | 0..* | String |  | C |
+| ApxConfiguration | features | Features | Optional features the implementation offers — definedValues from `apx-features` or vendor features (Part 6 §6.5, Part 11, Part 16 §16.1). | 0..* | String (code list apx-features) |  | C |
+| ApxConfiguration | registries | Registries | Locations of the published UserDefinedCodeList registries, keyed by the registry `name` from Part 11 (vendor lists by their own name). | 0..1 | Map of Url |  | C |
+| ApxConfiguration | registryVersions | Registry versions | The version of each registry the implementation validates against, keyed as `registries`. | 0..1 | Map of Integer |  | C |
+| DiscoveryDocument | client | Client | The OAuth client id this document was computed for. | 1..1 | String |  | C |
+| DiscoveryDocument | conformanceClasses | Conformance classes | Server classes usable by this client (intersection with its scopes). Always a subset of the bootstrap document's `conformanceClasses` (Part 16 §16.2). | 0..* | String |  | C |
+| DiscoveryDocument | scopes | Scopes | The scopes of the presented token, reflected exactly (Part 16 §16.2). † | 0..* | String |  | C |
+| DiscoveryDocument | places | Places | Granted HierarchyElement subtree roots (token claim apx_places), reflected exactly. Fail-closed semantics (Part 9 §9.3): an empty array means NO places; the explicit wildcard entry "*" means all places. A token with no `apx_places` claim is reflected as `[]`, never by omitting the member (Part 16 §16.2). | 0..* | String |  | C |
+| DiscoveryDocument | endpoints | Endpoints | Callable endpoints (APDS-native, APX, and vendor routes under `/apx/x/<vendor-ns>/`), each callable for at least one target inside the granted places (Part 16 §16.2). | 0..* | Structure (members below) |  | C |
+| DiscoveryDocument | endpoints.path | Path | The OpenAPI path template exactly as it appears in the bundle (`/v1/commands/{id}`; APDS-native routes unchanged), relative to the bootstrap document's `apiBase`. | 1..1 | String |  | C |
+| DiscoveryDocument | endpoints.methods | Methods | Upper-case HTTP method names. | 0..* | String |  | C |
+| DiscoveryDocument | commandTypes | Command types | Command types this client may execute (empty without apx.control:execute). A permission list; what the host offers is `features` (Part 16 §16.2). | 0..* | String |  | C |
+| DiscoveryDocument | features | Features | Optional features of claimed classes that this client may use (definedValues from `apx-features`, Part 11; Part 6 §6.5). Listed whenever the host offers the feature and the client holds a read or execute scope of the class, so a read-only client can see it too. | 0..* | String (code list apx-features) |  | C |
+| DiscoveryDocument | placeCapabilities | Place capabilities | What each granted place can do, before a call (Part 16 §16.2): the command types the site executes, the surfaces offered there, and the optional features it supports. A site with no revenue control link lists no command types, so an agent knows to use the vendor's screen instead. Absent when every place offers the same as the document-level `commandTypes`, `uiSurfaces` and `features`. | 0..* | Structure (members below) |  | C |
+| DiscoveryDocument | placeCapabilities.place | Place | The HierarchyElement subtree root the row applies to. | 1..1 | Uuid |  | C |
+| DiscoveryDocument | placeCapabilities.commandTypes | Command types | The apx-command-types values this client may send at this place (Part 16 §16.2). † | 0..* | String |  | C |
+| DiscoveryDocument | placeCapabilities.uiSurfaces | Ui surfaces | apx-ui-surfaces values offered at this place. | 0..* | String (code list apx-ui-surfaces) |  | C |
+| DiscoveryDocument | placeCapabilities.features | Features | The apx-features values the implementation offers at this place. † | 0..* | String |  | C |
+| DiscoveryDocument | topics | Topics | Topics this client may subscribe to: APX registry topics, APDS `EventTypeEnum` values (Part 8), and vendor topics (`<vendor-ns>.`). | 0..* | String |  | C |
+| DiscoveryDocument | rateLimits | Rate limits | Advisory per-credential limits (Part 16 §16.2). Defined keys: `requestsPerMinute`, `commandsPerMinute`, `burst` (most requests in any one second), `subscriptionsMax`, `streamConnectionsMax`. Every value is a per-credential integer; other keys are advisory vendor additions. | 0..1 | Map of Integer |  | C |
+| DiscoveryDocument | replication | Replication | Part 18 §18.6 — for a place this implementation shares with a replicated site or aggregator implementation, which side is authoritative for each entity class. A write to a class from the non-authoritative side is 409 `not-authoritative`. Absent when the implementation replicates nothing. | 0..* | Structure (members below) |  | C |
+| DiscoveryDocument | replication.place | Place | The HierarchyElement subtree root the row applies to. | 1..1 | Uuid |  | C |
+| DiscoveryDocument | replication.class | Class | An APDS class (`Session`, `RateTable`…) or APX resource class (`Violation`, `Alert`…). | 1..1 | String |  | C |
+| DiscoveryDocument | replication.authority | Authority | Which side, site or aggregator, is authoritative for the class at the place (Part 18 §18.6). † | 1..1 | DiscoveryDocument.replication.authority (enumeration) |  | C |
+| DiscoveryDocument | replication.peer | Peer | The other implementation's `EventEnvelope.source`. | 0..1 | String |  | C |
 
 ### A.1.3 "Data" package
 
@@ -234,29 +244,29 @@ There are no specializations in the "Discovery" package.
 
 *Table A.7 -- Classes of the "Data" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| AssignedRightChangePayload | Assigned right change payload | A change-mode body for native `PUT /rights/assigned/{id}` (Part 5 §5.1a): `id` plus only the AssignedRight members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| ChangeFeedCursor | Change feed cursor | `mode=change` only. Opaque cursor resuming strictly after the last change in this page (Part 5 §5.2 rules 1, 2, 5). | datatype | APX only |
-| ChangeFeedGrantAdditions | Change feed grant additions | `mode=change` only. Present on the first page served after the credential's `apx_places` grant gained subtrees: the new subtree roots, which the client full-syncs with the route's `place` filter before relying on the feed for them (Part 5 §5.2 rule 7). | list | APX only |
-| ChangeFeedNext | Change feed next | `mode=change` only. Link to the next page when more changes are immediately available (the same request with this page's `cursor`); null otherwise. | datatype | APX only |
-| ChangeFeedPage | Change feed page | Response of a native APDS list route when called with `mode=change`. Items are VERBATIM APDS entities carrying only changed fields plus identity (change semantics per Part 5: explicit null = clear the field, absent = unchanged — generalizing APDS Use Case C.1.1.6). Deletions are APDS DeletedReferences (tombstones). | class | APX only |
-| ChangeFeedTombstones | Change feed tombstones | `mode=change` only. Resources removed since the cursor (retention purge, Part 9 §9.6; release of a moved place, Part 18 §18.4), as APDS DeletedReferences carrying the APX resource's schema name as `className`. Retained for the cursor window (Part 5 §5.2 rule 4). | list | APX only |
-| ChangeFeedUpdateMode | Change feed update mode | Present, with the value `change`, exactly when the page answers `mode=change` (Part 5 §5.2 rule 8); absent on an ordinary list page. | datatype | APX only |
-| ChangePayload | Change payload | A change-mode payload for any native APDS entity class (Part 5 §5.1): the entity's identity plus only the members that changed. An absent member is unchanged; an explicit `null` clears it. Nested objects that carry their own `id` (a Session segment, say) follow the same rule. | class | APX only |
-| ContactPointChangePayload | Contact point change payload | A change-mode body for native `PUT /contacts/{contactId}` (Part 5 §5.1a): `id` plus only the ContactPoint members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| HierarchyElementChangePayload | Hierarchy element change payload | A change-mode body for native `PUT /places/{id}` (Part 5 §5.1a): `id` plus only the HierarchyElement members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| MatchEvidence | Match evidence | How a link to a Session was established and how sure it is (Part 5 §5.8; shared by the `matches[]` member of `apds-ext:apx:session-detail@1.0` and the decoration `apds-ext:apx:match-evidence@1.0` on a Violation or ValetTicket). Carries no plate characters and no vehicle attribute values (Part 9 §9.6). Where both ends of one link carry evidence (the Session's `matches[]` entry and the decoration on the Violation or ValetTicket), the two MUST agree. Evidence with `plate.method: lenient` or `applied: false` may excuse a stay but never accuse one: `issue` on a Violation resting on it is 409 `violation-not-issuable` (Part 19 §19.4 rule 5). | class | Offered for later: MatchEvidence (Tier 3), MatchTypeEnum (Tier 3), MatchDecisionEnum (Tier 3) |
-| ObservationElementChangePayload | Observation element change payload | A change-mode body for native `PUT /observations/{id}` (Part 5 §5.1a): `id` plus only the ObservationElement members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| OccupancyHistoryPage | Occupancy history page | Occupancy per clock interval for one HierarchyElement (Part 5 §5.5a): the history behind the §5.5 snapshot, derived from the APDS DemandTable records the implementation holds. Buckets are aligned to the interval boundary in the place's time zone; a bucket with no demand record carries no counts, never a guess. | class | Offered for later: DemandType (Tier 3) |
-| OccupancySnapshot | Occupancy snapshot | Current occupancy for one HierarchyElement, computed from the APDS occupancy model (Supply + DemandTable) that natively lives in the Place hierarchy. A convenience READ (Part 5 §5.5): the Place payload remains the source of truth; this answers "how full is it right now" without pulling the hierarchy. Composed entirely of verbatim APDS occupancy classes — APX adds no parallel occupancy datatypes. | class | APX only |
-| RateTableChangePayload | Rate table change payload | A change-mode body for native `PUT /rates/{id}` (Part 5 §5.1a): `id` plus only the RateTable members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| RightSpecificationChangePayload | Right specification change payload | A change-mode body for native `PUT /rights/specs/{id}` (Part 5 §5.1a): `id` plus only the RightSpecification members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| SessionChangePayload | Session change payload | A change-mode body for native `PUT /sessions/{id}` (Part 5 §5.1a): `id` plus only the Session members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only |
-| SessionClosure | Session closure | Why and how a Session ended (Part 5 §5.8). | class | Offered for later: SessionClosure (Tier 1) |
-| SessionDetail | Session detail | The `apds-ext:apx:session-detail@1.0` decoration on an APDS Session (Part 5 §5.8): what the pairing of reads decided and APDS has no members for — the reads behind the visit, why and how it ended, the matches it rests on, and the parent visit of an area Session. Written with the native Session POST/PUT by an external pairing engine; a server that pairs reads itself SHOULD write the same block on its own Sessions. A plain APDS client ignores it. It adds no event topic and carries no plate characters. A write that breaks a consistency rule of §5.8 is 422 and nothing is written. | class | Offered for later: Session (Tier 1), SessionLifecycleEnum (Tier 2) |
-| SessionReadBinding | Session read binding | One LPR read attached to a Session by the pairing engine (Part 5 §5.8, member `reads[]` of `apds-ext:apx:session-detail@1.0`). | class | Offered for later: SessionRead (Tier 1), SessionReadRoleEnum (Tier 1) |
-| StayCompliance | Stay compliance | The `apds-ext:apx:stay-compliance@1.0` decoration on an APDS Session (Part 5 §5.9): the outcome a compliance engine scored for the stay, and the policy it measured against. Written with the native Session POST/PUT by the engine; a server that scores stays itself SHOULD write the same block. The rules that produce the outcome stay in the engine. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| AssignedRightChangePayload | Assigned right change payload | A change-mode body for native `PUT /rights/assigned/{id}` (Part 5 §5.1a): `id` plus only the AssignedRight members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| ChangeFeedCursor | Change feed cursor | `mode=change` only. Opaque cursor resuming strictly after the last change in this page (Part 5 §5.2 rules 1, 2, 5). | datatype | APX only | C |
+| ChangeFeedGrantAdditions | Change feed grant additions | `mode=change` only. Present on the first page served after the credential's `apx_places` grant gained subtrees: the new subtree roots, which the client full-syncs with the route's `place` filter before relying on the feed for them (Part 5 §5.2 rule 7). | list | APX only | C |
+| ChangeFeedNext | Change feed next | `mode=change` only. Link to the next page when more changes are immediately available (the same request with this page's `cursor`); null otherwise. | datatype | APX only | C |
+| ChangeFeedPage | Change feed page | Response of a native APDS list route when called with `mode=change`. Items are VERBATIM APDS entities carrying only changed fields plus identity (change semantics per Part 5: explicit null = clear the field, absent = unchanged — generalizing APDS Use Case C.1.1.6). Deletions are APDS DeletedReferences (tombstones). | class | APX only | C |
+| ChangeFeedTombstones | Change feed tombstones | `mode=change` only. Resources removed since the cursor (retention purge, Part 9 §9.6; release of a moved place, Part 18 §18.4), as APDS DeletedReferences carrying the APX resource's schema name as `className`. Retained for the cursor window (Part 5 §5.2 rule 4). | list | APX only | C |
+| ChangeFeedUpdateMode | Change feed update mode | Present, with the value `change`, exactly when the page answers `mode=change` (Part 5 §5.2 rule 8); absent on an ordinary list page. | datatype | APX only | C |
+| ChangePayload | Change payload | A change-mode payload for any native APDS entity class (Part 5 §5.1): the entity's identity plus only the members that changed. An absent member is unchanged; an explicit `null` clears it. Nested objects that carry their own `id` (a Session segment, say) follow the same rule. | class | APX only | C |
+| ContactPointChangePayload | Contact point change payload | A change-mode body for native `PUT /contacts/{contactId}` (Part 5 §5.1a): `id` plus only the ContactPoint members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| HierarchyElementChangePayload | Hierarchy element change payload | A change-mode body for native `PUT /places/{id}` (Part 5 §5.1a): `id` plus only the HierarchyElement members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| MatchEvidence | Match evidence | How a link to a Session was established and how sure it is (Part 5 §5.8; shared by the `matches[]` member of `apds-ext:apx:session-detail@1.0` and the decoration `apds-ext:apx:match-evidence@1.0` on a Violation or ValetTicket). Carries no plate characters and no vehicle attribute values (Part 9 §9.6). Where both ends of one link carry evidence (the Session's `matches[]` entry and the decoration on the Violation or ValetTicket), the two MUST agree. Evidence with `plate.method: lenient` or `applied: false` may excuse a stay but never accuse one: `issue` on a Violation resting on it is 409 `violation-not-issuable` (Part 19 §19.4 rule 5). | class | Offered for later: MatchEvidence (Tier 3), MatchTypeEnum (Tier 3), MatchDecisionEnum (Tier 3) | B |
+| ObservationElementChangePayload | Observation element change payload | A change-mode body for native `PUT /observations/{id}` (Part 5 §5.1a): `id` plus only the ObservationElement members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| OccupancyHistoryPage | Occupancy history page | Occupancy per clock interval for one HierarchyElement (Part 5 §5.5a): the history behind the §5.5 snapshot, derived from the APDS DemandTable records the implementation holds. Buckets are aligned to the interval boundary in the place's time zone; a bucket with no demand record carries no counts, never a guess. | class | Offered for later: DemandType (Tier 3) | C |
+| OccupancySnapshot | Occupancy snapshot | Current occupancy for one HierarchyElement, computed from the APDS occupancy model (Supply + DemandTable) that natively lives in the Place hierarchy. A convenience READ (Part 5 §5.5): the Place payload remains the source of truth; this answers "how full is it right now" without pulling the hierarchy. Composed entirely of verbatim APDS occupancy classes — APX adds no parallel occupancy datatypes. | class | APX only | C |
+| RateTableChangePayload | Rate table change payload | A change-mode body for native `PUT /rates/{id}` (Part 5 §5.1a): `id` plus only the RateTable members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| RightSpecificationChangePayload | Right specification change payload | A change-mode body for native `PUT /rights/specs/{id}` (Part 5 §5.1a): `id` plus only the RightSpecification members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| SessionChangePayload | Session change payload | A change-mode body for native `PUT /sessions/{id}` (Part 5 §5.1a): `id` plus only the Session members that changed; an absent member is unchanged and an explicit `null` clears it. Every member present is checked against the class, and a member the class does not define is refused. Generated at build time (tools/change-payloads.mjs); the generic ChangePayload remains the shape of change-feed items. | class | APX only | C |
+| SessionClosure | Session closure | Why and how a Session ended (Part 5 §5.8). | class | Offered for later: SessionClosure (Tier 1) | B |
+| SessionDetail | Session detail | The `apds-ext:apx:session-detail@1.0` decoration on an APDS Session (Part 5 §5.8): what the pairing of reads decided and APDS has no members for — the reads behind the visit, why and how it ended, the matches it rests on, and the parent visit of an area Session. Written with the native Session POST/PUT by an external pairing engine; a server that pairs reads itself SHOULD write the same block on its own Sessions. A plain APDS client ignores it. It adds no event topic and carries no plate characters. A write that breaks a consistency rule of §5.8 is 422 and nothing is written. | class | Offered for later: Session (Tier 1), SessionLifecycleEnum (Tier 2) | B |
+| SessionReadBinding | Session read binding | One LPR read attached to a Session by the pairing engine (Part 5 §5.8, member `reads[]` of `apds-ext:apx:session-detail@1.0`). | class | Offered for later: SessionRead (Tier 1), SessionReadRoleEnum (Tier 1) | B |
+| StayCompliance | Stay compliance | The `apds-ext:apx:stay-compliance@1.0` decoration on an APDS Session (Part 5 §5.9): the outcome a compliance engine scored for the stay, and the policy it measured against. Written with the native Session POST/PUT by the engine; a server that scores stays itself SHOULD write the same block. The rules that produce the outcome stay in the engine. | class | APX only | B |
 
 **A.1.3.3 Specializations of the "Data" package**
 
@@ -266,212 +276,212 @@ There are no specializations in the "Data" package.
 
 *Table A.8 -- Associations of the "Data" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AssignedRightChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| ChangeFeedGrantAdditions | item | Item | `mode=change` only. Present on the first page served after the credential's `apx_places` grant gained subtrees: the new subtree roots, which the client full-syncs with the route's `place` filter before relying on the feed for them (Part 5 §5.2 rule 7). | 0..* |  |  |
-| ChangeFeedPage | publisher | Publisher | The publishing Organisation. | 0..1 | PkCommon.Reference |  |
-| ChangeFeedPage | items | Items | Changed APDS entities of the route's class, each a change payload (identity plus only the changed members; Part 5 §5.1). | 0..* | Data.ChangePayload |  |
-| ChangeFeedPage | deleted | Deleted | Tombstones for deleted entities. | 0..* | PkCommon.DeletedReference |  |
-| ChangeFeedTombstones | item | Item | `mode=change` only. Resources removed since the cursor (retention purge, Part 9 §9.6; release of a moved place, Part 18 §18.4), as APDS DeletedReferences carrying the APX resource's schema name as `className`. Retained for the cursor window (Part 5 §5.2 rule 4). | 0..* | PkCommon.DeletedReference |  |
-| ContactPointChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| HierarchyElementChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| MatchEvidence | target | Target | The record at the other end of the link. In `matches[]`: an AssignedRight, a ValetTicket, a Violation, a PlateListEntry, or an Observation. In the decoration on a Violation or ValetTicket: the Session. | 1..1 | PkCommon.Reference |  |
-| ObservationElementChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| OccupancyHistoryPage | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| OccupancyHistoryPage | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| OccupancySnapshot | place | Place | The HierarchyElement (Place, Level, Area, …) this snapshot describes. | 1..1 | PkCommon.Reference |  |
-| OccupancySnapshot | supply | Supply | The element's supply (verbatim APDS Supply). | 0..1 | Occupancy.Supply |  |
-| OccupancySnapshot | demand | Demand | The latest area demand record (verbatim APDS DemandType — count, percentage, occupancyCalculation, recordDateTime). | 0..1 | Occupancy.DemandType |  |
-| OccupancySnapshot | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| RateTableChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| RightSpecificationChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| SessionChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable |
-| SessionDetail | reads | Reads | The reads attached to this Session. A read already bound as `entry` or `exit` to another Session of the same place is refused with 409 `read-already-bound` unless `supersedes` names that Session. A read naming no Observation visible to the caller is 422 `reference-unknown`. | 0..* | Data.SessionReadBinding |  |
-| SessionDetail | supersedes | Supersedes | The Session whose reads this write takes over (a re-pairing). | 0..1 | PkCommon.Reference |  |
-| SessionDetail | closure | Closure | Why and how a Session ended (Part 5 §5.8). | 0..1 | Data.SessionClosure |  |
-| SessionDetail | matches | Matches | How a link to a Session was established and how sure it is (Part 5 §5.8; shared by the `matches[]` member of `apds-ext:apx:session-detail@1.0` and the decoration `apds-ext:apx:match-evidence@1.0` on a Violation or ValetTicket). Carries no plate characters and no vehicle attribute values (Part 9 §9.6). Where both ends of one link carry evidence (the Session's `matches[]` entry and the decoration on the Violation or ValetTicket), the two MUST agree. Evidence with `plate.method: lenient` or `applied: false` may excuse a stay but never accuse one: `issue` on a Violation resting on it is 409 `violation-not-issuable` (Part 19 §19.4 rule 5). | 0..* | Data.MatchEvidence |  |
-| SessionDetail | parent | Parent | The visit this area Session is part of (className `Session`). The parent's `hierarchyElement` MUST be an ancestor of this Session's (422 `request-unprocessable` otherwise). Consumers count visits by Sessions without `parent`; children still open when the parent ends SHOULD be closed no later than its `actualEnd` with `endReason` `parentExit`. | 0..1 | PkCommon.Reference |  |
-| SessionReadBinding | observation | Observation | The APDS ObservationElement (className `ObservationElement`). | 1..1 | PkCommon.Reference |  |
-| StayCompliance | policy | Policy | The EnforcementPolicy, at its version, the evaluation used (Part 19 §19.10), whose `stayGrace` explains the result. Naming no policy visible to the caller is 422 `reference-unknown`. | 0..1 | PkCommon.VersionedReference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AssignedRightChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| ChangeFeedGrantAdditions | item | Item | `mode=change` only. Present on the first page served after the credential's `apx_places` grant gained subtrees: the new subtree roots, which the client full-syncs with the route's `place` filter before relying on the feed for them (Part 5 §5.2 rule 7). | 0..* |  |  | C |
+| ChangeFeedPage | publisher | Publisher | The publishing Organisation. | 0..1 | PkCommon.Reference |  | C |
+| ChangeFeedPage | items | Items | Changed APDS entities of the route's class, each a change payload (identity plus only the changed members; Part 5 §5.1). | 0..* | Data.ChangePayload |  | C |
+| ChangeFeedPage | deleted | Deleted | Tombstones for deleted entities. | 0..* | PkCommon.DeletedReference |  | C |
+| ChangeFeedTombstones | item | Item | `mode=change` only. Resources removed since the cursor (retention purge, Part 9 §9.6; release of a moved place, Part 18 §18.4), as APDS DeletedReferences carrying the APX resource's schema name as `className`. Retained for the cursor window (Part 5 §5.2 rule 4). | 0..* | PkCommon.DeletedReference |  | C |
+| ContactPointChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| HierarchyElementChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| MatchEvidence | target | Target | The record at the other end of the link. In `matches[]`: an AssignedRight, a ValetTicket, a Violation, a PlateListEntry, or an Observation. In the decoration on a Violation or ValetTicket: the Session. | 1..1 | PkCommon.Reference |  | B |
+| ObservationElementChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| OccupancyHistoryPage | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| OccupancyHistoryPage | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| OccupancySnapshot | place | Place | The HierarchyElement (Place, Level, Area, …) this snapshot describes. | 1..1 | PkCommon.Reference |  | C |
+| OccupancySnapshot | supply | Supply | The element's supply (verbatim APDS Supply). | 0..1 | Occupancy.Supply |  | C |
+| OccupancySnapshot | demand | Demand | The latest area demand record (verbatim APDS DemandType — count, percentage, occupancyCalculation, recordDateTime). | 0..1 | Occupancy.DemandType |  | C |
+| OccupancySnapshot | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| RateTableChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| RightSpecificationChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| SessionChangePayload | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions | nullable | C |
+| SessionDetail | reads | Reads | The reads attached to this Session. A read already bound as `entry` or `exit` to another Session of the same place is refused with 409 `read-already-bound` unless `supersedes` names that Session. A read naming no Observation visible to the caller is 422 `reference-unknown`. | 0..* | Data.SessionReadBinding |  | B |
+| SessionDetail | supersedes | Supersedes | The Session whose reads this write takes over (a re-pairing). | 0..1 | PkCommon.Reference |  | B |
+| SessionDetail | closure | Closure | Why and how a Session ended (Part 5 §5.8). | 0..1 | Data.SessionClosure |  | B |
+| SessionDetail | matches | Matches | How a link to a Session was established and how sure it is (Part 5 §5.8; shared by the `matches[]` member of `apds-ext:apx:session-detail@1.0` and the decoration `apds-ext:apx:match-evidence@1.0` on a Violation or ValetTicket). Carries no plate characters and no vehicle attribute values (Part 9 §9.6). Where both ends of one link carry evidence (the Session's `matches[]` entry and the decoration on the Violation or ValetTicket), the two MUST agree. Evidence with `plate.method: lenient` or `applied: false` may excuse a stay but never accuse one: `issue` on a Violation resting on it is 409 `violation-not-issuable` (Part 19 §19.4 rule 5). | 0..* | Data.MatchEvidence |  | B |
+| SessionDetail | parent | Parent | The visit this area Session is part of (className `Session`). The parent's `hierarchyElement` MUST be an ancestor of this Session's (422 `request-unprocessable` otherwise). Consumers count visits by Sessions without `parent`; children still open when the parent ends SHOULD be closed no later than its `actualEnd` with `endReason` `parentExit`. | 0..1 | PkCommon.Reference |  | B |
+| SessionReadBinding | observation | Observation | The APDS ObservationElement (className `ObservationElement`). | 1..1 | PkCommon.Reference |  | B |
+| StayCompliance | policy | Policy | The EnforcementPolicy, at its version, the evaluation used (Part 19 §19.10), whose `stayGrace` explains the result. Naming no policy visible to the caller is 422 `reference-unknown`. | 0..1 | PkCommon.VersionedReference |  | B |
 
 **A.1.3.5 Attributes of the "Data" package**
 
 *Table A.9 -- Attributes of the "Data" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AssignedRightChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| AssignedRightChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| AssignedRightChangePayload | rightSpecification | Right specification | The RightSpecification the right was granted under. † | 0..1 | Object | nullable |
-| AssignedRightChangePayload | rightHolder | Right holder | The holder of the right. † | 0..1 | Object | nullable |
-| AssignedRightChangePayload | assignedRightIssuer | Assigned right issuer | The party that issued the right; server-assigned. † | 0..1 | Object | nullable |
-| AssignedRightChangePayload | issueMethod | Issue method | How the right's credential was issued: electronic, permit or ticket. † | 0..1 | Right.IssueMethodTypeEnum | nullable |
-| AssignedRightChangePayload | issuanceTime | Issuance time | The datetime this AssignedRight was issued. | 0..1 | DateTime | nullable |
-| AssignedRightChangePayload | minutesAvailable | Minutes available | Number of decimal minutes that are remaining for use under a specified AssignedRight. | 0..1 | Decimal | nullable |
-| AssignedRightChangePayload | minutesUsed | Minutes used | Number of decimal minutes that have been used under a specified AssignedRight. | 0..1 | Decimal | nullable |
-| AssignedRightChangePayload | totalMinutes | Total minutes | Number of decimal minutes that have been issued under a specified AssignedRight. | 0..1 | Decimal | nullable |
-| AssignedRightChangePayload | remainingValue | Remaining value | The value of the right not yet used. † | 0..1 | Object | nullable |
-| AssignedRightChangePayload | totalRightValue | Total right value | The total value of the right. † | 0..1 | Object | nullable |
-| AssignedRightChangePayload | instancesUsed | Instances used | The total number of instances that have been used under a specified RightSpecification. | 0..1 | Integer | nullable |
-| AssignedRightChangePayload | instancesAvailable | Instances available | The total number of instances that are available for use under a specified RightSpecification. | 0..1 | Integer | nullable |
-| AssignedRightChangePayload | totalInstances | Total instances | The total number of instances that have been issued under a specified AssignedRight. | 0..1 | Integer | nullable |
-| AssignedRightChangePayload | expiry | Expiry | The datetime when the specific AssignedRight expires, and is not longer available for use. | 0..1 | DateTime | nullable |
-| AssignedRightChangePayload | plannedUses | Planned uses | The planned future uses of the AssignedRight. † | 0..* | Object | nullable |
-| AssignedRightChangePayload | payments | Payments | The payments made for the AssignedRight. † | 0..* | Object | nullable |
-| AssignedRightChangePayload | monetaryValue | Monetary value | A record of the monetary value of the right and the service provider that sells it. † | 0..1 | Object | nullable |
-| ChangeFeedPage | publicationTime | Publication time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ChangeFeedPage | updateMode | Update mode | Marks the page as a change page; always `change` (Part 5 §5.2). † | 1..1 | String (fixed value "change") |  |
-| ChangeFeedPage | cursor | Cursor | Opaque cursor to resume AFTER the last change in this page. | 1..1 | String |  |
-| ChangeFeedPage | grantAdditions | Grant additions | Present on the first page served after the credential's apx_places grant gained subtrees (Part 5 §5.2 rule 7): the new subtree roots. The client MUST full-sync these subtrees before relying on the feed for them — the cursor does not retroactively cover their history. | 0..* | Uuid |  |
-| ChangeFeedPage | next | Next | Link to the next page when more changes are immediately available; null otherwise. | 0..1 | String | nullable |
-| ChangePayload | id | Id | The entity's identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| ChangePayload | version | Version | On a write, the version the client last read (the precondition, Part 4 §4.2a); on a feed item, the version after the change. | 0..1 | Integer |  |
-| ContactPointChangePayload | contactType | Contact type | Whether the contact carries its details or refers to an existing contact. † | 0..1 | PkCommon.ContactTypeEnum | nullable |
-| ContactPointChangePayload | contactNotDefined | Contact not defined | When true, there is currently no contact defined for the selected role and/or timeframe. Don't use the specialisations in this case. | 0..1 | Boolean | nullable |
-| ContactPointChangePayload | contactUnknown | Contact unknown | When true, the contact for the selected role and/or timeframe is unknown. Don't use the specialisations in this case. | 0..1 | Boolean | nullable |
-| ContactPointChangePayload | shareWithPublic | Share with public | When true, the details of this contact may be shared with the public. If false these contacts details are for internal purposes only. | 0..1 | Boolean | nullable |
-| ContactPointChangePayload | validityOfContact | Validity of contact | The period during which the contact is valid. † | 0..1 | Object | nullable |
-| ContactPointChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| ContactPointChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| ContactPointChangePayload | organisationName | Organisation name | The name of the organisation of the contact. † | 0..* | Object | nullable |
-| ContactPointChangePayload | type | Type | Defines the supported lists of types of contact. * customerService : Contact details for parking customer support for a facility or specific entity * emergencyContact : Contact details for emergency assistance or support for a facility or specific entity specifically related to parking operations * enforcementSystemProvider : Contact details for the provider of the enforcement system * operator : Contact details for the parking operator for a facility or specific entity * owner : Contact details for the owner of a facility or specific entity. * propertyManager : Contact details for the property manager of a facility or related facility. * securityService : Contact details for security services for a facility or specific entity * serviceProvider : Contact details for a parking service provider (e.g. pay-by-mobile provider) | 0..1 | PkCommon.ContactPointTypeEnum | nullable |
-| ContactPointChangePayload | address | Address | The addresses of the contact. † | 0..* | Object | nullable |
-| ContactPointChangePayload | contactDetails | Contact details | Details for the person, service or parking site, especially address information. † | 0..* | Object | nullable |
-| ContactPointChangePayload | eMailCommonData | E mail common data | The e-mail point of contact. † | 0..* | Object | nullable |
-| ContactPointChangePayload | telephoneContacts | Telephone contacts | The telephone points of contact. † | 0..* | Object | nullable |
-| ContactPointChangePayload | pointLocations | Point locations | The geographic location of the contact point. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| HierarchyElementChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| HierarchyElementChangePayload | type | Type | Defines the supported lists of types of parking hierarchy elements permissible * campus : a data structure holding information about a large, often ill-defined area, which may contain many parking structures. * identifiedArea : a data structure holding information about a coherent feature, such as a set of parking spaces that all share the same characteristics. * place : a data structure holding information about a single identifiable parking place. * space : a data structure holding information about a single space for parking, usually designed for one vehicle, which may be denoted by painted or other road surface markers. * subplaceElement : a sub-division of a place for the convenience of the operator that may be used for parking related or other purposes. * specificArea : a specialisation of an identified area that denotes a specific geographic area in a place that has a common physical infrastructure purpose and common characteristics. * vehicularAccess : a specialisation of an identified area defining vehicular access areas. * electricChargingEquipment : a specialisation of a supplemental facility for electric charging areas. * supplementalEquipment : a specialisation of a supplemental facility which is available on some site, for example on a rest area. * supplementalServiceFacility : a specialisation of a supplemental facility to specify the type and number of available sub-facilities, for example 20 restaurants. | 0..1 | Place.HierarchyElementTypeEnum | nullable |
-| HierarchyElementChangePayload | name | Name | Name in natural language. | 0..* | Object | nullable |
-| HierarchyElementChangePayload | description | Description | Free-text description. | 0..* | Object | nullable |
-| HierarchyElementChangePayload | aliases | Aliases | Array of SpecificLanguageString objects representing multi language text. | 0..* | PkCommon.MultilingualString | nullable |
-| HierarchyElementChangePayload | operatorDefinedReference | Operator defined reference | The operator's own reference for the element, the designated alias for a source identifier (Part 4 §4.1a). † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | parentId | Parent id | The element directly above this one in the place hierarchy. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | childIds | Child ids | The child nodes directly related to this hierarchy element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | layer | Layer | Indicator of the position of this hierarchy element in the specific hierarchy, with the top of the hierarchy numbered layer 0. | 0..1 | Integer | nullable |
-| HierarchyElementChangePayload | rightSpecifications | Right specifications | The RightSpecifications associated with the element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | hierarchyElementRecord | Hierarchy element record | Information concerning the creation of the hierarchy element. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | hierarchyElementReference | Hierarchy element reference | A unique reference identifier for this part of the place hierarchy. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | occupancyLevel | Occupancy level | The occupancy level of the element, as specified by the data supplier. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | responsibilityRoleAssignments | Responsibility role assignments | The roles and responsibilities for the element, such as its operator. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | characteristics | Characteristics | Information concerning the characteristics of the parking facility. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | contacts | Contacts | Contact information for the hierarchy element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | marketing | Marketing | A link to marketing material for the facility. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | operatingRestrictions | Operating restrictions | The operating restrictions for the hierarchy element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | rgbColours | Rgb colours | Colours associated with the hierarchy element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | times | Times | The time periods of the facility, such as hours of operation, access and egress, and entrance and exit open times. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | paymentMethods | Payment methods | The payment methods accepted at the hierarchy element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | safetyStandardClassifications | Safety standard classifications | The safety standard classifications of the place. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | timeZone | Time zone | IANA time-zone (see https://www.iana.org/time-zones) | 0..1 | String | nullable |
-| HierarchyElementChangePayload | placeStreetAddress | Place street address | The street address of the place. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | placeBoundedZone | Place bounded zone | The geographic area bounding the place. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | indicativePointLocation | Indicative point location | An indicative point location for the element. † | 0..* | Object | nullable |
-| HierarchyElementChangePayload | spaceId | Space id | A reference identifying the space. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | detection | Detection | The method used to detect occupancy of the space by a vehicle. † | 0..1 | Occupancy.ParkingSpaceOccupancyDetectionEnum | nullable |
-| HierarchyElementChangePayload | spaceBoundedZone | Space bounded zone | The geographic area of the space, as a GeoJSON object. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | spaceDimension | Space dimension | The dimensions of the space. † | 0..1 | Object | nullable |
-| HierarchyElementChangePayload | spaceMaximumDims | Space maximum dims | The maximum physical dimensions for the space's defined purpose. † | 0..1 | Object | nullable |
-| MatchEvidence | matchType | Match type | The kind of link: `right` — an AssignedRight covers the stay; `valet` — a ValetTicket's stay; `violation` — a Violation's stay; `list` — a plate-list entry matched the vehicle (Part 24); `exitPairing` — an exit read paired to the Session's entry; `sweep` — the vehicle seen during an inventory or patrol sweep tied to the Session; `other` — anything else. | 1..1 | MatchEvidence.matchType (enumeration) |  |
-| MatchEvidence | plate | Plate | How the plate strings agreed, when the link rests on a plate. | 0..1 | Structure (members below) |  |
-| MatchEvidence | plate.method | Method | `exact` — the same characters; `alias` — a plate the right or account lists for the same vehicle; `fold` — equal after folding look-alike characters (O/0, I/1, B/8); `fuzzy` — within the implementation's edit-cost threshold; `lenient` — accepted under a relaxed rule that may excuse a stay but never accuse one; `reviewer` — a person judged the plates to match where no automatic method did. | 1..1 | MatchEvidence.plate.method (enumeration) |  |
-| MatchEvidence | plate.editCost | Edit cost | The weighted edit cost of a `fuzzy` or `lenient` match; null otherwise. | 0..1 | Decimal | nullable |
-| MatchEvidence | plate.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | MatchEvidence.plate.jurisdiction (enumeration) |  |
-| MatchEvidence | vehicle | Vehicle | The vehicle-attribute evidence (make, model, colour) behind the match, as a level and a score — never the values. | 0..1 | Structure (members below) |  |
-| MatchEvidence | vehicle.level | Level | `unknown` — not compared; `mismatch` — the attributes contradict the match; `inconclusive` — compared, no signal; `weak`, `good`, `strong` — increasing support. | 1..1 | MatchEvidence.vehicle.level (enumeration) |  |
-| MatchEvidence | vehicle.llr | Llr | Log-likelihood ratio of the vehicle evidence. | 0..1 | Decimal |  |
-| MatchEvidence | vehicle.model | Model | The evidence model and version that scored it, opaque. | 0..1 | String |  |
-| MatchEvidence | applied | Applied | False is a shadow match — recorded for evaluation, not acted on. A link the record actually carries has `applied: true`. | 1..1 | Boolean |  |
-| MatchEvidence | decidedBy | Decided by | Whether software or a person made the link. A `matchTicket` that binds a lane-inquiry candidate SHOULD be recorded as `person` (Part 5 §5.8 rule 5). | 0..1 | MatchEvidence.decidedBy (enumeration) |  |
-| MatchEvidence | decidedTime | Decided time | When the link was made. | 0..1 | PkCommon.DateTime |  |
-| ObservationElementChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| ObservationElementChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| ObservationElementChangePayload | method | Method | A list of the supported observation types. | 0..1 | Observation.ObservationTypeEnum | nullable |
-| ObservationElementChangePayload | observer | Observer | The individual person making the observation recorded in this observation element. | 0..1 | String | nullable |
-| ObservationElementChangePayload | type | Type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum | nullable |
-| ObservationElementChangePayload | observedCredentialId | Observed credential id | Specific identifier to the referenced observed credential. | 0..1 | String | nullable |
-| ObservationElementChangePayload | observationStartTime | Observation start time | The initial date and time of the observation. | 0..1 | DateTime | nullable |
-| ObservationElementChangePayload | observationEndTime | Observation end time | The ending date and time of the observation, when it was continous since `observationStartTime`. | 0..1 | DateTime | nullable |
-| ObservationElementChangePayload | description | Description | Free-text description. | 0..* | Object | nullable |
-| ObservationElementChangePayload | creationDateTime | Creation date time | The date and time stamp for the creation of the observation element. | 0..1 | DateTime | nullable |
-| ObservationElementChangePayload | location | Location | The location of the observation: where it was observed and where the observer was (APDS Data Dictionary, Observation package). † | 0..1 | Object | nullable |
-| ObservationElementChangePayload | images | Images | Still or moving images that are evidence for the observation, or references to such evidence. † | 0..* | Object | nullable |
-| ObservationElementChangePayload | elementIds | Element ids | The hierarchy element (for example a Place, Area or lane) at which the observation was made. † | 0..1 | Object | nullable |
-| ObservationElementChangePayload | vehicleAncillaryIdentification | Vehicle ancillary identification | Further identification of the observed vehicle, such as make, model and colour. † | 0..1 | Object | nullable |
-| ObservationElementChangePayload | observerOrganisation | Observer organisation | The organisation responsible for the observation. † | 0..1 | Object | nullable |
-| ObservationElementChangePayload | confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Object | nullable |
-| ObservationElementChangePayload | characterConfidence | Character confidence | Per-character confidence in the observed identifier, such as a plate read. † | 0..1 | Object | nullable |
-| OccupancyHistoryPage | interval | Interval | The bucket length as requested (ISO 8601 duration, e.g. `PT1H`). | 1..1 | PkCommon.Duration |  |
-| OccupancyHistoryPage | from | From | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| OccupancyHistoryPage | to | To | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| OccupancyHistoryPage | buckets | Buckets | The occupancy figures for each interval, aligned to the interval boundary in the place's time zone (Part 5 §5.5a). † | 0..* | Structure (members below) |  |
-| OccupancyHistoryPage | buckets.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| OccupancyHistoryPage | buckets.maxCount | Max count | The highest demand count recorded in the bucket. | 0..1 | Integer |  |
-| OccupancyHistoryPage | buckets.avgCount | Avg count | The time-weighted mean demand count over the bucket. | 0..1 | Decimal |  |
-| OccupancyHistoryPage | buckets.supplyQuantity | Supply quantity | The supply in force during the bucket (APDS Supply.supplyQuantity). | 0..1 | Integer |  |
-| OccupancyHistoryPage | buckets.samples | Samples | How many demand records the bucket is computed from. | 0..1 | Integer |  |
-| OccupancySnapshot | computedAt | Computed at | When this snapshot was computed. | 1..1 | PkCommon.DateTime |  |
-| OccupancySnapshot | available | Available | Convenience derivation: supply.supplyQuantity − demand.count when both are known; null when either side is unknown. Never negative — overfull facilities clamp to 0 (the demand record still shows the true count). | 0..1 | Integer | nullable |
-| OccupancySnapshot | evCharging | Ev charging | Part 23 §23.7 — charging availability under this element, derived from ChargingPointStatus. Optional; present only when the implementation claims `apx-charging`. Counts are of charging points (APDS ElectricChargingEquipment), not connectors. Absent counts are unknown, never guessed. | 0..1 | Structure (members below) |  |
-| OccupancySnapshot | evCharging.pointsTotal | Points total | The number of charging points under the element. † | 0..1 | Integer |  |
-| OccupancySnapshot | evCharging.available | Available | Points with `availability: available`. | 0..1 | Integer |  |
-| OccupancySnapshot | evCharging.charging | Charging | The number of charging points under the element that are charging. † | 0..1 | Integer |  |
-| OccupancySnapshot | evCharging.occupiedNotCharging | Occupied not charging | Points `occupied` (cable connected, no energy) — includes complete and idle sessions. | 0..1 | Integer |  |
-| OccupancySnapshot | evCharging.blocked | Blocked | Points whose bay holds a vehicle that is not plugged in, or is obstructed. | 0..1 | Integer |  |
-| OccupancySnapshot | evCharging.inoperative | Inoperative | Points `inoperative` or `outOfOrder`. | 0..1 | Integer |  |
-| RateTableChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| RateTableChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| RateTableChangePayload | rateTableName | Rate table name | The name of the rate table. † | 0..* | Object | nullable |
-| RateTableChangePayload | rateTableID | Rate table ID | An identifier of the rate table. † | 0..* | Object | nullable |
-| RateTableChangePayload | availability | Availability | * private : Parking access is limited to known and authorized individuals. * public : Open to the public. * restricted : Open to the public but requires a direct purpose or permission to use from owner (e.g. Doctor's surgery, storefront...)" | 0..1 | Rates.RateAvailabilityTypeEnum | nullable |
-| RateTableChangePayload | rateResponsibleParty | Rate responsible party | The organisation responsible for fee collection under the rate table; server-assigned. † | 0..1 | Object | nullable |
-| RateTableChangePayload | rateSupersedeLink | Rate supersede link | The rate table that this rate table temporarily supersedes, for the duration set by its expiration times. † | 0..1 | Object | nullable |
-| RateTableChangePayload | validation | Validation | Indicates if validations are accepted when using this RateTable. | 0..1 | Boolean | nullable |
-| RateTableChangePayload | rateType | Rate type | The type of rates in the table: contract, daily, event or hourly. † | 0..1 | Rates.RateTypeEnum | nullable |
-| RateTableChangePayload | additionalInformation | Additional information | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url | nullable |
-| RateTableChangePayload | validity | Validity | When the rate table is valid. † | 0..1 | Object | nullable |
-| RateTableChangePayload | rateLineCollections | Rate line collections | The rate line collections that define the rate table. † | 0..* | Object | nullable |
-| RightSpecificationChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| RightSpecificationChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| RightSpecificationChangePayload | description | Description | Free-text description. | 0..* | Object | nullable |
-| RightSpecificationChangePayload | type | Type | Defines the type of RightSpecification * accessPermission : intended grant access permission * loadingUnloading : intended granting permissions to load and unload vehicles. * oneTimeUseParking : intended for one time or limited parking usage * permitParking : intended for multi-use parking usage * setDownPickup : intended for passenger set down and pick up * waiting : intended to grant permission for an accompanied vehicle to wait | 0..1 | Right.RightSpecificationTypeEnum | nullable |
-| RightSpecificationChangePayload | financialReference | Financial reference | Creator defined free-text reference to financial transactions associated to the specific Right Specification. | 0..1 | String | nullable |
-| RightSpecificationChangePayload | transferable | Transferable | Whether the RightSpecification is available to be transferred between assigned right holders or users. † | 0..1 | Boolean | nullable |
-| RightSpecificationChangePayload | transferableConditions | Transferable conditions | The conditions under which the RightSpecification may be transferred. † | 0..1 | Boolean | nullable |
-| RightSpecificationChangePayload | credentials | Credentials | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..* | Right.CredentialTypeEnum | nullable |
-| RightSpecificationChangePayload | validity | Validity | When the RightSpecification is valid. † | 0..1 | Object | nullable |
-| RightSpecificationChangePayload | expiry | Expiry | Date/time showing the timestamp for when a RightSpecification ceases to be valid. | 0..1 | DateTime | nullable |
-| RightSpecificationChangePayload | rightPools | Right pools | The pools sharing the number of AssignedRights available, in use or intended for use under the specification in given periods by a given issuer. † | 0..* | Object | nullable |
-| RightSpecificationChangePayload | issuer | Issuer | The party that issues rights of this specification; server-assigned. † | 0..1 | Object | nullable |
-| RightSpecificationChangePayload | hierarchyElements | Hierarchy elements | The places where the RightSpecification is available. † | 0..* | Object | nullable |
-| RightSpecificationChangePayload | rateEligibility | Rate eligibility | The combinations of eligibility requirements and RateTables that apply to the RightSpecification. † | 0..* | Object | nullable |
-| RightSpecificationChangePayload | rateTransition | Rate transition | The rate transition rules that apply to rights of this specification. † | 0..1 | Object | nullable |
-| SessionChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  |
-| SessionChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable |
-| SessionChangePayload | actualStart | Actual start | The date/time of the start of the session. | 0..1 | DateTime | nullable |
-| SessionChangePayload | actualEnd | Actual end | The date/time of the end of the session. | 0..1 | DateTime | nullable |
-| SessionChangePayload | initiator | Initiator | The party that initiated the session; server-assigned. † | 0..1 | Object | nullable |
-| SessionChangePayload | hierarchyElement | Hierarchy element | The element of the place hierarchy where the session takes place. † | 0..1 | Object | nullable |
-| SessionChangePayload | identifiedCredentials | Identified credentials | The credentials used for verification during the session. † | 0..* | Object | nullable |
-| SessionChangePayload | segments | Segments | The segments that record changes of rate and assigned right during the session. † | 0..* | Object | nullable |
-| SessionChangePayload | identifiedVehicle | Identified vehicle | The vehicle identified for the session. † | 0..1 | Object | nullable |
-| SessionClosure | endReason | End reason | definedValue from `apx-session-end-reasons` (Part 11) or an implementer code list. | 0..1 | String (code list apx-session-end-reasons) |  |
-| SessionClosure | endInferred | End inferred | True when `actualEnd` was set by a rule rather than observed. | 0..1 | Boolean |  |
-| SessionClosure | startObserved | Start observed | False declares `actualStart` synthetic — an exit-only Session whose entry was never observed; the writer SHOULD then set `actualStart` equal to `actualEnd`. Consumers MUST exclude such Sessions from dwell statistics and from occupancy (Part 5 §5.8 rule 4). Absent means true. | 0..1 | Boolean |  |
-| SessionClosure | rule | Rule | The implementer rule that closed a `stale` Session (e.g. `transient-48h`); null when none applied. | 0..1 | String | nullable |
-| SessionDetail | lifecycle | Lifecycle | `open` — a vehicle is in the facility, no `actualEnd` yet; `ended` — closed, may still be revised; `final` — no further revision expected; `disputed` — under review. Every state but `open` requires `actualEnd`, and `open` forbids it (422 `request-unprocessable` otherwise). `final` is the writer's statement, never a lock: a server MUST NOT refuse a later revision on that ground. | 0..1 | SessionDetail.lifecycle (enumeration) |  |
-| SessionDetail | flags | Flags | Open flags — `entryUnknown`, `orphanExit`, `reentry`, `passThrough`, or implementer values. | 0..* | String |  |
-| SessionDetail | passThrough | Pass through | An area stay shorter than the area's minimum dwell — never scored or billed. | 0..1 | Boolean |  |
-| SessionReadBinding | role | Role | `entry` and `exit` are the passages that opened and closed the visit; `duplicate` is the same passage seen by another camera or frame; `activity` is the vehicle seen inside (a sweep, a bay camera). | 1..1 | SessionReadBinding.role (enumeration) |  |
-| SessionReadBinding | representative | Representative | The read that stands for the visit in lists and screen-pops. At most one per Session; two are 422 `request-unprocessable` (Part 5 §5.8 rule 1). | 0..1 | Boolean |  |
-| StayCompliance | status | Status | definedValue of apx-stay-compliance-statuses, or an implementer code. | 1..1 | String |  |
-| StayCompliance | family | Family | The family of the status. For a registry status it MUST be the family the registry gives (422 `request-unprocessable`). `compliant` — rights or an exemption covered the stay `violation` — the stay was not covered as the policy requires `withheld` — not scored, or held back for review `other` — an outcome none of the other families fits, for example paid after exit | 1..1 | StayCompliance.family (enumeration) |  |
-| StayCompliance | pendingStatus | Pending status | The status the stay would have once a person confirms it; present only with `status` `reviewRequired` (422 `request-unprocessable` otherwise). | 0..1 | String |  |
-| StayCompliance | flags | Flags | Facts behind the status — definedValues of apx-stay-compliance-flags, or implementer codes. | 0..* | String |  |
-| StayCompliance | evaluatedTime | Evaluated time | When the evaluation ran. | 1..1 | PkCommon.DateTime |  |
-| StayCompliance | sequence | Sequence | Orders the evaluations of one Session. A write with a lower `sequence` than the one held is 409 `evaluation-out-of-order`; an equal one replaces it. | 1..1 | Integer |  |
-| StayCompliance | final | Final | The writer's statement that no further evaluation is expected; never a lock. | 0..1 | Boolean |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AssignedRightChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| AssignedRightChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| AssignedRightChangePayload | rightSpecification | Right specification | The RightSpecification the right was granted under. † | 0..1 | Object | nullable | C |
+| AssignedRightChangePayload | rightHolder | Right holder | The holder of the right. † | 0..1 | Object | nullable | C |
+| AssignedRightChangePayload | assignedRightIssuer | Assigned right issuer | The party that issued the right; server-assigned. † | 0..1 | Object | nullable | C |
+| AssignedRightChangePayload | issueMethod | Issue method | How the right's credential was issued: electronic, permit or ticket. † | 0..1 | Right.IssueMethodTypeEnum | nullable | C |
+| AssignedRightChangePayload | issuanceTime | Issuance time | The datetime this AssignedRight was issued. | 0..1 | DateTime | nullable | C |
+| AssignedRightChangePayload | minutesAvailable | Minutes available | Number of decimal minutes that are remaining for use under a specified AssignedRight. | 0..1 | Decimal | nullable | C |
+| AssignedRightChangePayload | minutesUsed | Minutes used | Number of decimal minutes that have been used under a specified AssignedRight. | 0..1 | Decimal | nullable | C |
+| AssignedRightChangePayload | totalMinutes | Total minutes | Number of decimal minutes that have been issued under a specified AssignedRight. | 0..1 | Decimal | nullable | C |
+| AssignedRightChangePayload | remainingValue | Remaining value | The value of the right not yet used. † | 0..1 | Object | nullable | C |
+| AssignedRightChangePayload | totalRightValue | Total right value | The total value of the right. † | 0..1 | Object | nullable | C |
+| AssignedRightChangePayload | instancesUsed | Instances used | The total number of instances that have been used under a specified RightSpecification. | 0..1 | Integer | nullable | C |
+| AssignedRightChangePayload | instancesAvailable | Instances available | The total number of instances that are available for use under a specified RightSpecification. | 0..1 | Integer | nullable | C |
+| AssignedRightChangePayload | totalInstances | Total instances | The total number of instances that have been issued under a specified AssignedRight. | 0..1 | Integer | nullable | C |
+| AssignedRightChangePayload | expiry | Expiry | The datetime when the specific AssignedRight expires, and is not longer available for use. | 0..1 | DateTime | nullable | C |
+| AssignedRightChangePayload | plannedUses | Planned uses | The planned future uses of the AssignedRight. † | 0..* | Object | nullable | C |
+| AssignedRightChangePayload | payments | Payments | The payments made for the AssignedRight. † | 0..* | Object | nullable | C |
+| AssignedRightChangePayload | monetaryValue | Monetary value | A record of the monetary value of the right and the service provider that sells it. † | 0..1 | Object | nullable | C |
+| ChangeFeedPage | publicationTime | Publication time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ChangeFeedPage | updateMode | Update mode | Marks the page as a change page; always `change` (Part 5 §5.2). † | 1..1 | String (fixed value "change") |  | C |
+| ChangeFeedPage | cursor | Cursor | Opaque cursor to resume AFTER the last change in this page. | 1..1 | String |  | C |
+| ChangeFeedPage | grantAdditions | Grant additions | Present on the first page served after the credential's apx_places grant gained subtrees (Part 5 §5.2 rule 7): the new subtree roots. The client MUST full-sync these subtrees before relying on the feed for them — the cursor does not retroactively cover their history. | 0..* | Uuid |  | C |
+| ChangeFeedPage | next | Next | Link to the next page when more changes are immediately available; null otherwise. | 0..1 | String | nullable | C |
+| ChangePayload | id | Id | The entity's identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| ChangePayload | version | Version | On a write, the version the client last read (the precondition, Part 4 §4.2a); on a feed item, the version after the change. | 0..1 | Integer |  | C |
+| ContactPointChangePayload | contactType | Contact type | Whether the contact carries its details or refers to an existing contact. † | 0..1 | PkCommon.ContactTypeEnum | nullable | C |
+| ContactPointChangePayload | contactNotDefined | Contact not defined | When true, there is currently no contact defined for the selected role and/or timeframe. Don't use the specialisations in this case. | 0..1 | Boolean | nullable | C |
+| ContactPointChangePayload | contactUnknown | Contact unknown | When true, the contact for the selected role and/or timeframe is unknown. Don't use the specialisations in this case. | 0..1 | Boolean | nullable | C |
+| ContactPointChangePayload | shareWithPublic | Share with public | When true, the details of this contact may be shared with the public. If false these contacts details are for internal purposes only. | 0..1 | Boolean | nullable | C |
+| ContactPointChangePayload | validityOfContact | Validity of contact | The period during which the contact is valid. † | 0..1 | Object | nullable | C |
+| ContactPointChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| ContactPointChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| ContactPointChangePayload | organisationName | Organisation name | The name of the organisation of the contact. † | 0..* | Object | nullable | C |
+| ContactPointChangePayload | type | Type | Defines the supported lists of types of contact. * customerService : Contact details for parking customer support for a facility or specific entity * emergencyContact : Contact details for emergency assistance or support for a facility or specific entity specifically related to parking operations * enforcementSystemProvider : Contact details for the provider of the enforcement system * operator : Contact details for the parking operator for a facility or specific entity * owner : Contact details for the owner of a facility or specific entity. * propertyManager : Contact details for the property manager of a facility or related facility. * securityService : Contact details for security services for a facility or specific entity * serviceProvider : Contact details for a parking service provider (e.g. pay-by-mobile provider) | 0..1 | PkCommon.ContactPointTypeEnum | nullable | C |
+| ContactPointChangePayload | address | Address | The addresses of the contact. † | 0..* | Object | nullable | C |
+| ContactPointChangePayload | contactDetails | Contact details | Details for the person, service or parking site, especially address information. † | 0..* | Object | nullable | C |
+| ContactPointChangePayload | eMailCommonData | E mail common data | The e-mail point of contact. † | 0..* | Object | nullable | C |
+| ContactPointChangePayload | telephoneContacts | Telephone contacts | The telephone points of contact. † | 0..* | Object | nullable | C |
+| ContactPointChangePayload | pointLocations | Point locations | The geographic location of the contact point. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| HierarchyElementChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| HierarchyElementChangePayload | type | Type | Defines the supported lists of types of parking hierarchy elements permissible * campus : a data structure holding information about a large, often ill-defined area, which may contain many parking structures. * identifiedArea : a data structure holding information about a coherent feature, such as a set of parking spaces that all share the same characteristics. * place : a data structure holding information about a single identifiable parking place. * space : a data structure holding information about a single space for parking, usually designed for one vehicle, which may be denoted by painted or other road surface markers. * subplaceElement : a sub-division of a place for the convenience of the operator that may be used for parking related or other purposes. * specificArea : a specialisation of an identified area that denotes a specific geographic area in a place that has a common physical infrastructure purpose and common characteristics. * vehicularAccess : a specialisation of an identified area defining vehicular access areas. * electricChargingEquipment : a specialisation of a supplemental facility for electric charging areas. * supplementalEquipment : a specialisation of a supplemental facility which is available on some site, for example on a rest area. * supplementalServiceFacility : a specialisation of a supplemental facility to specify the type and number of available sub-facilities, for example 20 restaurants. | 0..1 | Place.HierarchyElementTypeEnum | nullable | C |
+| HierarchyElementChangePayload | name | Name | Name in natural language. | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | description | Description | Free-text description. | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | aliases | Aliases | Array of SpecificLanguageString objects representing multi language text. | 0..* | PkCommon.MultilingualString | nullable | C |
+| HierarchyElementChangePayload | operatorDefinedReference | Operator defined reference | The operator's own reference for the element, the designated alias for a source identifier (Part 4 §4.1a). † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | parentId | Parent id | The element directly above this one in the place hierarchy. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | childIds | Child ids | The child nodes directly related to this hierarchy element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | layer | Layer | Indicator of the position of this hierarchy element in the specific hierarchy, with the top of the hierarchy numbered layer 0. | 0..1 | Integer | nullable | C |
+| HierarchyElementChangePayload | rightSpecifications | Right specifications | The RightSpecifications associated with the element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | hierarchyElementRecord | Hierarchy element record | Information concerning the creation of the hierarchy element. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | hierarchyElementReference | Hierarchy element reference | A unique reference identifier for this part of the place hierarchy. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | occupancyLevel | Occupancy level | The occupancy level of the element, as specified by the data supplier. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | responsibilityRoleAssignments | Responsibility role assignments | The roles and responsibilities for the element, such as its operator. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | characteristics | Characteristics | Information concerning the characteristics of the parking facility. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | contacts | Contacts | Contact information for the hierarchy element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | marketing | Marketing | A link to marketing material for the facility. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | operatingRestrictions | Operating restrictions | The operating restrictions for the hierarchy element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | rgbColours | Rgb colours | Colours associated with the hierarchy element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | times | Times | The time periods of the facility, such as hours of operation, access and egress, and entrance and exit open times. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | paymentMethods | Payment methods | The payment methods accepted at the hierarchy element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | safetyStandardClassifications | Safety standard classifications | The safety standard classifications of the place. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | timeZone | Time zone | IANA time-zone (see https://www.iana.org/time-zones) | 0..1 | String | nullable | C |
+| HierarchyElementChangePayload | placeStreetAddress | Place street address | The street address of the place. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | placeBoundedZone | Place bounded zone | The geographic area bounding the place. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | indicativePointLocation | Indicative point location | An indicative point location for the element. † | 0..* | Object | nullable | C |
+| HierarchyElementChangePayload | spaceId | Space id | A reference identifying the space. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | detection | Detection | The method used to detect occupancy of the space by a vehicle. † | 0..1 | Occupancy.ParkingSpaceOccupancyDetectionEnum | nullable | C |
+| HierarchyElementChangePayload | spaceBoundedZone | Space bounded zone | The geographic area of the space, as a GeoJSON object. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | spaceDimension | Space dimension | The dimensions of the space. † | 0..1 | Object | nullable | C |
+| HierarchyElementChangePayload | spaceMaximumDims | Space maximum dims | The maximum physical dimensions for the space's defined purpose. † | 0..1 | Object | nullable | C |
+| MatchEvidence | matchType | Match type | The kind of link: `right` — an AssignedRight covers the stay; `valet` — a ValetTicket's stay; `violation` — a Violation's stay; `list` — a plate-list entry matched the vehicle (Part 24); `exitPairing` — an exit read paired to the Session's entry; `sweep` — the vehicle seen during an inventory or patrol sweep tied to the Session; `other` — anything else. | 1..1 | MatchEvidence.matchType (enumeration) |  | B |
+| MatchEvidence | plate | Plate | How the plate strings agreed, when the link rests on a plate. | 0..1 | Structure (members below) |  | B |
+| MatchEvidence | plate.method | Method | `exact` — the same characters; `alias` — a plate the right or account lists for the same vehicle; `fold` — equal after folding look-alike characters (O/0, I/1, B/8); `fuzzy` — within the implementation's edit-cost threshold; `lenient` — accepted under a relaxed rule that may excuse a stay but never accuse one; `reviewer` — a person judged the plates to match where no automatic method did. | 1..1 | MatchEvidence.plate.method (enumeration) |  | B |
+| MatchEvidence | plate.editCost | Edit cost | The weighted edit cost of a `fuzzy` or `lenient` match; null otherwise. | 0..1 | Decimal | nullable | B |
+| MatchEvidence | plate.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | MatchEvidence.plate.jurisdiction (enumeration) |  | B |
+| MatchEvidence | vehicle | Vehicle | The vehicle-attribute evidence (make, model, colour) behind the match, as a level and a score — never the values. | 0..1 | Structure (members below) |  | B |
+| MatchEvidence | vehicle.level | Level | `unknown` — not compared; `mismatch` — the attributes contradict the match; `inconclusive` — compared, no signal; `weak`, `good`, `strong` — increasing support. | 1..1 | MatchEvidence.vehicle.level (enumeration) |  | B |
+| MatchEvidence | vehicle.llr | Llr | Log-likelihood ratio of the vehicle evidence. | 0..1 | Decimal |  | B |
+| MatchEvidence | vehicle.model | Model | The evidence model and version that scored it, opaque. | 0..1 | String |  | B |
+| MatchEvidence | applied | Applied | False is a shadow match — recorded for evaluation, not acted on. A link the record actually carries has `applied: true`. | 1..1 | Boolean |  | B |
+| MatchEvidence | decidedBy | Decided by | Whether software or a person made the link. A `matchTicket` that binds a lane-inquiry candidate SHOULD be recorded as `person` (Part 5 §5.8 rule 5). | 0..1 | MatchEvidence.decidedBy (enumeration) |  | B |
+| MatchEvidence | decidedTime | Decided time | When the link was made. | 0..1 | PkCommon.DateTime |  | B |
+| ObservationElementChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| ObservationElementChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| ObservationElementChangePayload | method | Method | A list of the supported observation types. | 0..1 | Observation.ObservationTypeEnum | nullable | C |
+| ObservationElementChangePayload | observer | Observer | The individual person making the observation recorded in this observation element. | 0..1 | String | nullable | C |
+| ObservationElementChangePayload | type | Type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum | nullable | C |
+| ObservationElementChangePayload | observedCredentialId | Observed credential id | Specific identifier to the referenced observed credential. | 0..1 | String | nullable | C |
+| ObservationElementChangePayload | observationStartTime | Observation start time | The initial date and time of the observation. | 0..1 | DateTime | nullable | C |
+| ObservationElementChangePayload | observationEndTime | Observation end time | The ending date and time of the observation, when it was continous since `observationStartTime`. | 0..1 | DateTime | nullable | C |
+| ObservationElementChangePayload | description | Description | Free-text description. | 0..* | Object | nullable | C |
+| ObservationElementChangePayload | creationDateTime | Creation date time | The date and time stamp for the creation of the observation element. | 0..1 | DateTime | nullable | C |
+| ObservationElementChangePayload | location | Location | The location of the observation: where it was observed and where the observer was (APDS Data Dictionary, Observation package). † | 0..1 | Object | nullable | C |
+| ObservationElementChangePayload | images | Images | Still or moving images that are evidence for the observation, or references to such evidence. † | 0..* | Object | nullable | C |
+| ObservationElementChangePayload | elementIds | Element ids | The hierarchy element (for example a Place, Area or lane) at which the observation was made. † | 0..1 | Object | nullable | C |
+| ObservationElementChangePayload | vehicleAncillaryIdentification | Vehicle ancillary identification | Further identification of the observed vehicle, such as make, model and colour. † | 0..1 | Object | nullable | C |
+| ObservationElementChangePayload | observerOrganisation | Observer organisation | The organisation responsible for the observation. † | 0..1 | Object | nullable | C |
+| ObservationElementChangePayload | confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Object | nullable | C |
+| ObservationElementChangePayload | characterConfidence | Character confidence | Per-character confidence in the observed identifier, such as a plate read. † | 0..1 | Object | nullable | C |
+| OccupancyHistoryPage | interval | Interval | The bucket length as requested (ISO 8601 duration, e.g. `PT1H`). | 1..1 | PkCommon.Duration |  | C |
+| OccupancyHistoryPage | from | From | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| OccupancyHistoryPage | to | To | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| OccupancyHistoryPage | buckets | Buckets | The occupancy figures for each interval, aligned to the interval boundary in the place's time zone (Part 5 §5.5a). † | 0..* | Structure (members below) |  | C |
+| OccupancyHistoryPage | buckets.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| OccupancyHistoryPage | buckets.maxCount | Max count | The highest demand count recorded in the bucket. | 0..1 | Integer |  | C |
+| OccupancyHistoryPage | buckets.avgCount | Avg count | The time-weighted mean demand count over the bucket. | 0..1 | Decimal |  | C |
+| OccupancyHistoryPage | buckets.supplyQuantity | Supply quantity | The supply in force during the bucket (APDS Supply.supplyQuantity). | 0..1 | Integer |  | C |
+| OccupancyHistoryPage | buckets.samples | Samples | How many demand records the bucket is computed from. | 0..1 | Integer |  | C |
+| OccupancySnapshot | computedAt | Computed at | When this snapshot was computed. | 1..1 | PkCommon.DateTime |  | C |
+| OccupancySnapshot | available | Available | Convenience derivation: supply.supplyQuantity − demand.count when both are known; null when either side is unknown. Never negative — overfull facilities clamp to 0 (the demand record still shows the true count). | 0..1 | Integer | nullable | C |
+| OccupancySnapshot | evCharging | Ev charging | Part 23 §23.7 — charging availability under this element, derived from ChargingPointStatus. Optional; present only when the implementation claims `apx-charging`. Counts are of charging points (APDS ElectricChargingEquipment), not connectors. Absent counts are unknown, never guessed. | 0..1 | Structure (members below) |  | C |
+| OccupancySnapshot | evCharging.pointsTotal | Points total | The number of charging points under the element. † | 0..1 | Integer |  | C |
+| OccupancySnapshot | evCharging.available | Available | Points with `availability: available`. | 0..1 | Integer |  | C |
+| OccupancySnapshot | evCharging.charging | Charging | The number of charging points under the element that are charging. † | 0..1 | Integer |  | C |
+| OccupancySnapshot | evCharging.occupiedNotCharging | Occupied not charging | Points `occupied` (cable connected, no energy) — includes complete and idle sessions. | 0..1 | Integer |  | C |
+| OccupancySnapshot | evCharging.blocked | Blocked | Points whose bay holds a vehicle that is not plugged in, or is obstructed. | 0..1 | Integer |  | C |
+| OccupancySnapshot | evCharging.inoperative | Inoperative | Points `inoperative` or `outOfOrder`. | 0..1 | Integer |  | C |
+| RateTableChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| RateTableChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| RateTableChangePayload | rateTableName | Rate table name | The name of the rate table. † | 0..* | Object | nullable | C |
+| RateTableChangePayload | rateTableID | Rate table ID | An identifier of the rate table. † | 0..* | Object | nullable | C |
+| RateTableChangePayload | availability | Availability | * private : Parking access is limited to known and authorized individuals. * public : Open to the public. * restricted : Open to the public but requires a direct purpose or permission to use from owner (e.g. Doctor's surgery, storefront...)" | 0..1 | Rates.RateAvailabilityTypeEnum | nullable | C |
+| RateTableChangePayload | rateResponsibleParty | Rate responsible party | The organisation responsible for fee collection under the rate table; server-assigned. † | 0..1 | Object | nullable | C |
+| RateTableChangePayload | rateSupersedeLink | Rate supersede link | The rate table that this rate table temporarily supersedes, for the duration set by its expiration times. † | 0..1 | Object | nullable | C |
+| RateTableChangePayload | validation | Validation | Indicates if validations are accepted when using this RateTable. | 0..1 | Boolean | nullable | C |
+| RateTableChangePayload | rateType | Rate type | The type of rates in the table: contract, daily, event or hourly. † | 0..1 | Rates.RateTypeEnum | nullable | C |
+| RateTableChangePayload | additionalInformation | Additional information | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url | nullable | C |
+| RateTableChangePayload | validity | Validity | When the rate table is valid. † | 0..1 | Object | nullable | C |
+| RateTableChangePayload | rateLineCollections | Rate line collections | The rate line collections that define the rate table. † | 0..* | Object | nullable | C |
+| RightSpecificationChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| RightSpecificationChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| RightSpecificationChangePayload | description | Description | Free-text description. | 0..* | Object | nullable | C |
+| RightSpecificationChangePayload | type | Type | Defines the type of RightSpecification * accessPermission : intended grant access permission * loadingUnloading : intended granting permissions to load and unload vehicles. * oneTimeUseParking : intended for one time or limited parking usage * permitParking : intended for multi-use parking usage * setDownPickup : intended for passenger set down and pick up * waiting : intended to grant permission for an accompanied vehicle to wait | 0..1 | Right.RightSpecificationTypeEnum | nullable | C |
+| RightSpecificationChangePayload | financialReference | Financial reference | Creator defined free-text reference to financial transactions associated to the specific Right Specification. | 0..1 | String | nullable | C |
+| RightSpecificationChangePayload | transferable | Transferable | Whether the RightSpecification is available to be transferred between assigned right holders or users. † | 0..1 | Boolean | nullable | C |
+| RightSpecificationChangePayload | transferableConditions | Transferable conditions | The conditions under which the RightSpecification may be transferred. † | 0..1 | Boolean | nullable | C |
+| RightSpecificationChangePayload | credentials | Credentials | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..* | Right.CredentialTypeEnum | nullable | C |
+| RightSpecificationChangePayload | validity | Validity | When the RightSpecification is valid. † | 0..1 | Object | nullable | C |
+| RightSpecificationChangePayload | expiry | Expiry | Date/time showing the timestamp for when a RightSpecification ceases to be valid. | 0..1 | DateTime | nullable | C |
+| RightSpecificationChangePayload | rightPools | Right pools | The pools sharing the number of AssignedRights available, in use or intended for use under the specification in given periods by a given issuer. † | 0..* | Object | nullable | C |
+| RightSpecificationChangePayload | issuer | Issuer | The party that issues rights of this specification; server-assigned. † | 0..1 | Object | nullable | C |
+| RightSpecificationChangePayload | hierarchyElements | Hierarchy elements | The places where the RightSpecification is available. † | 0..* | Object | nullable | C |
+| RightSpecificationChangePayload | rateEligibility | Rate eligibility | The combinations of eligibility requirements and RateTables that apply to the RightSpecification. † | 0..* | Object | nullable | C |
+| RightSpecificationChangePayload | rateTransition | Rate transition | The rate transition rules that apply to rights of this specification. † | 0..1 | Object | nullable | C |
+| SessionChangePayload | id | Id | The entity identifier (APDS VersionedIdentity.id). | 1..1 | String |  | C |
+| SessionChangePayload | version | Version | Positive integer representing the object version. | 0..1 | Integer | nullable | C |
+| SessionChangePayload | actualStart | Actual start | The date/time of the start of the session. | 0..1 | DateTime | nullable | C |
+| SessionChangePayload | actualEnd | Actual end | The date/time of the end of the session. | 0..1 | DateTime | nullable | C |
+| SessionChangePayload | initiator | Initiator | The party that initiated the session; server-assigned. † | 0..1 | Object | nullable | C |
+| SessionChangePayload | hierarchyElement | Hierarchy element | The element of the place hierarchy where the session takes place. † | 0..1 | Object | nullable | C |
+| SessionChangePayload | identifiedCredentials | Identified credentials | The credentials used for verification during the session. † | 0..* | Object | nullable | C |
+| SessionChangePayload | segments | Segments | The segments that record changes of rate and assigned right during the session. † | 0..* | Object | nullable | C |
+| SessionChangePayload | identifiedVehicle | Identified vehicle | The vehicle identified for the session. † | 0..1 | Object | nullable | C |
+| SessionClosure | endReason | End reason | definedValue from `apx-session-end-reasons` (Part 11) or an implementer code list. | 0..1 | String (code list apx-session-end-reasons) |  | B |
+| SessionClosure | endInferred | End inferred | True when `actualEnd` was set by a rule rather than observed. | 0..1 | Boolean |  | B |
+| SessionClosure | startObserved | Start observed | False declares `actualStart` synthetic — an exit-only Session whose entry was never observed; the writer SHOULD then set `actualStart` equal to `actualEnd`. Consumers MUST exclude such Sessions from dwell statistics and from occupancy (Part 5 §5.8 rule 4). Absent means true. | 0..1 | Boolean |  | B |
+| SessionClosure | rule | Rule | The implementer rule that closed a `stale` Session (e.g. `transient-48h`); null when none applied. | 0..1 | String | nullable | B |
+| SessionDetail | lifecycle | Lifecycle | `open` — a vehicle is in the facility, no `actualEnd` yet; `ended` — closed, may still be revised; `final` — no further revision expected; `disputed` — under review. Every state but `open` requires `actualEnd`, and `open` forbids it (422 `request-unprocessable` otherwise). `final` is the writer's statement, never a lock: a server MUST NOT refuse a later revision on that ground. | 0..1 | SessionDetail.lifecycle (enumeration) |  | B |
+| SessionDetail | flags | Flags | Open flags — `entryUnknown`, `orphanExit`, `reentry`, `passThrough`, or implementer values. | 0..* | String |  | B |
+| SessionDetail | passThrough | Pass through | An area stay shorter than the area's minimum dwell — never scored or billed. | 0..1 | Boolean |  | B |
+| SessionReadBinding | role | Role | `entry` and `exit` are the passages that opened and closed the visit; `duplicate` is the same passage seen by another camera or frame; `activity` is the vehicle seen inside (a sweep, a bay camera). | 1..1 | SessionReadBinding.role (enumeration) |  | B |
+| SessionReadBinding | representative | Representative | The read that stands for the visit in lists and screen-pops. At most one per Session; two are 422 `request-unprocessable` (Part 5 §5.8 rule 1). | 0..1 | Boolean |  | B |
+| StayCompliance | status | Status | definedValue of apx-stay-compliance-statuses, or an implementer code. | 1..1 | String (code list apx-stay-compliance-statuses) |  | B |
+| StayCompliance | family | Family | The family of the status. For a registry status it MUST be the family the registry gives (422 `request-unprocessable`). `compliant` — rights or an exemption covered the stay `violation` — the stay was not covered as the policy requires `withheld` — not scored, or held back for review `other` — an outcome none of the other families fits, for example paid after exit | 1..1 | StayCompliance.family (enumeration) |  | B |
+| StayCompliance | pendingStatus | Pending status | The status the stay would have once a person confirms it; present only with `status` `reviewRequired` (422 `request-unprocessable` otherwise). | 0..1 | String |  | B |
+| StayCompliance | flags | Flags | Facts behind the status — definedValues of apx-stay-compliance-flags, or implementer codes. | 0..* | String (code list apx-stay-compliance-flags) |  | B |
+| StayCompliance | evaluatedTime | Evaluated time | When the evaluation ran. | 1..1 | PkCommon.DateTime |  | B |
+| StayCompliance | sequence | Sequence | Orders the evaluations of one Session. A write with a lower `sequence` than the one held is 409 `evaluation-out-of-order`; an equal one replaces it. | 1..1 | Integer |  | B |
+| StayCompliance | final | Final | The writer's statement that no further evaluation is expected; never a lock. | 0..1 | Boolean |  | B |
 
 ### A.1.4 "Events" package
 
@@ -483,14 +493,14 @@ There are no specializations in the "Data" package.
 
 *Table A.10 -- Classes of the "Events" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| ApxEventSubscription | Apx event subscription | Superset of the APDS 4.1 EventSubscription. A stock APDS client sending only `{endpoint, topics}` (EventTypeEnum values) gets stock behavior; the APX fields are additive and optional. | class | APX only |
-| ApxEventSubscriptionPatch | Apx event subscription patch | Body of `PATCH /webhooks/{id}`: a JSON Merge Patch (RFC 7396) over ApxEventSubscription. Members present replace the stored value, an explicit `null` clears an optional member, and absent members are unchanged — so `{"status": "active"}` alone resumes a subscription. `version`, when given, is the precondition (Part 4 §4.2a); a stale one is 409 `version-conflict`. `id`, `activeKeyIds`, and `recordInfo` are server-managed and cannot be patched. | class | APX only |
-| DeliveryAttempt | Delivery attempt | One delivery attempt of one event to one subscription. | class | APX only |
-| DeliveryRecord | Delivery record | One entry in a subscription's delivery ledger. | class | APX only |
-| SubscriptionFailure | Subscription failure | Data of `apx.subscription.failed.v1` (Part 8 §8.3): which subscription stopped, where it was delivering, and the attempt that exhausted the schedule. The envelope `subject` references the same subscription. | class | APX only |
-| SubscriptionFilters | Subscription filters | Server-side delivery filtering. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| ApxEventSubscription | Apx event subscription | Superset of the APDS 4.1 EventSubscription. A stock APDS client sending only `{endpoint, topics}` (EventTypeEnum values) gets stock behavior; the APX fields are additive and optional. | class | APX only | C |
+| ApxEventSubscriptionPatch | Apx event subscription patch | Body of `PATCH /webhooks/{id}`: a JSON Merge Patch (RFC 7396) over ApxEventSubscription. Members present replace the stored value, an explicit `null` clears an optional member, and absent members are unchanged — so `{"status": "active"}` alone resumes a subscription. `version`, when given, is the precondition (Part 4 §4.2a); a stale one is 409 `version-conflict`. `id`, `activeKeyIds`, and `recordInfo` are server-managed and cannot be patched. | class | APX only | C |
+| DeliveryAttempt | Delivery attempt | One delivery attempt of one event to one subscription. | class | APX only | C |
+| DeliveryRecord | Delivery record | One entry in a subscription's delivery ledger. | class | APX only | C |
+| SubscriptionFailure | Subscription failure | Data of `apx.subscription.failed.v1` (Part 8 §8.3): which subscription stopped, where it was delivering, and the attempt that exhausted the schedule. The envelope `subject` references the same subscription. | class | APX only | C |
+| SubscriptionFilters | Subscription filters | Server-side delivery filtering. | class | APX only | C |
 
 **A.1.4.3 Specializations of the "Events" package**
 
@@ -500,59 +510,59 @@ There are no specializations in the "Events" package.
 
 *Table A.11 -- Associations of the "Events" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ApxEventSubscription | filters | Filters | Server-side delivery filtering. | 0..1 | Events.SubscriptionFilters |  |
-| ApxEventSubscription | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ApxEventSubscription | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ApxEventSubscriptionPatch | filters | Filters | Replaces the stored filters; `{}` removes every filter. | 0..1 | Events.SubscriptionFilters |  |
-| ApxEventSubscriptionPatch | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| DeliveryRecord | attemptHistory | Attempt history | Every attempt so far, oldest first (Part 8 §8.3). `deliveryId` and `lastCode` above are those of the latest entry. The normative schedule makes at most 27 attempts per event. | 0..* | Events.DeliveryAttempt |  |
-| SubscriptionFailure | subscription | Subscription | The subscription (`className` `ApxEventSubscription`). | 1..1 | PkCommon.Reference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ApxEventSubscription | filters | Filters | Server-side delivery filtering. | 0..1 | Events.SubscriptionFilters |  | C |
+| ApxEventSubscription | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ApxEventSubscription | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ApxEventSubscriptionPatch | filters | Filters | Replaces the stored filters; `{}` removes every filter. | 0..1 | Events.SubscriptionFilters |  | C |
+| ApxEventSubscriptionPatch | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| DeliveryRecord | attemptHistory | Attempt history | Every attempt so far, oldest first (Part 8 §8.3). `deliveryId` and `lastCode` above are those of the latest entry. The normative schedule makes at most 27 attempts per event. | 0..* | Events.DeliveryAttempt |  | C |
+| SubscriptionFailure | subscription | Subscription | The subscription (`className` `ApxEventSubscription`). | 1..1 | PkCommon.Reference |  | C |
 
 **A.1.4.5 Attributes of the "Events" package**
 
 *Table A.12 -- Attributes of the "Events" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ApxEventSubscription | id | Id | Assigned at creation; used with DELETE/PATCH /webhooks/{id}. | 0..1 | Uuid |  |
-| ApxEventSubscription | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer |  |
-| ApxEventSubscription | endpoint | Endpoint | Client endpoint URL for webhook deliveries (required for transport=webhook). | 0..1 | PkCommon.Url |  |
-| ApxEventSubscription | topics | Topics | APDS EventTypeEnum values (e.g. SessionCreated) and/or APX topics (apx.&lt;domain&gt;.&lt;event&gt;.vN) — freely mixed. | 1..* | String |  |
-| ApxEventSubscription | transport | Transport | How events reach the subscriber: by webhook or by server-sent events stream (Part 8). † | 0..1 | ApxEventSubscription.transport (enumeration) |  |
-| ApxEventSubscription | secret | Secret | HMAC signing secret (≥32 bytes of entropy, used as raw UTF-8 key material; shorter is 400 `invalid-request`). For `transport: webhook` only: server-generated when absent and returned EXACTLY ONCE — in the Prefer=representation creation response. Never present in GET/PATCH responses. An SSE subscription has nothing to sign and gets no secret (Part 8 §8.1). | 0..1 | String |  |
-| ApxEventSubscription | secretRef | Secret ref | Identifier of an out-of-band-exchanged secret (Part 9 §9.4) — supply INSTEAD of `secret` when key material must never transit the API. Never a secret value itself. | 0..1 | String | write-only |
-| ApxEventSubscription | keyId | Key id | Identifier the client chooses for the key it supplies with `secret` or `secretRef`; deliveries signed with that key carry it in `APX-Key-Id`. Server-assigned when absent (Part 8 §8.1). | 0..1 | String | write-only |
-| ApxEventSubscription | retireKeyIds | Retire key ids | PATCH only: key ids to retire now, ending a rotation overlap early. Retiring the last active key is 400 `invalid-request`. Without it, the server retires the superseded key 24 hours after the rotation (Part 8 §8.1). | 0..* | String | write-only |
-| ApxEventSubscription | activeKeyIds | Active key ids | Identifiers of the currently valid signing keys — two entries during a rotation overlap window, matching deliveries' APX-Key-Id header (Part 9 §9.4). | 0..* | String | read-only |
-| ApxEventSubscription | status | Status | `active` delivers; `paused` holds matching events for up to 24 hours and delivers them in order on resume (Part 8 §8.1); `failed` is server-assigned when the retry schedule is exhausted (a client setting it is 400 `invalid-request`). PATCH `status: active` to resume a paused or failed subscription. | 0..1 | ApxEventSubscription.status (enumeration) |  |
-| ApxEventSubscriptionPatch | version | Version | The version the client last read. | 0..1 | Integer |  |
-| ApxEventSubscriptionPatch | endpoint | Endpoint | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| ApxEventSubscriptionPatch | topics | Topics | The topics the subscription delivers, replacing the stored list. † | 0..* | String |  |
-| ApxEventSubscriptionPatch | transport | Transport | How events reach the subscriber: by webhook or by server-sent events stream (Part 8). † | 0..1 | ApxEventSubscriptionPatch.transport (enumeration) |  |
-| ApxEventSubscriptionPatch | secret | Secret | A new signing secret; starts a rotation overlap (Part 8 §8.1). | 0..1 | String |  |
-| ApxEventSubscriptionPatch | secretRef | Secret ref | A reference to a new signing secret exchanged out of band, never the secret itself; starts a key rotation (Part 9 §9.4). † | 0..1 | String | write-only |
-| ApxEventSubscriptionPatch | keyId | Key id | The name the client gives the new signing key; the server assigns one when absent (Part 8 §8.1). † | 0..1 | String | write-only |
-| ApxEventSubscriptionPatch | retireKeyIds | Retire key ids | The signing keys to retire, ending a rotation overlap (Part 8 §8.1). † | 0..* | String | write-only |
-| ApxEventSubscriptionPatch | status | Status | `active` or `paused` — the client-settable states. `failed` is server-assigned; a PATCH setting it is 400 `invalid-request`. | 0..1 | ApxEventSubscriptionPatch.status (enumeration) |  |
-| DeliveryAttempt | deliveryId | Delivery id | The attempt's `APX-Delivery-Id` (unique per attempt). | 1..1 | Uuid |  |
-| DeliveryAttempt | time | Time | When the attempt was sent — also its `APX-Timestamp` (each attempt is signed afresh, Part 8 §8.3). | 1..1 | PkCommon.DateTime |  |
-| DeliveryAttempt | code | Code | HTTP status code received (0 = network error or timeout). | 1..1 | Integer |  |
-| DeliveryRecord | deliveryId | Delivery id | The `APX-Delivery-Id` of the latest delivery attempt (Part 8 §8.3). † | 1..1 | Uuid |  |
-| DeliveryRecord | eventId | Event id | EventEnvelope.id delivered (stable across retries). | 1..1 | Uuid |  |
-| DeliveryRecord | attempts | Attempts | The number of delivery attempts made for the event so far (Part 8 §8.3). † | 1..1 | Integer |  |
-| DeliveryRecord | status | Status | Whether the event was delivered, is still being retried, or failed. † | 1..1 | DeliveryRecord.status (enumeration) |  |
-| DeliveryRecord | lastCode | Last code | Last HTTP status code received from the endpoint (0 = network error). | 0..1 | Integer |  |
-| DeliveryRecord | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| SubscriptionFailure | endpoint | Endpoint | The endpoint that stopped answering (webhook transport). | 0..1 | PkCommon.Url |  |
-| SubscriptionFailure | failedTime | Failed time | When the subscription entered `failed`. | 1..1 | PkCommon.DateTime |  |
-| SubscriptionFailure | firstFailedEventId | First failed event id | EventEnvelope.id of the first event that could not be delivered. | 0..1 | Uuid |  |
-| SubscriptionFailure | attempts | Attempts | Attempts made for that event before the schedule was exhausted. | 0..1 | Integer |  |
-| SubscriptionFailure | lastCode | Last code | The last HTTP status code received (0 = network error). | 0..1 | Integer |  |
-| SubscriptionFilters | places | Places | Only events bound to these HierarchyElement subtrees are delivered (Part 8 §8.5). Every entry must lie inside the token's `apx_places` grant, else 403 `insufficient-grant`. | 0..* | Uuid |  |
-| SubscriptionFilters | severityFloor | Severity floor | For alert topics — minimum severity delivered. | 0..1 | SubscriptionFilters.severityFloor (enumeration) |  |
-| SubscriptionFilters | alertTypes | Alert types | For alert topics — only alerts whose `alertType` is listed are delivered (Part 8 §8.5a). Values are `apx-alert-types` entries or implementer types; combines with `severityFloor` (both must hold). | 0..* | String (code list apx-alert-types) |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ApxEventSubscription | id | Id | Assigned at creation; used with DELETE/PATCH /webhooks/{id}. | 0..1 | Uuid |  | C |
+| ApxEventSubscription | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer |  | C |
+| ApxEventSubscription | endpoint | Endpoint | Client endpoint URL for webhook deliveries (required for transport=webhook). | 0..1 | PkCommon.Url |  | C |
+| ApxEventSubscription | topics | Topics | APDS EventTypeEnum values (e.g. SessionCreated) and/or APX topics (apx.&lt;domain&gt;.&lt;event&gt;.vN) — freely mixed. | 1..* | String |  | C |
+| ApxEventSubscription | transport | Transport | How events reach the subscriber: by webhook or by server-sent events stream (Part 8). † | 0..1 | ApxEventSubscription.transport (enumeration) |  | C |
+| ApxEventSubscription | secret | Secret | HMAC signing secret (≥32 bytes of entropy, used as raw UTF-8 key material; shorter is 400 `invalid-request`). For `transport: webhook` only: server-generated when absent and returned EXACTLY ONCE — in the Prefer=representation creation response. Never present in GET/PATCH responses. An SSE subscription has nothing to sign and gets no secret (Part 8 §8.1). | 0..1 | String |  | C |
+| ApxEventSubscription | secretRef | Secret ref | Identifier of an out-of-band-exchanged secret (Part 9 §9.4) — supply INSTEAD of `secret` when key material must never transit the API. Never a secret value itself. | 0..1 | String | write-only | C |
+| ApxEventSubscription | keyId | Key id | Identifier the client chooses for the key it supplies with `secret` or `secretRef`; deliveries signed with that key carry it in `APX-Key-Id`. Server-assigned when absent (Part 8 §8.1). | 0..1 | String | write-only | C |
+| ApxEventSubscription | retireKeyIds | Retire key ids | PATCH only: key ids to retire now, ending a rotation overlap early. Retiring the last active key is 400 `invalid-request`. Without it, the server retires the superseded key 24 hours after the rotation (Part 8 §8.1). | 0..* | String | write-only | C |
+| ApxEventSubscription | activeKeyIds | Active key ids | Identifiers of the currently valid signing keys — two entries during a rotation overlap window, matching deliveries' APX-Key-Id header (Part 9 §9.4). | 0..* | String | read-only | C |
+| ApxEventSubscription | status | Status | `active` delivers; `paused` holds matching events for up to 24 hours and delivers them in order on resume (Part 8 §8.1); `failed` is server-assigned when the retry schedule is exhausted (a client setting it is 400 `invalid-request`). PATCH `status: active` to resume a paused or failed subscription. | 0..1 | ApxEventSubscription.status (enumeration) |  | C |
+| ApxEventSubscriptionPatch | version | Version | The version the client last read. | 0..1 | Integer |  | C |
+| ApxEventSubscriptionPatch | endpoint | Endpoint | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| ApxEventSubscriptionPatch | topics | Topics | The topics the subscription delivers, replacing the stored list. † | 0..* | String |  | C |
+| ApxEventSubscriptionPatch | transport | Transport | How events reach the subscriber: by webhook or by server-sent events stream (Part 8). † | 0..1 | ApxEventSubscriptionPatch.transport (enumeration) |  | C |
+| ApxEventSubscriptionPatch | secret | Secret | A new signing secret; starts a rotation overlap (Part 8 §8.1). | 0..1 | String |  | C |
+| ApxEventSubscriptionPatch | secretRef | Secret ref | A reference to a new signing secret exchanged out of band, never the secret itself; starts a key rotation (Part 9 §9.4). † | 0..1 | String | write-only | C |
+| ApxEventSubscriptionPatch | keyId | Key id | The name the client gives the new signing key; the server assigns one when absent (Part 8 §8.1). † | 0..1 | String | write-only | C |
+| ApxEventSubscriptionPatch | retireKeyIds | Retire key ids | The signing keys to retire, ending a rotation overlap (Part 8 §8.1). † | 0..* | String | write-only | C |
+| ApxEventSubscriptionPatch | status | Status | `active` or `paused` — the client-settable states. `failed` is server-assigned; a PATCH setting it is 400 `invalid-request`. | 0..1 | ApxEventSubscriptionPatch.status (enumeration) |  | C |
+| DeliveryAttempt | deliveryId | Delivery id | The attempt's `APX-Delivery-Id` (unique per attempt). | 1..1 | Uuid |  | C |
+| DeliveryAttempt | time | Time | When the attempt was sent — also its `APX-Timestamp` (each attempt is signed afresh, Part 8 §8.3). | 1..1 | PkCommon.DateTime |  | C |
+| DeliveryAttempt | code | Code | HTTP status code received (0 = network error or timeout). | 1..1 | Integer |  | C |
+| DeliveryRecord | deliveryId | Delivery id | The `APX-Delivery-Id` of the latest delivery attempt (Part 8 §8.3). † | 1..1 | Uuid |  | C |
+| DeliveryRecord | eventId | Event id | EventEnvelope.id delivered (stable across retries). | 1..1 | Uuid |  | C |
+| DeliveryRecord | attempts | Attempts | The number of delivery attempts made for the event so far (Part 8 §8.3). † | 1..1 | Integer |  | C |
+| DeliveryRecord | status | Status | Whether the event was delivered, is still being retried, or failed. † | 1..1 | DeliveryRecord.status (enumeration) |  | C |
+| DeliveryRecord | lastCode | Last code | Last HTTP status code received from the endpoint (0 = network error). | 0..1 | Integer |  | C |
+| DeliveryRecord | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| SubscriptionFailure | endpoint | Endpoint | The endpoint that stopped answering (webhook transport). | 0..1 | PkCommon.Url |  | C |
+| SubscriptionFailure | failedTime | Failed time | When the subscription entered `failed`. | 1..1 | PkCommon.DateTime |  | C |
+| SubscriptionFailure | firstFailedEventId | First failed event id | EventEnvelope.id of the first event that could not be delivered. | 0..1 | Uuid |  | C |
+| SubscriptionFailure | attempts | Attempts | Attempts made for that event before the schedule was exhausted. | 0..1 | Integer |  | C |
+| SubscriptionFailure | lastCode | Last code | The last HTTP status code received (0 = network error). | 0..1 | Integer |  | C |
+| SubscriptionFilters | places | Places | Only events bound to these HierarchyElement subtrees are delivered (Part 8 §8.5). Every entry must lie inside the token's `apx_places` grant, else 403 `insufficient-grant`. | 0..* | Uuid |  | C |
+| SubscriptionFilters | severityFloor | Severity floor | For alert topics — minimum severity delivered. | 0..1 | SubscriptionFilters.severityFloor (enumeration) |  | C |
+| SubscriptionFilters | alertTypes | Alert types | For alert topics — only alerts whose `alertType` is listed are delivered (Part 8 §8.5a). Values are `apx-alert-types` entries or implementer types; combines with `severityFloor` (both must hold). | 0..* | String (code list apx-alert-types) |  | C |
 
 ### A.1.5 "Control" package
 
@@ -564,26 +574,26 @@ There are no specializations in the "Events" package.
 
 *Table A.13 -- Classes of the "Control" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| Approval | Approval | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | class | APX only |
-| BarrierGateAttributes | Barrier gate attributes | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | class | APX only |
-| Command | Command | A request for an operational action against a lane/device/place. Perishable (expiryTime), idempotent (Idempotency-Key), fully audited (immutable statusHistory). | class | APX only |
-| CommandResult | Command result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | class | APX only |
-| Device | Device | One piece of hardware as APX serves it at `GET /v1/devices/{id}` (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right now (`DeviceStatus`), joined in one record, plus the commands it accepts from the caller. The device is still an APDS SupplementalEquipment (or ElectricChargingEquipment) in the place hierarchy, and `id` is that element's id; this record adds to it and never reshapes it. The `DeviceStatus` members keep their meaning, so a client written for the 0.17 device status reads a Device unchanged. | class | APX only |
-| DeviceDescription | Device description | What a device is, where it is, what it can do and who owns and maintains it (Part 6 §6.9). Served as part of `Device`, and carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3), the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1). Every member is optional. | class | APX only |
-| DeviceMessage | Device message | One message about a device, as `GET /v1/devices/{id}/messages` returns them (Part 6 §6.4a): an `event` (an alert or a published event), a `status` period, a `metric`, or a `log` line, in time order. Exactly the member that matches `messageType` is present. The links to the Session, Credential, AssignedRight and Observation the message concerns are optional (Part 6 §6.1c). | class | APX only |
-| DeviceMetric | Device metric | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | class | APX only |
-| DeviceStatus | Device status | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | class | Offered for later: EquipmentStatus (Tier 1) |
-| DeviceStatusPeriod | Device status period | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | class | APX only |
-| DisplayAttributes | Display attributes | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | class | APX only |
-| DisplayProof | Display proof | What a sign or display confirmed it showed, and when (Part 6 §6.1a): `CommandResult.display` for a commanded message, and the proof members of a Part 26 §26.9 DisplayRecord for any message. Carries a hash and the wording version, never the message text. | class | APX only |
-| EvChargerAttributes | Ev charger attributes | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | class | APX only |
-| IntercomAttributes | Intercom attributes | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | class | APX only |
-| LaneStatus | Lane status | The transaction context at a lane right now (the call-center screen-pop). Composes APDS references and data; adds no parallel entities. | class | APX only |
-| MatchCandidate | Match candidate | An open session at the place that plausibly belongs to the vehicle in the lane (Part 6 §6.7). Produced by the lane inquiry from the lane's own LPR read, a presented credential, the account registry (by plate or phone), or a checked-in reservation. Composes APDS references; adds no parallel session store. Advisory until a matchTicket command binds one. | class | APX only |
-| RatePolicy | Rate policy | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | class | Offered for later: RateTable (Tier 2) |
-| ValidationProvider | Validation provider | A venue/organisation allowed to validate tickets at a place. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| Approval | Approval | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | class | APX only | C |
+| BarrierGateAttributes | Barrier gate attributes | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | class | APX only | B |
+| Command | Command | A request for an operational action against a lane/device/place. Perishable (expiryTime), idempotent (Idempotency-Key), fully audited (immutable statusHistory). | class | APX only | C |
+| CommandResult | Command result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | class | APX only | C |
+| Device | Device | One piece of hardware as APX serves it at `GET /v1/devices/{id}` (Part 6 §6.9): what it is (`DeviceDescription`) and how it is right now (`DeviceStatus`), joined in one record, plus the commands it accepts from the caller. The device is still an APDS SupplementalEquipment (or ElectricChargingEquipment) in the place hierarchy, and `id` is that element's id; this record adds to it and never reshapes it. The `DeviceStatus` members keep their meaning, so a client written for the 0.17 device status reads a Device unchanged. | class | APX only | C |
+| DeviceDescription | Device description | What a device is, where it is, what it can do and who owns and maintains it (Part 6 §6.9). Served as part of `Device`, and carried on an APDS SupplementalEquipment as the Level B decoration `apds-ext:apx:device@1.0` in its `extensions` container (Part 4 §4.3), the successor of `apds-ext:apx:equipment-detail@1.0` (Part 26 §26.1). Every member is optional. | class | APX only | B |
+| DeviceMessage | Device message | One message about a device, as `GET /v1/devices/{id}/messages` returns them (Part 6 §6.4a): an `event` (an alert or a published event), a `status` period, a `metric`, or a `log` line, in time order. Exactly the member that matches `messageType` is present. The links to the Session, Credential, AssignedRight and Observation the message concerns are optional (Part 6 §6.1c). | class | APX only | C |
+| DeviceMetric | Device metric | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | class | APX only | C |
+| DeviceStatus | Device status | Live state overlay keyed by Reference to an APDS SupplementalEquipment — never duplicates its descriptive fields. APDS 4.1 has no general equipment status list: its RefillPointStatusEnum (Data Dictionary A.3.53) covers refill points only and is absent from apds-api-4.1.yaml. deviceState values come from the APX registry apx-device-states, which follows that enumeration's style and shares its available, occupied, inoperative and unknown values. Attachable to APDS payloads as apds-ext:apx:devicestatus@1.0. | class | Offered for later: EquipmentStatus (Tier 1) | B |
+| DeviceStatusPeriod | Device status period | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | class | APX only | C |
+| DisplayAttributes | Display attributes | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | class | APX only | B |
+| DisplayProof | Display proof | What a sign or display confirmed it showed, and when (Part 6 §6.1a): `CommandResult.display` for a commanded message, and the proof members of a Part 26 §26.9 DisplayRecord for any message. Carries a hash and the wording version, never the message text. | class | APX only | C |
+| EvChargerAttributes | Ev charger attributes | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | class | APX only | B |
+| IntercomAttributes | Intercom attributes | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | class | APX only | B |
+| LaneStatus | Lane status | The transaction context at a lane right now (the call-center screen-pop). Composes APDS references and data; adds no parallel entities. | class | APX only | C |
+| MatchCandidate | Match candidate | An open session at the place that plausibly belongs to the vehicle in the lane (Part 6 §6.7). Produced by the lane inquiry from the lane's own LPR read, a presented credential, the account registry (by plate or phone), or a checked-in reservation. Composes APDS references; adds no parallel session store. Advisory until a matchTicket command binds one. | class | APX only | C |
+| RatePolicy | Rate policy | Level B decoration on an APDS RateTable, carried in its `extensions` container as `apds-ext:apx:ratepolicy@1.0` (Part 6 §6.6). APDS models the rate deck completely; it has no way to say which tables an agent may offer as a negotiated rate. This is that flag — and because it rides inside the RateTable, every consumer mirroring the deck through the native `/rates` route (Part 5 §5.2) receives it with the table, no second query. APX deliberately defines NO selection rules here (length of stay, time of day, caller type): the system presenting the deck to an agent or a third party applies its own guardrails. The server's only rule is enforcement — a pushNegotiatedRate naming a table that is not flagged negotiable is refused (422 rate-not-negotiable). | class | Offered for later: RateTable (Tier 2) | B |
+| ValidationProvider | Validation provider | A venue/organisation allowed to validate tickets at a place. | class | APX only | C |
 
 **A.1.5.3 Specializations of the "Control" package**
 
@@ -597,227 +607,228 @@ There are no specializations in the "Events" package.
 
 *Table A.15 -- Associations of the "Control" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Approval | approvalRequest | Approval request | The Part 17 §17.3a ApprovalRequest whose decision this evidence cites, when the approval was asked for through APX. | 0..1 | PkCommon.Reference |  |
-| Command | target | Target | Reference to the target — SupplementalEquipment (device) or a VehicularAccess/Place HierarchyElement (lane/place scope). | 1..1 | PkCommon.Reference |  |
-| Command | requestedBy | Requested by | The organisation requesting the action (defaults to the token's apx_org). | 0..1 | PkCommon.Reference |  |
-| Command | resolutionContext | Resolution context | The ResolutionContext this command resolves (Part 17) — links the action into the interaction's audit chain. | 0..1 | PkCommon.Reference |  |
-| Command | session | Session | The APDS Session the command acts for, when there is one: the stay an "open gate" lets out (Part 6 §6.1c). A link for the audit record; it changes nothing the command does. `matchTicket` still names the session it binds in `parameters.session`. | 0..1 | PkCommon.Reference |  |
-| Command | credential | Credential | The Credential presented for this action, when there was one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  |
-| Command | assignedRight | Assigned right | The AssignedRight (permit, reservation) the action is taken under, when there is one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  |
-| Command | observation | Observation | The Observation (for example the plate read at the lane) that led to the action, when there was one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  |
-| Command | approval | Approval | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | 0..1 | Control.Approval |  |
-| Command | result | Result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 0..1 | Control.CommandResult |  |
-| Command | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| Command | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| CommandResult | session | Session | The APDS Session the ticket belongs to (lostTicket, matchTicket). | 0..1 | PkCommon.Reference |  |
-| CommandResult | amountDue | Amount due | The amount due on the ticket immediately after the command. | 0..1 | Rates.AmountInCurrency |  |
-| CommandResult | rateTable | Rate table | The RateTable at the exact version applied (pushNegotiatedRate with a table; absent for a stated amount). | 0..1 | PkCommon.VersionedReference |  |
-| CommandResult | display | Display | Proof of display for `displayMessage` (Part 6 §6.1a): what the device confirmed it showed, when, and whether the player or an operator acknowledged it. A Part 26 §26.9 DisplayRecord that names this command MUST agree with it. | 0..1 | Control.DisplayProof |  |
-| CommandResult | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| Device | device | Device | Reference to the APDS SupplementalEquipment (or ElectricChargingEquipment), as in `DeviceStatus`. | 1..1 | PkCommon.Reference |  |
-| Device | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| DeviceDescription | place | Place | The Place the device belongs to. | 0..1 | PkCommon.Reference |  |
-| DeviceDescription | lane | Lane | The VehicularAccess the device serves; absent for place-level devices. | 0..1 | PkCommon.Reference |  |
-| DeviceDescription | parentDevice | Parent device | The device this one is part of: a charger's connector, an intercom in a pay station's call box, a camera in a pay station. Replaces `builtInto`, which names the same device while it is served. | 0..1 | PkCommon.Reference |  |
-| DeviceDescription | childDevices | Child devices | The devices that name this one as `parentDevice`, in no particular order. The server keeps the two sides in agreement (Part 6 §6.9 rule 4). | 0..* | PkCommon.Reference |  |
-| DeviceDescription | builtInto | Built into | Deprecated in 0.18.0; use `parentDevice`, which names the same device. Kept for the Part 3 §3.2 deprecation window. | 0..1 | PkCommon.Reference | deprecated |
-| DeviceDescription | controls | Controls | The barriers this device opens (Part 26 §26.1 rule 6). | 0..* | PkCommon.Reference |  |
-| DeviceDescription | owner | Owner | The Organisation that owns the device and grants third parties access to it. | 0..1 | PkCommon.Reference |  |
-| DeviceDescription | maintainer.organisation | Organisation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| DeviceDescription | operatingTimes | Operating times | When the device is in service, as the APDS time model; absent means always. | 0..1 | PkCommon.OperatingTime |  |
-| DeviceDescription | cameraAttributes | Camera attributes | For `deviceType` `camera`, the camera's attributes (the `apds-ext:apx:camera@1.0` shape, Part 26 §26.3). | 0..1 | SiteConfiguration.CameraDetail |  |
-| DeviceDescription | intercomAttributes | Intercom attributes | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | 0..1 | Control.IntercomAttributes |  |
-| DeviceDescription | barrierGateAttributes | Barrier gate attributes | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | 0..1 | Control.BarrierGateAttributes |  |
-| DeviceDescription | displayAttributes | Display attributes | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | 0..1 | Control.DisplayAttributes |  |
-| DeviceDescription | evChargerAttributes | Ev charger attributes | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | 0..1 | Control.EvChargerAttributes |  |
-| DeviceMessage | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| DeviceMessage | event | Event | With `messageType` `event`, the event as it was published (Part 8). | 0..1 | Common.EventEnvelope |  |
-| DeviceMessage | status | Status | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | 0..1 | Control.DeviceStatusPeriod |  |
-| DeviceMessage | metric | Metric | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | 0..1 | Control.DeviceMetric |  |
-| DeviceMessage | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| DeviceMessage | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| DeviceMessage | assignedRight | Assigned right | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| DeviceMessage | observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| DeviceMetric | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| DeviceStatus | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| DeviceStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| DeviceStatusPeriod | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| LaneStatus | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| LaneStatus | currentTicket.session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| LaneStatus | currentTicket.amountDue | Amount due | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| LaneStatus | currentTicket.validations.provider | Provider | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| LaneStatus | currentTicket.validations.amountReduced | Amount reduced | The ACTUAL value this validation removed from the amount due (dispute evidence). | 0..1 | Rates.AmountInCurrency |  |
-| LaneStatus | currentTicket.lpr.observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| LaneStatus | currentTicket.negotiatedRate.rateTable | Rate table | The RateTable selected (VersionedReference — the exact version applied). | 1..1 | PkCommon.VersionedReference |  |
-| LaneStatus | currentTicket.negotiatedRate.command | Command | The pushNegotiatedRate Command that applied it — carries `agent`, `reason`, and the audit trail. | 1..1 | PkCommon.Reference |  |
-| LaneStatus | currentTicket.negotiatedRate.policy | Policy | The table's `apds-ext:apx:ratepolicy@1.0` decoration as it stood when applied (its displayName is what the agent saw). | 0..1 | Control.RatePolicy |  |
-| LaneStatus | currentTicket.negotiatedAmount.amount | Amount | The amount stated, as the command's `parameters.amount`. | 1..1 | Rates.AmountInCurrency |  |
-| LaneStatus | currentTicket.negotiatedAmount.command | Command | The pushNegotiatedRate Command that applied it — the audit trail. | 1..1 | PkCommon.Reference |  |
-| LaneStatus | currentTicket.matchedCommand | Matched command | When this ticket was bound to an open session by a matchTicket command (Part 6 §6.7), the Command that made the match — carries `agent`, `parameters.evidence`, and the audit trail. Absent for a ticket physically inserted at the lane. | 0..1 | PkCommon.Reference |  |
-| LaneStatus | matchCandidates | Match candidates | Open sessions at this lane's place that plausibly belong to the vehicle in the lane, best first (Part 6 §6.7). Computed when the lane has no ticket in the machine, or whenever the caller passes a `plate`, `phone`, or `credential` lookup parameter. ADVISORY: the agent confirms with the driver; the server never binds a candidate without a matchTicket command. | 0..* | Control.MatchCandidate |  |
-| LaneStatus | monthlyCredential.credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| LaneStatus | monthlyCredential.recentEvents.lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| MatchCandidate | session | Session | The open APDS Session this candidate proposes. | 1..1 | PkCommon.Reference |  |
-| MatchCandidate | entryLane | Entry lane | The VehicularAccess the session entered through. | 0..1 | PkCommon.Reference |  |
-| MatchCandidate | evidence | Evidence | The record that produced the match — the entry Observation, the Credential, the RightHolder account, or the AssignedRight — so the agent can show it and the matchTicket command can cite it. | 0..1 | PkCommon.Reference |  |
-| MatchCandidate | amountDueIfMatched | Amount due if matched | What the exit would price at from this session's true entry time — so the agent can tell the driver before matching. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationProvider | provider | Provider | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationProvider | program | Program | The ValidationProgram this row is derived from, when the server claims `apx-validations` (Part 20) — additive; absent otherwise. | 0..1 | PkCommon.Reference |  |
-| ValidationProvider | benefit.amount | Amount | Fixed money off. | 0..1 | Rates.AmountInCurrency |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Approval | approvalRequest | Approval request | The Part 17 §17.3a ApprovalRequest whose decision this evidence cites, when the approval was asked for through APX. | 0..1 | PkCommon.Reference |  | C |
+| Command | target | Target | Reference to the target — SupplementalEquipment (device) or a VehicularAccess/Place HierarchyElement (lane/place scope). | 1..1 | PkCommon.Reference |  | C |
+| Command | requestedBy | Requested by | The organisation requesting the action (defaults to the token's apx_org). | 0..1 | PkCommon.Reference |  | C |
+| Command | resolutionContext | Resolution context | The ResolutionContext this command resolves (Part 17) — links the action into the interaction's audit chain. | 0..1 | PkCommon.Reference |  | C |
+| Command | session | Session | The APDS Session the command acts for, when there is one: the stay an "open gate" lets out (Part 6 §6.1c). A link for the audit record; it changes nothing the command does. `matchTicket` still names the session it binds in `parameters.session`. | 0..1 | PkCommon.Reference |  | C |
+| Command | credential | Credential | The Credential presented for this action, when there was one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  | C |
+| Command | assignedRight | Assigned right | The AssignedRight (permit, reservation) the action is taken under, when there is one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  | C |
+| Command | observation | Observation | The Observation (for example the plate read at the lane) that led to the action, when there was one (Part 6 §6.1c). | 0..1 | PkCommon.Reference |  | C |
+| Command | approval | Approval | Approval evidence, REQUIRED on a write whose AllowedAction said requiresApproval (Part 17 §17.3). Servers MUST reject a requires-approval action without it (403 approval-required). One shared shape for control commands and domain actions (e.g. refunds). | 0..1 | Control.Approval |  | C |
+| Command | result | Result | The structured outcome of a command, populated by the server when the command reaches `succeeded` (Part 6 §6.1a) and absent before then. Members are normative per command type: `lostTicket` → `ticketNumber`, `session`, `amountDue`; `matchTicket` → `session`, `amountDue`; `pushNegotiatedRate` → `amountDue`, and `rateTable` when a table was selected (absent for a stated amount, which the lane inquiry reports as `currentTicket.negotiatedAmount`); `issueTicket` → `ticketNumber`, and `session` where the server opened one; `captureImage` → `image`. Other command types leave it absent unless a registry entry says otherwise. It restates what the lane inquiry shows, so a console can continue (print, take payment) without parsing `statusHistory[].detail` or making a second call. | 0..1 | Control.CommandResult |  | C |
+| Command | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| Command | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| CommandResult | session | Session | The APDS Session the ticket belongs to (lostTicket, matchTicket). | 0..1 | PkCommon.Reference |  | C |
+| CommandResult | amountDue | Amount due | The amount due on the ticket immediately after the command. | 0..1 | Rates.AmountInCurrency |  | C |
+| CommandResult | rateTable | Rate table | The RateTable at the exact version applied (pushNegotiatedRate with a table; absent for a stated amount). | 0..1 | PkCommon.VersionedReference |  | C |
+| CommandResult | display | Display | Proof of display for `displayMessage` (Part 6 §6.1a): what the device confirmed it showed, when, and whether the player or an operator acknowledged it. A Part 26 §26.9 DisplayRecord that names this command MUST agree with it. | 0..1 | Control.DisplayProof |  | C |
+| CommandResult | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| Device | device | Device | Reference to the APDS SupplementalEquipment (or ElectricChargingEquipment), as in `DeviceStatus`. | 1..1 | PkCommon.Reference |  | C |
+| Device | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| DeviceDescription | place | Place | The Place the device belongs to. | 0..1 | PkCommon.Reference |  | B |
+| DeviceDescription | lane | Lane | The VehicularAccess the device serves; absent for place-level devices. | 0..1 | PkCommon.Reference |  | B |
+| DeviceDescription | parentDevice | Parent device | The device this one is part of: a charger's connector, an intercom in a pay station's call box, a camera in a pay station. Replaces `builtInto`, which names the same device while it is served. | 0..1 | PkCommon.Reference |  | B |
+| DeviceDescription | childDevices | Child devices | The devices that name this one as `parentDevice`, in no particular order. The server keeps the two sides in agreement (Part 6 §6.9 rule 4). | 0..* | PkCommon.Reference |  | B |
+| DeviceDescription | builtInto | Built into | Deprecated in 0.18.0; use `parentDevice`, which names the same device. Kept for the Part 3 §3.2 deprecation window. | 0..1 | PkCommon.Reference | deprecated | B |
+| DeviceDescription | controls | Controls | The barriers this device opens (Part 26 §26.1 rule 6). | 0..* | PkCommon.Reference |  | B |
+| DeviceDescription | owner | Owner | The Organisation that owns the device and grants third parties access to it. | 0..1 | PkCommon.Reference |  | B |
+| DeviceDescription | maintainer.organisation | Organisation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | B |
+| DeviceDescription | operatingTimes | Operating times | When the device is in service, as the APDS time model; absent means always. | 0..1 | PkCommon.OperatingTime |  | B |
+| DeviceDescription | cameraAttributes | Camera attributes | For `deviceType` `camera`, the camera's attributes (the `apds-ext:apx:camera@1.0` shape, Part 26 §26.3). | 0..1 | SiteConfiguration.CameraDetail |  | B |
+| DeviceDescription | intercomAttributes | Intercom attributes | For `deviceType` `intercom` (Part 6 §6.9 rule 3). Signalling details and credentials stay with the call platform (Part 26 §26.4 rule 4). | 0..1 | Control.IntercomAttributes |  | B |
+| DeviceDescription | barrierGateAttributes | Barrier gate attributes | For `deviceType` `barrierGate` (Part 6 §6.9 rule 3). | 0..1 | Control.BarrierGateAttributes |  | B |
+| DeviceDescription | displayAttributes | Display attributes | For `deviceType` `display` or `digitalSign` (Part 6 §6.9 rule 3). | 0..1 | Control.DisplayAttributes |  | B |
+| DeviceDescription | evChargerAttributes | Ev charger attributes | For `deviceType` `evCharger` (Part 6 §6.9 rule 3). Charging itself is Part 23; each connector may be a child device with its `connectorIndex`. | 0..1 | Control.EvChargerAttributes |  | B |
+| DeviceMessage | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| DeviceMessage | event | Event | With `messageType` `event`, the event as it was published (Part 8). | 0..1 | Common.EventEnvelope |  | C |
+| DeviceMessage | status | Status | One stretch of time a device spent in one state (Part 6 §6.4a): the state history `GET /v1/devices/{id}/history` serves, where the current status is only the last entry. `end` is absent on the period still in progress. | 0..1 | Control.DeviceStatusPeriod |  | C |
+| DeviceMessage | metric | Metric | A named counter a device reports for a period (Part 6 §6.4a): how many vends, tickets, transactions, how much uptime. `name` is a definedValue of `apx-device-metrics` or the implementer's own as `<vendor-ns>:<name>`. | 0..1 | Control.DeviceMetric |  | C |
+| DeviceMessage | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| DeviceMessage | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| DeviceMessage | assignedRight | Assigned right | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| DeviceMessage | observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| DeviceMetric | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| DeviceStatus | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | B |
+| DeviceStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | B |
+| DeviceStatusPeriod | device | Device | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| LaneStatus | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| LaneStatus | currentTicket.session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| LaneStatus | currentTicket.amountDue | Amount due | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| LaneStatus | currentTicket.validations.provider | Provider | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| LaneStatus | currentTicket.validations.amountReduced | Amount reduced | The ACTUAL value this validation removed from the amount due (dispute evidence). | 0..1 | Rates.AmountInCurrency |  | C |
+| LaneStatus | currentTicket.lpr.observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| LaneStatus | currentTicket.negotiatedRate.rateTable | Rate table | The RateTable selected (VersionedReference — the exact version applied). | 1..1 | PkCommon.VersionedReference |  | C |
+| LaneStatus | currentTicket.negotiatedRate.command | Command | The pushNegotiatedRate Command that applied it — carries `agent`, `reason`, and the audit trail. | 1..1 | PkCommon.Reference |  | C |
+| LaneStatus | currentTicket.negotiatedRate.policy | Policy | The table's `apds-ext:apx:ratepolicy@1.0` decoration as it stood when applied (its displayName is what the agent saw). | 0..1 | Control.RatePolicy |  | C |
+| LaneStatus | currentTicket.negotiatedAmount.amount | Amount | The amount stated, as the command's `parameters.amount`. | 1..1 | Rates.AmountInCurrency |  | C |
+| LaneStatus | currentTicket.negotiatedAmount.command | Command | The pushNegotiatedRate Command that applied it — the audit trail. | 1..1 | PkCommon.Reference |  | C |
+| LaneStatus | currentTicket.matchedCommand | Matched command | When this ticket was bound to an open session by a matchTicket command (Part 6 §6.7), the Command that made the match — carries `agent`, `parameters.evidence`, and the audit trail. Absent for a ticket physically inserted at the lane. | 0..1 | PkCommon.Reference |  | C |
+| LaneStatus | matchCandidates | Match candidates | Open sessions at this lane's place that plausibly belong to the vehicle in the lane, best first (Part 6 §6.7). Computed when the lane has no ticket in the machine, or whenever the caller passes a `plate`, `phone`, or `credential` lookup parameter. ADVISORY: the agent confirms with the driver; the server never binds a candidate without a matchTicket command. | 0..* | Control.MatchCandidate |  | C |
+| LaneStatus | monthlyCredential.credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| LaneStatus | monthlyCredential.recentEvents.lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| MatchCandidate | session | Session | The open APDS Session this candidate proposes. | 1..1 | PkCommon.Reference |  | C |
+| MatchCandidate | entryLane | Entry lane | The VehicularAccess the session entered through. | 0..1 | PkCommon.Reference |  | C |
+| MatchCandidate | evidence | Evidence | The record that produced the match — the entry Observation, the Credential, the RightHolder account, or the AssignedRight — so the agent can show it and the matchTicket command can cite it. | 0..1 | PkCommon.Reference |  | C |
+| MatchCandidate | amountDueIfMatched | Amount due if matched | What the exit would price at from this session's true entry time — so the agent can tell the driver before matching. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationProvider | provider | Provider | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationProvider | program | Program | The ValidationProgram this row is derived from, when the server claims `apx-validations` (Part 20) — additive; absent otherwise. | 0..1 | PkCommon.Reference |  | C |
+| ValidationProvider | benefit.amount | Amount | Fixed money off. | 0..1 | Rates.AmountInCurrency |  | C |
 
 **A.1.5.5 Attributes of the "Control" package**
 
 *Table A.16 -- Attributes of the "Control" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Approval | approvedBy | Approved by | The approving principal (role per AllowedAction.approvalRole). | 1..1 | String |  |
-| Approval | approvedAt | Approved at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Approval | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| BarrierGateAttributes | openingSeconds | Opening seconds | How long the barrier takes to open fully. | 0..1 | Decimal |  |
-| BarrierGateAttributes | stateSensor | State sensor | Whether a sensor reports the barrier's position, which is what lets a vend reach `physicallyConfirmed` (Part 6 §6.1). | 0..1 | Boolean |  |
-| Command | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| Command | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| Command | commandType | Command type | definedValue from apx-command-types (vendGate, lostTicket, pushRate, applyValidation, pushNegotiatedRate, matchTicket, …). | 1..1 | String |  |
-| Command | parameters | Parameters | Command-type-specific parameters. Normative parameter schemas per commandType are given in Part 6 (e.g. lostTicket.method, pushRate.rateTable VersionedReference, applyValidation.ticket + provider, displayMessage.message, setDeviceState.state, pushNegotiatedRate.rateTable VersionedReference to a RateTable flagged negotiable, or pushNegotiatedRate.amount AmountInCurrency (any amount the agent states, where the host offers the negotiatedAmounts feature), matchTicket.session + evidence, resetPassback/forceIn/forceOut.credential, courtesyExit.holder). | 0..1 | Object |  |
-| Command | agent | Agent | Opaque principal of the human or AI agent who initiated the command (mirrors SupportInteraction.agent, Part 17 §17.6). Distinct from requestedBy (the organisation) and from approval.approvedBy (the approver). REQUIRED for pushNegotiatedRate and matchTicket (Part 6 §6.6–6.7): who selected the rate, who made the match. | 0..1 | String |  |
-| Command | agentType | Agent type | Whether `agent` is a person or an AI agent (mirrors SupportInteraction.agentType). | 0..1 | Command.agentType (enumeration) |  |
-| Command | reason | Reason | Free-text or code-list reason for the action (audit). | 0..1 | String |  |
-| Command | resolutionContextVersion | Resolution context version | The `version` of the ResolutionContext whose allowed actions this write was checked against, recorded by the server so the decision stays reconstructible after the context is recomputed or expires (Part 17 §17.2). | 0..1 | Integer | read-only |
-| Command | correlationId | Correlation id | Correlation chain id (Part 17 §17.7) — one id connects call → context → command → events → support interaction. | 0..1 | Uuid |  |
-| Command | expiryTime | Expiry time | Commands are perishable — MUST NOT be dispatched after this instant. | 0..1 | PkCommon.DateTime |  |
-| Command | priority | Priority | Priority of the command. ‡ | 0..1 | Command.priority (enumeration) |  |
-| Command | status | Status | The command's lifecycle state (Part 6 §6.1). † | 1..1 | Command.status (enumeration) | read-only |
-| Command | confirmationLevel | Confirmation level | How far success is actually confirmed (Part 6 §6.1): the command was accepted; the device acknowledged it; or the physical outcome was verified (e.g. gate-state sensor). Consumers — AI agents especially — MUST NOT claim a physical outcome ("the gate is open") beyond this level ("the open command was accepted"). | 0..1 | Command.confirmationLevel (enumeration) | read-only |
-| Command | statusHistory | Status history | Immutable, append-only lifecycle audit — THE audit trail (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| Command | statusHistory.state | State | The command status entered at this point in the lifecycle. † | 1..1 | String |  |
-| Command | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Command | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| Command | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| CommandResult | ticketNumber | Ticket number | The ticket the command issued or bound (lostTicket). | 0..1 | String |  |
-| CommandResult | image | Image | `captureImage`: an access-controlled link to the still the device took (Part 6 §6.1a, Part 9 §9.6). Never a link that carries a device credential. | 0..1 | PkCommon.Url |  |
-| Device | id | Id | The device's APDS element id; equal to `device.id`. | 0..1 | Uuid | read-only |
-| Device | deviceState | Device state | definedValue from apx-device-states, as in `DeviceStatus`. | 1..1 | String |  |
-| Device | lastCommunication | Last communication | When the device last reported, as in `DeviceStatus`. | 0..1 | PkCommon.DateTime |  |
-| Device | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Device | fault | Fault | The current fault, as in `DeviceStatus` (Part 6 §6.4). | 0..1 | Structure (members below) |  |
-| Device | fault.code | Code | The implementation's fault code, as the device reports it (Part 6 §6.4). † | 1..1 | String |  |
-| Device | fault.displayText | Display text | What the device shows, or what the technician reads, for the fault code. † | 0..1 | String |  |
-| Device | fault.since | Since | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Device | consumables | Consumables | Supply levels, as in `DeviceStatus` (Part 6 §6.4). | 0..* | Structure (members below) |  |
-| Device | consumables.kind | Kind | Which consumable the level is reported for (Part 6 §6.4). † | 1..1 | Device.consumables.kind (enumeration) |  |
-| Device | consumables.level | Level | How much of the consumable is left, as a level, not a count. † | 1..1 | Device.consumables.level (enumeration) |  |
-| Device | maintenanceMode | Maintenance mode | The device is under test or maintenance, as in `DeviceStatus` (Part 6 §6.4). | 0..1 | Boolean |  |
-| Device | acceptedCommands | Accepted commands | Per-device discovery (Part 6 §6.9 rule 6): the `apx-command-types` values this device accepts, from the capabilities it declares, narrowed to those the caller may execute (Part 16 §16.2). Present only when the device declares `capabilities`; empty for a caller that may execute none. | 0..* | String (code list apx-command-types) | read-only |
-| DeviceDescription | deviceType | Device type | definedValue from apx-device-types (an editable list; `custom` with `customType` for anything it lacks). | 0..1 | String |  |
-| DeviceDescription | customType | Custom type | With `deviceType` `custom` only: the implementer's own name for the type, as `<vendor-ns>:<name>` in the namespace of its provider registry entry (Part 3 §3.3). Common custom types are added to `apx-device-types` in later versions. | 0..1 | String (code list apx-device-types) |  |
-| DeviceDescription | role | Role | Deprecated in 0.18.0; use `deviceType`. The `apx-equipment-roles` value, kept as an optional sub-type of `deviceType` (`gate` under `barrierGate`). A server that knows it keeps serving it for the Part 3 §3.2 deprecation window. | 0..1 | String (code list apx-equipment-roles) | deprecated |
-| DeviceDescription | name | Name | The device's name as people on site call it (the APDS element's `name`, repeated for convenience). | 0..1 | PkCommon.MultilingualString |  |
-| DeviceDescription | manufacturer | Manufacturer | The maker of the device, as named on it (Part 6 §6.9). † | 0..1 | String |  |
-| DeviceDescription | model | Model | Vehicle model. | 0..1 | String |  |
-| DeviceDescription | serialNumber | Serial number | The maker's serial number of the device. † | 0..1 | String |  |
-| DeviceDescription | firmwareVersion | Firmware version | The firmware release running on the device; recommended. † | 0..1 | String |  |
-| DeviceDescription | softwareVersion | Software version | The application software on the device, when distinct from its firmware. | 0..1 | String |  |
-| DeviceDescription | macAddresses | Mac addresses | One per network interface, lower-case hex without separators (Part 26 §26.1 rule 3). | 0..* | String |  |
-| DeviceDescription | installedAt | Installed at | The date the device went into service. † | 0..1 | Date |  |
-| DeviceDescription | area | Area | definedValue from apx-area-types (Part 26 §26.2). | 0..1 | String |  |
-| DeviceDescription | level | Level | The floor label as signed on site. | 0..1 | String |  |
-| DeviceDescription | connectorIndex | Connector index | For a connector that is a child device of an `evCharger`, its 1-based position in the charger's `connectors[]`, the index charging commands use (Part 23 §23.9). | 0..1 | Integer |  |
-| DeviceDescription | capabilities | Capabilities | What the device can do: definedValues of apx-device-capabilities, or the implementer's own as `<vendor-ns>:<name>`. When present, a command whose type needs a capability not listed is refused with 422 `capability-not-supported` (Part 6 §6.9 rule 5). When absent, commands are not checked against it. | 0..* | String |  |
-| DeviceDescription | maintainer | Maintainer | Who maintains the device. An organisation and a support reference, never a person (the shape of Part 26 §26.1 `serviceProvider`). | 0..1 | Structure (members below) |  |
-| DeviceDescription | maintainer.supportReference | Support reference | The maintainer's own reference for this unit or contract. | 0..1 | String |  |
-| DeviceDescription | altDeviceIds | Alt device ids | The ids other systems use for this device, each typed by the URI of the system that issued it (Part 26 §26.6). Replaces the `apds-ext:apx:external-ids@1.0` decoration on a device; both resolve through `POST /v1/identifiers:resolve`. | 0..* | Structure (members below) |  |
-| DeviceDescription | altDeviceIds.system | System | A URI owned by the system that issued the id, usually its own domain (Part 26 §26.6). † | 1..1 | Url |  |
-| DeviceDescription | altDeviceIds.id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  |
-| DeviceDescription | accessMethod | Access method | How a partner that has been granted access reaches the device or its controlling system, as agreed outside APX (Part 6 §6.9 rule 7). It names the method only; APDS defines no security model and APX carries no secret. | 0..1 | DeviceDescription.accessMethod (enumeration) |  |
-| DeviceDescription | credentialRef | Credential ref | The label of the credential for `accessMethod` that the receiving system looks up in its own vault. NEVER the secret itself (Part 9 §9.7). | 0..1 | String |  |
-| DeviceDescription | networkAddress | Network address | The device's network address, an IPv4 or IPv6 address or a host name, with an optional port. OPTIONAL, and only for private, trusted exchanges between parties that already share a network (Part 6 §6.9 rule 8). It MUST NOT carry a user name, a password, a token or any other credential, and has no room for one. | 0..1 | String |  |
-| DeviceMessage | messageType | Message type | Which kind of device message this is: event, status, metric or log (Part 6 §6.4a). † | 1..1 | DeviceMessage.messageType (enumeration) |  |
-| DeviceMessage | time | Time | When it happened; for a status period its `start`, for a metric its `end`. | 1..1 | PkCommon.DateTime |  |
-| DeviceMessage | log | Log | With `messageType` `log`, one line the device logged. | 0..1 | Structure (members below) |  |
-| DeviceMessage | log.level | Level | How serious the logged line is. † | 1..1 | DeviceMessage.log.level (enumeration) |  |
-| DeviceMessage | log.code | Code | The device's own code for the line, when it has one. | 0..1 | String |  |
-| DeviceMessage | log.text | Text | The line as the device wrote it. It never carries a credential (Part 9 §9.7). | 1..1 | String |  |
-| DeviceMetric | name | Name | definedValue from apx-device-metrics, or `<vendor-ns>:<name>`. | 1..1 | String |  |
-| DeviceMetric | value | Value | The counter's value for the period, in `unit` (Part 6 §6.4a). † | 1..1 | Decimal |  |
-| DeviceMetric | unit | Unit | The unit of `value`, as the metric's registry entry gives it (`count`, `s`, `percent`, `kWh`). | 1..1 | String |  |
-| DeviceMetric | start | Start | The start of the period counted. | 1..1 | PkCommon.DateTime |  |
-| DeviceMetric | end | End | The end of the period counted. | 1..1 | PkCommon.DateTime |  |
-| DeviceStatus | deviceState | Device state | definedValue from apx-device-states. | 1..1 | String |  |
-| DeviceStatus | lastCommunication | Last communication | When the device last reported; an agent reads "offline since" from it (Part 6 §6.4). | 0..1 | PkCommon.DateTime |  |
-| DeviceStatus | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| DeviceStatus | fault | Fault | The current fault, when `deviceState` is `fault` or `inoperative` and the device reports one (Part 6 §6.4). | 0..1 | Structure (members below) |  |
-| DeviceStatus | fault.code | Code | The implementation's fault code, as the device reports it. | 1..1 | String |  |
-| DeviceStatus | fault.displayText | Display text | What the device shows or what the technician reads for the code. | 0..1 | String |  |
-| DeviceStatus | fault.since | Since | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| DeviceStatus | consumables | Consumables | Supply levels the device reports (Part 6 §6.4). `low` or `empty` raises the Part 7 `consumableLow` alert. | 0..* | Structure (members below) |  |
-| DeviceStatus | consumables.kind | Kind | Which consumable the level is reported for (Part 6 §6.4). † | 1..1 | DeviceStatus.consumables.kind (enumeration) |  |
-| DeviceStatus | consumables.level | Level | How much of the consumable is left, as a level, not a count. † | 1..1 | DeviceStatus.consumables.level (enumeration) |  |
-| DeviceStatus | maintenanceMode | Maintenance mode | The device is under test or maintenance; calls and events from it are excluded from service figures (Part 6 §6.4). | 0..1 | Boolean |  |
-| DeviceStatusPeriod | deviceState | Device state | definedValue from apx-device-states. | 1..1 | String |  |
-| DeviceStatusPeriod | start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| DeviceStatusPeriod | end | End | When the device left the state; absent while it is still in it. | 0..1 | PkCommon.DateTime |  |
-| DeviceStatusPeriod | fault | Fault | The fault reported during the period, when there was one. | 0..1 | Structure (members below) |  |
-| DeviceStatusPeriod | fault.code | Code | The fault code the device reported during the period. † | 1..1 | String |  |
-| DeviceStatusPeriod | fault.displayText | Display text | What the device showed for the fault code. † | 0..1 | String |  |
-| DeviceStatusPeriod | maintenanceMode | Maintenance mode | The device was under test or maintenance during the period. | 0..1 | Boolean |  |
-| DisplayAttributes | lines | Lines | Text lines the display shows at once. | 0..1 | Integer |  |
-| DisplayAttributes | charactersPerLine | Characters per line | How many characters fit on one line of the display. † | 0..1 | Integer |  |
-| DisplayAttributes | resolution | Resolution | The display's resolution in pixels, width by height. † | 0..1 | String |  |
-| DisplayAttributes | languages | Languages | BCP 47 tags of the languages it can show. | 0..* | String |  |
-| DisplayProof | shownTime | Shown time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| DisplayProof | contentHash | Content hash | Hash of the rendered content, so a dispute can prove what was shown. | 0..1 | String |  |
-| DisplayProof | wordingVersion | Wording version | The wording version the template was rendered under. | 0..1 | String |  |
-| DisplayProof | screenshot | Screenshot | Access-controlled link to a capture of the display (Part 9 §9.6). | 0..1 | PkCommon.Url |  |
-| DisplayProof | acknowledgedBy | Acknowledged by | Acknowledged by of the display proof. ‡ | 0..1 | DisplayProof.acknowledgedBy (enumeration) |  |
-| EvChargerAttributes | connectorCount | Connector count | How many connectors the charger has; each may be a child device (Part 6 §6.9 rule 4). † | 0..1 | Integer |  |
-| EvChargerAttributes | maxPowerKw | Max power kw | The most power the charger delivers, in kW. | 0..1 | Decimal |  |
-| IntercomAttributes | audioProtocol | Audio protocol | How the intercom carries audio. | 0..1 | IntercomAttributes.audioProtocol (enumeration) |  |
-| IntercomAttributes | video | Video | Whether it also carries video. | 0..1 | Boolean |  |
-| IntercomAttributes | volume | Volume | The speaker volume as a percentage. | 0..1 | Integer |  |
-| LaneStatus | currentTicket | Current ticket | The ticket/credential currently in the machine, if any. | 0..1 | Structure (members below) |  |
-| LaneStatus | currentTicket.ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| LaneStatus | currentTicket.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| LaneStatus | currentTicket.paidInFull | Paid in full | Whether the amount due on the ticket has been paid in full. † | 0..1 | Boolean |  |
-| LaneStatus | currentTicket.validations | Validations | The validations applied to the ticket, each with its provider and the actual amount reduced. † | 0..* | Structure (members below) |  |
-| LaneStatus | currentTicket.validations.providerName | Provider name | Human-readable vendor name (from the place's ValidationProvider list). | 0..1 | String |  |
-| LaneStatus | currentTicket.validations.validationType | Validation type | The provider's validation type at time of application. | 0..1 | String |  |
-| LaneStatus | currentTicket.validations.validationId | Validation id | Unique id of this applied validation — maps to APDS Segment.validationId. | 0..1 | String |  |
-| LaneStatus | currentTicket.validations.appliedTime | Applied time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| LaneStatus | currentTicket.lpr | Lpr | Latest plate read at this lane (APDS Observation-derived). | 0..1 | Structure (members below) |  |
-| LaneStatus | currentTicket.lpr.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  |
-| LaneStatus | currentTicket.lpr.confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  |
-| LaneStatus | currentTicket.lpr.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| LaneStatus | currentTicket.negotiatedRate | Negotiated rate | The negotiated rate in effect on this ticket, if a pushNegotiatedRate command that selected a RateTable succeeded for it (Part 6 §6.6). Absent when the ticket prices from the lane's normal rate deck, and absent when the agent stated an amount instead (see `negotiatedAmount`). At most one of `negotiatedRate` and `negotiatedAmount` is present: the latest succeeded pushNegotiatedRate for the ticket decides which. | 0..1 | Structure (members below) |  |
-| LaneStatus | currentTicket.negotiatedRate.agent | Agent | The principal who selected the rate (copied from the command for the screen-pop). | 0..1 | String |  |
-| LaneStatus | currentTicket.negotiatedAmount | Negotiated amount | The amount an agent stated for this ticket, if a pushNegotiatedRate command carrying `parameters.amount` succeeded for it (the negotiatedAmounts feature, Part 6 §6.3, §6.6). Absent otherwise. It is what the ticket owes, not a discount. At most one of `negotiatedRate` and `negotiatedAmount` is present: the latest succeeded pushNegotiatedRate for the ticket decides which. | 0..1 | Structure (members below) |  |
-| LaneStatus | currentTicket.negotiatedAmount.reason | Reason | The command's `reason`, copied for the screen-pop. | 1..1 | String |  |
-| LaneStatus | currentTicket.negotiatedAmount.agent | Agent | The principal who stated the amount (the command's `agent`), copied for the screen-pop. | 1..1 | String |  |
-| LaneStatus | monthlyCredential | Monthly credential | Monthly-parker credential context at the lane, if presented. | 0..1 | Structure (members below) |  |
-| LaneStatus | monthlyCredential.cardNumber | Card number | The access credential number presented, not a payment card number. † | 0..1 | String |  |
-| LaneStatus | monthlyCredential.accessGranted | Access granted | Whether access was granted to the presented credential. † | 0..1 | Boolean |  |
-| LaneStatus | monthlyCredential.denialReason | Denial reason | When access is denied — definedValue from `apx-access-denial-reasons` or an implementer code list (Part 11), the same vocabulary as Part 21 access events. | 0..1 | String (code list apx-access-denial-reasons) |  |
-| LaneStatus | monthlyCredential.lastActivity | Last activity | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| LaneStatus | monthlyCredential.recentEvents | Recent events | The last 10 activity events on this credential (trend view). | 0..10 | Structure (members below) |  |
-| LaneStatus | monthlyCredential.recentEvents.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| LaneStatus | monthlyCredential.recentEvents.event | Event | The kind of activity recorded, such as entry or exit. † | 0..1 | String |  |
-| MatchCandidate | ticketNumber | Ticket number | The entry ticket number, if a ticket was issued at entry. | 0..1 | String |  |
-| MatchCandidate | entryTime | Entry time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| MatchCandidate | plate | Plate | The plate recorded on the session at entry, if any. | 0..1 | String |  |
-| MatchCandidate | matchedBy | Matched by | How this candidate was found: the lane's LPR read against the entry read (plateRead); a credential presented at the lane (credential); the account registry by plate or phone (account); a checked-in reservation carrying the plate (reservation). | 1..1 | MatchCandidate.matchedBy (enumeration) |  |
-| MatchCandidate | confidence | Confidence | Server's confidence that this is the vehicle in the lane (a plate-read match projects APDS Confidence.overallConfidence). | 1..1 | Decimal |  |
-| MatchCandidate | imageLink | Image link | The entry image, for visual confirmation (access-controlled per Part 9 §9.6). | 0..1 | PkCommon.Url |  |
-| RatePolicy | negotiable | Negotiable | Whether this RateTable MAY be selected by a pushNegotiatedRate command. | 1..1 | Boolean |  |
-| RatePolicy | displayName | Display name | Short agent-facing label for the table when offered as a negotiated rate (e.g. "Customer-service flat $20"). | 0..1 | String |  |
-| RatePolicy | note | Note | Free-text guidance for the presenting system or agent. Informative — never evaluated by the server. | 0..1 | String |  |
-| ValidationProvider | name | Name | Name in natural language. | 0..1 | String |  |
-| ValidationProvider | validationType | Validation type | e.g. flat discount, hours comped — implementer code list. | 0..1 | String |  |
-| ValidationProvider | benefit | Benefit | What the validation is WORTH — disclosed in the lookup so agents can answer disputes. Exactly one of amount (money off), duration (comped time, priced at the applicable rate), or percentage (proportionate discount) applies. | 0..1 | Structure (members below) |  |
-| ValidationProvider | benefit.description | Description | Human-readable statement of the benefit. | 1..1 | String |  |
-| ValidationProvider | benefit.duration | Duration | Comped parking time (ISO 8601), valued at the applicable rate. | 0..1 | PkCommon.Duration |  |
-| ValidationProvider | benefit.percentage | Percentage | Proportionate discount on the amount due, mirrored from a percentage ValidationProgram (Part 20 §20.1). | 0..1 | Decimal |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Approval | approvedBy | Approved by | The approving principal (role per AllowedAction.approvalRole). | 1..1 | String |  | C |
+| Approval | approvedAt | Approved at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Approval | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| BarrierGateAttributes | openingSeconds | Opening seconds | How long the barrier takes to open fully. | 0..1 | Decimal |  | B |
+| BarrierGateAttributes | stateSensor | State sensor | Whether a sensor reports the barrier's position, which is what lets a vend reach `physicallyConfirmed` (Part 6 §6.1). | 0..1 | Boolean |  | B |
+| Command | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| Command | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| Command | commandType | Command type | definedValue from apx-command-types (vendGate, lostTicket, pushRate, applyValidation, pushNegotiatedRate, matchTicket, …). | 1..1 | String (code list apx-command-types) |  | C |
+| Command | parameters | Parameters | Command-type-specific parameters. Normative parameter schemas per commandType are given in Part 6 (e.g. lostTicket.method, pushRate.rateTable VersionedReference, applyValidation.ticket + provider, displayMessage.message, setDeviceState.state, pushNegotiatedRate.rateTable VersionedReference to a RateTable flagged negotiable, or pushNegotiatedRate.amount AmountInCurrency (any amount the agent states, where the host offers the negotiatedAmounts feature), matchTicket.session + evidence, resetPassback/forceIn/forceOut.credential, courtesyExit.holder). | 0..1 | Object |  | C |
+| Command | agent | Agent | Opaque principal of the human or AI agent who initiated the command (mirrors SupportInteraction.agent, Part 17 §17.6). Distinct from requestedBy (the organisation) and from approval.approvedBy (the approver). REQUIRED for pushNegotiatedRate and matchTicket (Part 6 §6.6–6.7): who selected the rate, who made the match. | 0..1 | String |  | C |
+| Command | agentType | Agent type | Whether `agent` is a person or an AI agent (mirrors SupportInteraction.agentType). | 0..1 | Command.agentType (enumeration) |  | C |
+| Command | reason | Reason | Free-text or code-list reason for the action (audit). | 0..1 | String |  | C |
+| Command | resolutionContextVersion | Resolution context version | The `version` of the ResolutionContext whose allowed actions this write was checked against, recorded by the server so the decision stays reconstructible after the context is recomputed or expires (Part 17 §17.2). | 0..1 | Integer | read-only | C |
+| Command | correlationId | Correlation id | Correlation chain id (Part 17 §17.7) — one id connects call → context → command → events → support interaction. | 0..1 | Uuid |  | C |
+| Command | expiryTime | Expiry time | Commands are perishable — MUST NOT be dispatched after this instant. | 0..1 | PkCommon.DateTime |  | C |
+| Command | priority | Priority | Priority of the command. ‡ | 0..1 | Command.priority (enumeration) |  | C |
+| Command | status | Status | The command's lifecycle state (Part 6 §6.1). † | 1..1 | Command.status (enumeration) | read-only | C |
+| Command | confirmationLevel | Confirmation level | How far success is actually confirmed (Part 6 §6.1): the command was accepted; the device acknowledged it; or the physical outcome was verified (e.g. gate-state sensor). Consumers — AI agents especially — MUST NOT claim a physical outcome ("the gate is open") beyond this level ("the open command was accepted"). | 0..1 | Command.confirmationLevel (enumeration) | read-only | C |
+| Command | statusHistory | Status history | Immutable, append-only lifecycle audit — THE audit trail (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| Command | statusHistory.state | State | The command status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| Command | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Command | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| Command | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| CommandResult | ticketNumber | Ticket number | The ticket the command issued or bound (lostTicket). | 0..1 | String |  | C |
+| CommandResult | image | Image | `captureImage`: an access-controlled link to the still the device took (Part 6 §6.1a, Part 9 §9.6). Never a link that carries a device credential. | 0..1 | PkCommon.Url |  | C |
+| Device | id | Id | The device's APDS element id; equal to `device.id`. | 0..1 | Uuid | read-only | C |
+| Device | version | Version | The version of the device's APDS element, as its `id` is that element's id, so a Device can be the target of a VersionedReference (Part 4 §4.1; DATEX II versioned identity, Part 10 §10.4). Present when the server knows the element's version. Added in 0.18.0. | 0..1 | Integer | read-only | C |
+| Device | deviceState | Device state | definedValue from apx-device-states, as in `DeviceStatus`. | 1..1 | String (code list apx-device-states) |  | C |
+| Device | lastCommunication | Last communication | When the device last reported, as in `DeviceStatus`. | 0..1 | PkCommon.DateTime |  | C |
+| Device | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Device | fault | Fault | The current fault, as in `DeviceStatus` (Part 6 §6.4). | 0..1 | Structure (members below) |  | C |
+| Device | fault.code | Code | The implementation's fault code, as the device reports it (Part 6 §6.4). † | 1..1 | String |  | C |
+| Device | fault.displayText | Display text | What the device shows, or what the technician reads, for the fault code. † | 0..1 | String |  | C |
+| Device | fault.since | Since | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Device | consumables | Consumables | Supply levels, as in `DeviceStatus` (Part 6 §6.4). | 0..* | Structure (members below) |  | C |
+| Device | consumables.kind | Kind | Which consumable the level is reported for (Part 6 §6.4). † | 1..1 | Device.consumables.kind (enumeration) |  | C |
+| Device | consumables.level | Level | How much of the consumable is left, as a level, not a count. † | 1..1 | Device.consumables.level (enumeration) |  | C |
+| Device | maintenanceMode | Maintenance mode | The device is under test or maintenance, as in `DeviceStatus` (Part 6 §6.4). | 0..1 | Boolean |  | C |
+| Device | acceptedCommands | Accepted commands | Per-device discovery (Part 6 §6.9 rule 6): the `apx-command-types` values this device accepts, from the capabilities it declares, narrowed to those the caller may execute (Part 16 §16.2). Present only when the device declares `capabilities`; empty for a caller that may execute none. | 0..* | String (code list apx-command-types) | read-only | C |
+| DeviceDescription | deviceType | Device type | definedValue from apx-device-types (an editable list; `custom` with `customType` for anything it lacks). | 0..1 | String (code list apx-device-types) |  | B |
+| DeviceDescription | customType | Custom type | With `deviceType` `custom` only: the implementer's own name for the type, as `<vendor-ns>:<name>` in the namespace of its provider registry entry (Part 3 §3.3). Common custom types are added to `apx-device-types` in later versions. | 0..1 | String (code list apx-device-types) |  | B |
+| DeviceDescription | role | Role | Deprecated in 0.18.0; use `deviceType`. The `apx-equipment-roles` value, kept as an optional sub-type of `deviceType` (`gate` under `barrierGate`). A server that knows it keeps serving it for the Part 3 §3.2 deprecation window. | 0..1 | String (code list apx-equipment-roles) | deprecated | B |
+| DeviceDescription | name | Name | The device's name as people on site call it (the APDS element's `name`, repeated for convenience). | 0..1 | PkCommon.MultilingualString |  | B |
+| DeviceDescription | manufacturer | Manufacturer | The maker of the device, as named on it (Part 6 §6.9). † | 0..1 | String |  | B |
+| DeviceDescription | model | Model | Vehicle model. | 0..1 | String |  | B |
+| DeviceDescription | serialNumber | Serial number | The maker's serial number of the device. † | 0..1 | String |  | B |
+| DeviceDescription | firmwareVersion | Firmware version | The firmware release running on the device; recommended. † | 0..1 | String |  | B |
+| DeviceDescription | softwareVersion | Software version | The application software on the device, when distinct from its firmware. | 0..1 | String |  | B |
+| DeviceDescription | macAddresses | Mac addresses | One per network interface, lower-case hex without separators (Part 26 §26.1 rule 3). | 0..* | String |  | B |
+| DeviceDescription | installedAt | Installed at | The date the device went into service. † | 0..1 | Date |  | B |
+| DeviceDescription | area | Area | definedValue from apx-area-types (Part 26 §26.2). | 0..1 | String (code list apx-area-types) |  | B |
+| DeviceDescription | level | Level | The floor label as signed on site. | 0..1 | String |  | B |
+| DeviceDescription | connectorIndex | Connector index | For a connector that is a child device of an `evCharger`, its 1-based position in the charger's `connectors[]`, the index charging commands use (Part 23 §23.9). | 0..1 | Integer |  | B |
+| DeviceDescription | capabilities | Capabilities | What the device can do: definedValues of apx-device-capabilities, or the implementer's own as `<vendor-ns>:<name>`. When present, a command whose type needs a capability not listed is refused with 422 `capability-not-supported` (Part 6 §6.9 rule 5). When absent, commands are not checked against it. | 0..* | String (code list apx-device-capabilities) |  | B |
+| DeviceDescription | maintainer | Maintainer | Who maintains the device. An organisation and a support reference, never a person (the shape of Part 26 §26.1 `serviceProvider`). | 0..1 | Structure (members below) |  | B |
+| DeviceDescription | maintainer.supportReference | Support reference | The maintainer's own reference for this unit or contract. | 0..1 | String |  | B |
+| DeviceDescription | altDeviceIds | Alt device ids | The ids other systems use for this device, each typed by the URI of the system that issued it (Part 26 §26.6). Replaces the `apds-ext:apx:external-ids@1.0` decoration on a device; both resolve through `POST /v1/identifiers:resolve`. | 0..* | Structure (members below) |  | B |
+| DeviceDescription | altDeviceIds.system | System | A URI owned by the system that issued the id, usually its own domain (Part 26 §26.6). † | 1..1 | Url |  | B |
+| DeviceDescription | altDeviceIds.id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  | B |
+| DeviceDescription | accessMethod | Access method | How a partner that has been granted access reaches the device or its controlling system, as agreed outside APX (Part 6 §6.9 rule 7). It names the method only; APDS defines no security model and APX carries no secret. | 0..1 | DeviceDescription.accessMethod (enumeration) |  | B |
+| DeviceDescription | credentialRef | Credential ref | The label of the credential for `accessMethod` that the receiving system looks up in its own vault. NEVER the secret itself (Part 9 §9.7). | 0..1 | String |  | B |
+| DeviceDescription | networkAddress | Network address | The device's network address, an IPv4 or IPv6 address or a host name, with an optional port. OPTIONAL, and only for private, trusted exchanges between parties that already share a network (Part 6 §6.9 rule 8). It MUST NOT carry a user name, a password, a token or any other credential, and has no room for one. | 0..1 | String |  | B |
+| DeviceMessage | messageType | Message type | Which kind of device message this is: event, status, metric or log (Part 6 §6.4a). † | 1..1 | DeviceMessage.messageType (enumeration) |  | C |
+| DeviceMessage | time | Time | When it happened; for a status period its `start`, for a metric its `end`. | 1..1 | PkCommon.DateTime |  | C |
+| DeviceMessage | log | Log | With `messageType` `log`, one line the device logged. | 0..1 | Structure (members below) |  | C |
+| DeviceMessage | log.level | Level | How serious the logged line is. † | 1..1 | DeviceMessage.log.level (enumeration) |  | C |
+| DeviceMessage | log.code | Code | The device's own code for the line, when it has one. | 0..1 | String |  | C |
+| DeviceMessage | log.text | Text | The line as the device wrote it. It never carries a credential (Part 9 §9.7). | 1..1 | String |  | C |
+| DeviceMetric | name | Name | definedValue from apx-device-metrics, or `<vendor-ns>:<name>`. | 1..1 | String (code list apx-device-metrics) |  | C |
+| DeviceMetric | value | Value | The counter's value for the period, in `unit` (Part 6 §6.4a). † | 1..1 | Decimal |  | C |
+| DeviceMetric | unit | Unit | The unit of `value`, as the metric's registry entry gives it (`count`, `s`, `percent`, `kWh`). | 1..1 | String |  | C |
+| DeviceMetric | start | Start | The start of the period counted. | 1..1 | PkCommon.DateTime |  | C |
+| DeviceMetric | end | End | The end of the period counted. | 1..1 | PkCommon.DateTime |  | C |
+| DeviceStatus | deviceState | Device state | definedValue from apx-device-states. | 1..1 | String (code list apx-device-states) |  | B |
+| DeviceStatus | lastCommunication | Last communication | When the device last reported; an agent reads "offline since" from it (Part 6 §6.4). | 0..1 | PkCommon.DateTime |  | B |
+| DeviceStatus | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | B |
+| DeviceStatus | fault | Fault | The current fault, when `deviceState` is `fault` or `inoperative` and the device reports one (Part 6 §6.4). | 0..1 | Structure (members below) |  | B |
+| DeviceStatus | fault.code | Code | The implementation's fault code, as the device reports it. | 1..1 | String |  | B |
+| DeviceStatus | fault.displayText | Display text | What the device shows or what the technician reads for the code. | 0..1 | String |  | B |
+| DeviceStatus | fault.since | Since | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | B |
+| DeviceStatus | consumables | Consumables | Supply levels the device reports (Part 6 §6.4). `low` or `empty` raises the Part 7 `consumableLow` alert. | 0..* | Structure (members below) |  | B |
+| DeviceStatus | consumables.kind | Kind | Which consumable the level is reported for (Part 6 §6.4). † | 1..1 | DeviceStatus.consumables.kind (enumeration) |  | B |
+| DeviceStatus | consumables.level | Level | How much of the consumable is left, as a level, not a count. † | 1..1 | DeviceStatus.consumables.level (enumeration) |  | B |
+| DeviceStatus | maintenanceMode | Maintenance mode | The device is under test or maintenance; calls and events from it are excluded from service figures (Part 6 §6.4). | 0..1 | Boolean |  | B |
+| DeviceStatusPeriod | deviceState | Device state | definedValue from apx-device-states. | 1..1 | String (code list apx-device-states) |  | C |
+| DeviceStatusPeriod | start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| DeviceStatusPeriod | end | End | When the device left the state; absent while it is still in it. | 0..1 | PkCommon.DateTime |  | C |
+| DeviceStatusPeriod | fault | Fault | The fault reported during the period, when there was one. | 0..1 | Structure (members below) |  | C |
+| DeviceStatusPeriod | fault.code | Code | The fault code the device reported during the period. † | 1..1 | String |  | C |
+| DeviceStatusPeriod | fault.displayText | Display text | What the device showed for the fault code. † | 0..1 | String |  | C |
+| DeviceStatusPeriod | maintenanceMode | Maintenance mode | The device was under test or maintenance during the period. | 0..1 | Boolean |  | C |
+| DisplayAttributes | lines | Lines | Text lines the display shows at once. | 0..1 | Integer |  | B |
+| DisplayAttributes | charactersPerLine | Characters per line | How many characters fit on one line of the display. † | 0..1 | Integer |  | B |
+| DisplayAttributes | resolution | Resolution | The display's resolution in pixels, width by height. † | 0..1 | String |  | B |
+| DisplayAttributes | languages | Languages | BCP 47 tags of the languages it can show. | 0..* | String |  | B |
+| DisplayProof | shownTime | Shown time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| DisplayProof | contentHash | Content hash | Hash of the rendered content, so a dispute can prove what was shown. | 0..1 | String |  | C |
+| DisplayProof | wordingVersion | Wording version | The wording version the template was rendered under. | 0..1 | String |  | C |
+| DisplayProof | screenshot | Screenshot | Access-controlled link to a capture of the display (Part 9 §9.6). | 0..1 | PkCommon.Url |  | C |
+| DisplayProof | acknowledgedBy | Acknowledged by | Acknowledged by of the display proof. ‡ | 0..1 | DisplayProof.acknowledgedBy (enumeration) |  | C |
+| EvChargerAttributes | connectorCount | Connector count | How many connectors the charger has; each may be a child device (Part 6 §6.9 rule 4). † | 0..1 | Integer |  | B |
+| EvChargerAttributes | maxPowerKw | Max power kw | The most power the charger delivers, in kW. | 0..1 | Decimal |  | B |
+| IntercomAttributes | audioProtocol | Audio protocol | How the intercom carries audio. | 0..1 | IntercomAttributes.audioProtocol (enumeration) |  | B |
+| IntercomAttributes | video | Video | Whether it also carries video. | 0..1 | Boolean |  | B |
+| IntercomAttributes | volume | Volume | The speaker volume as a percentage. | 0..1 | Integer |  | B |
+| LaneStatus | currentTicket | Current ticket | The ticket/credential currently in the machine, if any. | 0..1 | Structure (members below) |  | C |
+| LaneStatus | currentTicket.ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| LaneStatus | currentTicket.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| LaneStatus | currentTicket.paidInFull | Paid in full | Whether the amount due on the ticket has been paid in full. † | 0..1 | Boolean |  | C |
+| LaneStatus | currentTicket.validations | Validations | The validations applied to the ticket, each with its provider and the actual amount reduced. † | 0..* | Structure (members below) |  | C |
+| LaneStatus | currentTicket.validations.providerName | Provider name | Human-readable vendor name (from the place's ValidationProvider list). | 0..1 | String |  | C |
+| LaneStatus | currentTicket.validations.validationType | Validation type | The provider's validation type at time of application. | 0..1 | String |  | C |
+| LaneStatus | currentTicket.validations.validationId | Validation id | Unique id of this applied validation — maps to APDS Segment.validationId. | 0..1 | String |  | C |
+| LaneStatus | currentTicket.validations.appliedTime | Applied time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| LaneStatus | currentTicket.lpr | Lpr | Latest plate read at this lane (APDS Observation-derived). | 0..1 | Structure (members below) |  | C |
+| LaneStatus | currentTicket.lpr.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  | C |
+| LaneStatus | currentTicket.lpr.confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  | C |
+| LaneStatus | currentTicket.lpr.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| LaneStatus | currentTicket.negotiatedRate | Negotiated rate | The negotiated rate in effect on this ticket, if a pushNegotiatedRate command that selected a RateTable succeeded for it (Part 6 §6.6). Absent when the ticket prices from the lane's normal rate deck, and absent when the agent stated an amount instead (see `negotiatedAmount`). At most one of `negotiatedRate` and `negotiatedAmount` is present: the latest succeeded pushNegotiatedRate for the ticket decides which. | 0..1 | Structure (members below) |  | C |
+| LaneStatus | currentTicket.negotiatedRate.agent | Agent | The principal who selected the rate (copied from the command for the screen-pop). | 0..1 | String |  | C |
+| LaneStatus | currentTicket.negotiatedAmount | Negotiated amount | The amount an agent stated for this ticket, if a pushNegotiatedRate command carrying `parameters.amount` succeeded for it (the negotiatedAmounts feature, Part 6 §6.3, §6.6). Absent otherwise. It is what the ticket owes, not a discount. At most one of `negotiatedRate` and `negotiatedAmount` is present: the latest succeeded pushNegotiatedRate for the ticket decides which. | 0..1 | Structure (members below) |  | C |
+| LaneStatus | currentTicket.negotiatedAmount.reason | Reason | The command's `reason`, copied for the screen-pop. | 1..1 | String |  | C |
+| LaneStatus | currentTicket.negotiatedAmount.agent | Agent | The principal who stated the amount (the command's `agent`), copied for the screen-pop. | 1..1 | String |  | C |
+| LaneStatus | monthlyCredential | Monthly credential | Monthly-parker credential context at the lane, if presented. | 0..1 | Structure (members below) |  | C |
+| LaneStatus | monthlyCredential.cardNumber | Card number | The access credential number presented, not a payment card number. † | 0..1 | String |  | C |
+| LaneStatus | monthlyCredential.accessGranted | Access granted | Whether access was granted to the presented credential. † | 0..1 | Boolean |  | C |
+| LaneStatus | monthlyCredential.denialReason | Denial reason | When access is denied — definedValue from `apx-access-denial-reasons` or an implementer code list (Part 11), the same vocabulary as Part 21 access events. | 0..1 | String (code list apx-access-denial-reasons) |  | C |
+| LaneStatus | monthlyCredential.lastActivity | Last activity | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| LaneStatus | monthlyCredential.recentEvents | Recent events | The last 10 activity events on this credential (trend view). | 0..10 | Structure (members below) |  | C |
+| LaneStatus | monthlyCredential.recentEvents.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| LaneStatus | monthlyCredential.recentEvents.event | Event | The kind of activity recorded, such as entry or exit. † | 0..1 | String |  | C |
+| MatchCandidate | ticketNumber | Ticket number | The entry ticket number, if a ticket was issued at entry. | 0..1 | String |  | C |
+| MatchCandidate | entryTime | Entry time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| MatchCandidate | plate | Plate | The plate recorded on the session at entry, if any. | 0..1 | String |  | C |
+| MatchCandidate | matchedBy | Matched by | How this candidate was found: the lane's LPR read against the entry read (plateRead); a credential presented at the lane (credential); the account registry by plate or phone (account); a checked-in reservation carrying the plate (reservation). | 1..1 | MatchCandidate.matchedBy (enumeration) |  | C |
+| MatchCandidate | confidence | Confidence | Server's confidence that this is the vehicle in the lane (a plate-read match projects APDS Confidence.overallConfidence). | 1..1 | Decimal |  | C |
+| MatchCandidate | imageLink | Image link | The entry image, for visual confirmation (access-controlled per Part 9 §9.6). | 0..1 | PkCommon.Url |  | C |
+| RatePolicy | negotiable | Negotiable | Whether this RateTable MAY be selected by a pushNegotiatedRate command. | 1..1 | Boolean |  | B |
+| RatePolicy | displayName | Display name | Short agent-facing label for the table when offered as a negotiated rate (e.g. "Customer-service flat $20"). | 0..1 | String |  | B |
+| RatePolicy | note | Note | Free-text guidance for the presenting system or agent. Informative — never evaluated by the server. | 0..1 | String |  | B |
+| ValidationProvider | name | Name | Name in natural language. | 0..1 | String |  | C |
+| ValidationProvider | validationType | Validation type | e.g. flat discount, hours comped — implementer code list. | 0..1 | String |  | C |
+| ValidationProvider | benefit | Benefit | What the validation is WORTH — disclosed in the lookup so agents can answer disputes. Exactly one of amount (money off), duration (comped time, priced at the applicable rate), or percentage (proportionate discount) applies. | 0..1 | Structure (members below) |  | C |
+| ValidationProvider | benefit.description | Description | Human-readable statement of the benefit. | 1..1 | String |  | C |
+| ValidationProvider | benefit.duration | Duration | Comped parking time (ISO 8601), valued at the applicable rate. | 0..1 | PkCommon.Duration |  | C |
+| ValidationProvider | benefit.percentage | Percentage | Proportionate discount on the amount due, mirrored from a percentage ValidationProgram (Part 20 §20.1). | 0..1 | Decimal |  | C |
 
 ### A.1.6 "SiteConfiguration" package
 
@@ -829,19 +840,19 @@ There are no specializations in the "Events" package.
 
 *Table A.17 -- Classes of the "SiteConfiguration" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| CameraDetail | Camera detail | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | class | Offered for later: Camera (Tier 2), CameraMountingEnum (Tier 2), CameraViewEnum (Tier 2) |
-| CameraView | Camera view | A single-use, short-lived link to a camera's live stream, a still, or a recording (Part 26 §26.3). Bound to the agent it was issued to and logged against the `correlationId`; it expires at `expiresAt`, never more than 5 minutes after issue, and it never contains a camera credential. | class | APX only |
-| CameraViewRequest | Camera view request | Asks for a short-lived link to see a camera (Part 26 §26.3). Whoever holds the camera answers, the PARCS, the video system or an on-site gateway, and the camera's password never leaves the site. `playback` needs `from` and `to` and the `cameraPlayback` feature. | class | APX only |
-| CommsPoint | Comms point | Any way a parker reaches help from a lane or a location (Part 26 §26.4): an intercom, an analog dialler, a posted phone number, a kiosk, a QR code, an app. A call platform matches an inbound contact to a comms point by the number it calls out as (`callerId`), the number it called (`phoneNumber`), or its own device id (`commsDeviceId`), and APX then answers with the lane, or with the location only when the comms point serves no single lane (a posted number shared by many lanes can never name the lane by itself). | class | Offered for later: CommsPoint (Tier 3) |
-| DisplayRecord | Display record | The record that a sign showed a message (Part 26 §26.9): which sign, which kind of message, when, and for which read or stay. Written by whichever system drove the display, the edge controller, the PARCS or the sign's own player, often with no APX command involved; immutable once written. It is the proof of display a refused-service message needs (Part 24 §24.4), and the data an operator measures the signs by. | class | APX only |
-| EquipmentDetail | Equipment detail | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | class | Offered for later: SupplementalEquipment (Tier 2) |
-| EquipmentRecord | Equipment record | An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the stock APDS record plus its `extensions` container, which carries the `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every record this class serves; deprecated in 0.18.0), `apds-ext:apx:device@1.0` (`DeviceDescription`, its successor, Part 6 §6.9), `apds-ext:apx:camera@1.0` on a camera, and `apds-ext:apx:external-ids@1.0` where other systems have ids for it. The APDS record itself is never reshaped. | class | APX only |
-| ExternalIdentifiers | External identifiers | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | class | APX only |
-| IdentifierResolution | Identifier resolution | The APX record an external id names (Part 26 §26.6). | class | APX only |
-| IdentifierResolveRequest | Identifier resolve request | An external id to look up (Part 26 §26.6), as it appears in an ExternalIdentifiers entry. | class | APX only |
-| PlaceOperations | Place operations | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| CameraDetail | Camera detail | A camera anywhere on the site, not only on a lane (Part 26 §26.3). Carried on a SupplementalEquipment whose EquipmentDetail `role` is `camera`, as the Level B decoration `apds-ext:apx:camera@1.0`. Where the camera is (`area`, `level`, `lane`) and what it is built into (`builtInto`) are EquipmentDetail members, shared with every other piece of hardware; this decoration adds how it is mounted, what it looks at, and how it can be viewed. It holds no addresses, usernames or passwords: a view is obtained through `POST /v1/cameras/{id}/views` and the password never leaves the site (Part 26 §26.3). Since 0.18.0 the same shape is the camera type's attributes, `DeviceDescription.cameraAttributes` (Part 6 §6.9). Camera models and stream profiles follow ONVIF (Profile S, Profile T) and are not redefined. `apds-ext:apx:lane-cameras@1.0` (Part 13) is unchanged. | class | Offered for later: Camera (Tier 2), CameraMountingEnum (Tier 2), CameraViewEnum (Tier 2) | B |
+| CameraView | Camera view | A single-use, short-lived link to a camera's live stream, a still, or a recording (Part 26 §26.3). Bound to the agent it was issued to and logged against the `correlationId`; it expires at `expiresAt`, never more than 5 minutes after issue, and it never contains a camera credential. | class | APX only | C |
+| CameraViewRequest | Camera view request | Asks for a short-lived link to see a camera (Part 26 §26.3). Whoever holds the camera answers, the PARCS, the video system or an on-site gateway, and the camera's password never leaves the site. `playback` needs `from` and `to` and the `cameraPlayback` feature. | class | APX only | C |
+| CommsPoint | Comms point | Any way a parker reaches help from a lane or a location (Part 26 §26.4): an intercom, an analog dialler, a posted phone number, a kiosk, a QR code, an app. A call platform matches an inbound contact to a comms point by the number it calls out as (`callerId`), the number it called (`phoneNumber`), or its own device id (`commsDeviceId`), and APX then answers with the lane, or with the location only when the comms point serves no single lane (a posted number shared by many lanes can never name the lane by itself). | class | Offered for later: CommsPoint (Tier 3) | C |
+| DisplayRecord | Display record | The record that a sign showed a message (Part 26 §26.9): which sign, which kind of message, when, and for which read or stay. Written by whichever system drove the display, the edge controller, the PARCS or the sign's own player, often with no APX command involved; immutable once written. It is the proof of display a refused-service message needs (Part 24 §24.4), and the data an operator measures the signs by. | class | APX only | C |
+| EquipmentDetail | Equipment detail | Deprecated in 0.18.0: use `DeviceDescription`, carried as `apds-ext:apx:device@1.0` and served in the `Device` record (Part 6 §6.9). A server keeps serving this decoration beside the new one for the Part 3 §3.2 deprecation window, and the two agree. | class | Offered for later: SupplementalEquipment (Tier 2) | B |
+| EquipmentRecord | Equipment record | An APDS SupplementalEquipment as APX serves it (Part 26 §26.1): the stock APDS record plus its `extensions` container, which carries the `apds-ext:apx:equipment-detail@1.0` decoration (REQUIRED on every record this class serves; deprecated in 0.18.0), `apds-ext:apx:device@1.0` (`DeviceDescription`, its successor, Part 6 §6.9), `apds-ext:apx:camera@1.0` on a camera, and `apds-ext:apx:external-ids@1.0` where other systems have ids for it. The APDS record itself is never reshaped. | class | APX only | B |
+| ExternalIdentifiers | External identifiers | The ids other systems use for the same place, lane or equipment (Part 26 §26.6). Carried on any HierarchyElement as the Level B decoration `apds-ext:apx:external-ids@1.0`. APDS `SupplementalFacility.externalIdentifiers` holds untyped strings; here each id says which system issued it. `system` is a URI the issuer owns, usually its own domain, so APX names no products or platforms. `POST /v1/identifiers:resolve` finds the APX record from such an id. On a device, `DeviceDescription.altDeviceIds` is the newer name for the same list (Part 6 §6.9); a server serves both while it serves this decoration on devices, and places and lanes keep this one. | class | APX only | B |
+| IdentifierResolution | Identifier resolution | The APX record an external id names (Part 26 §26.6). | class | APX only | C |
+| IdentifierResolveRequest | Identifier resolve request | An external id to look up (Part 26 §26.6), as it appears in an ExternalIdentifiers entry. | class | APX only | C |
+| PlaceOperations | Place operations | Operational facts about a place that a call centre needs before a call (Part 26 §26.5). Carried on a place HierarchyElement as the Level B decoration `apds-ext:apx:place-operations@1.0`. `escalationContacts` lists roles in calling order, never names or phone numbers: the call platform holds those, so APX carries no personal contact data. A Part 17 approval request is addressed to a role from this list. | class | APX only | B |
 
 **A.1.6.3 Specializations of the "SiteConfiguration" package**
 
@@ -858,98 +869,98 @@ There are no specializations in the "Events" package.
 
 *Table A.19 -- Associations of the "SiteConfiguration" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| CameraDetail | recorder.equipment | Equipment | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| CameraView | camera | Camera | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| CommsPoint | place | Place | The location it serves. | 1..1 | PkCommon.Reference |  |
-| CommsPoint | lane | Lane | The VehicularAccess it serves, when it serves exactly one. | 0..1 | PkCommon.Reference |  |
-| CommsPoint | equipment | Equipment | The SupplementalEquipment it is, when it is inventoried hardware (role `intercom`, `analogDialer`, `emergencyPhone`). | 0..1 | PkCommon.Reference |  |
-| CommsPoint | serves | Serves | The barrier an agent opens for this comms point, a gate or an access door, when there is one. | 0..1 | PkCommon.Reference |  |
-| CommsPoint | coverage.period | Period | Defines a continuous time period or a set of discontinuous time periods defined by the intersection of a set of criteria all within an overall delimiting interval. | 0..1 | PkCommon.Period |  |
-| DisplayRecord | display | Display | The sign, a SupplementalEquipment of §26.1 (role `laneDisplay` or `countSign`). | 1..1 | PkCommon.Reference |  |
-| DisplayRecord | place | Place | The place of the display; the server derives it from the device, and a body value that disagrees is 422 `request-unprocessable`. | 0..1 | PkCommon.Reference |  |
-| DisplayRecord | observation | Observation | The read that triggered the message (className `ObservationElement`), when there was one. | 0..1 | PkCommon.Reference |  |
-| DisplayRecord | session | Session | The stay the message was for (className `Session`), when there was one. | 0..1 | PkCommon.Reference |  |
-| DisplayRecord | command | Command | The Part 6 `displayMessage` command that drove the sign, when one did; `shownTime` and `contentHash` then agree with its `CommandResult.display`. | 0..1 | PkCommon.Reference |  |
-| EquipmentDetail | lane | Lane | The VehicularAccess the item serves. Absent for place-level equipment (an access door, a pay-on-foot station, a server). | 0..1 | PkCommon.Reference |  |
-| EquipmentDetail | builtInto | Built into | Deprecated in 0.18.0; use `DeviceDescription.parentDevice`, which names the same device. The host equipment this item is part of (an intercom in a door's call box, a camera in a pay station). | 0..1 | PkCommon.Reference | deprecated |
-| EquipmentDetail | controls | Controls | The barriers this device opens (an exit verifier that controls gate 2, a card reader that controls an access door). | 0..* | PkCommon.Reference |  |
-| EquipmentDetail | serviceProvider.organisation | Organisation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| EquipmentRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| IdentifierResolution | target | Target | The place, lane, equipment or comms point found. | 1..1 | PkCommon.Reference |  |
-| IdentifierResolution | place | Place | The place the target belongs to (the target itself when it is a place). | 0..1 | PkCommon.Reference |  |
-| PlaceOperations | escalationContacts.hours | Hours | When this role is reachable. Absent means always. | 0..1 | PkCommon.Period |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CameraDetail | recorder.equipment | Equipment | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | B |
+| CameraView | camera | Camera | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| CommsPoint | place | Place | The location it serves. | 1..1 | PkCommon.Reference |  | C |
+| CommsPoint | lane | Lane | The VehicularAccess it serves, when it serves exactly one. | 0..1 | PkCommon.Reference |  | C |
+| CommsPoint | equipment | Equipment | The SupplementalEquipment it is, when it is inventoried hardware (role `intercom`, `analogDialer`, `emergencyPhone`). | 0..1 | PkCommon.Reference |  | C |
+| CommsPoint | serves | Serves | The barrier an agent opens for this comms point, a gate or an access door, when there is one. | 0..1 | PkCommon.Reference |  | C |
+| CommsPoint | coverage.period | Period | Defines a continuous time period or a set of discontinuous time periods defined by the intersection of a set of criteria all within an overall delimiting interval. | 0..1 | PkCommon.Period |  | C |
+| DisplayRecord | display | Display | The sign, a SupplementalEquipment of §26.1 (role `laneDisplay` or `countSign`). | 1..1 | PkCommon.Reference |  | C |
+| DisplayRecord | place | Place | The place of the display; the server derives it from the device, and a body value that disagrees is 422 `request-unprocessable`. | 0..1 | PkCommon.Reference |  | C |
+| DisplayRecord | observation | Observation | The read that triggered the message (className `ObservationElement`), when there was one. | 0..1 | PkCommon.Reference |  | C |
+| DisplayRecord | session | Session | The stay the message was for (className `Session`), when there was one. | 0..1 | PkCommon.Reference |  | C |
+| DisplayRecord | command | Command | The Part 6 `displayMessage` command that drove the sign, when one did; `shownTime` and `contentHash` then agree with its `CommandResult.display`. | 0..1 | PkCommon.Reference |  | C |
+| EquipmentDetail | lane | Lane | The VehicularAccess the item serves. Absent for place-level equipment (an access door, a pay-on-foot station, a server). | 0..1 | PkCommon.Reference |  | B |
+| EquipmentDetail | builtInto | Built into | Deprecated in 0.18.0; use `DeviceDescription.parentDevice`, which names the same device. The host equipment this item is part of (an intercom in a door's call box, a camera in a pay station). | 0..1 | PkCommon.Reference | deprecated | B |
+| EquipmentDetail | controls | Controls | The barriers this device opens (an exit verifier that controls gate 2, a card reader that controls an access door). | 0..* | PkCommon.Reference |  | B |
+| EquipmentDetail | serviceProvider.organisation | Organisation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | B |
+| EquipmentRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | B |
+| IdentifierResolution | target | Target | The place, lane, equipment or comms point found. | 1..1 | PkCommon.Reference |  | C |
+| IdentifierResolution | place | Place | The place the target belongs to (the target itself when it is a place). | 0..1 | PkCommon.Reference |  | C |
+| PlaceOperations | escalationContacts.hours | Hours | When this role is reachable. Absent means always. | 0..1 | PkCommon.Period |  | B |
 
 **A.1.6.5 Attributes of the "SiteConfiguration" package**
 
 *Table A.20 -- Attributes of the "SiteConfiguration" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| CameraDetail | mounting | Mounting | When `builtIn`, EquipmentDetail `builtInto` names the host, for example a pay station's driver camera. | 0..1 | CameraDetail.mounting (enumeration) |  |
-| CameraDetail | view | View | What the camera looks at; one camera may cover several. | 1..* | CameraDetail.view (enumeration) |  |
-| CameraDetail | faces | Faces | For lanes, plazas and ramps, relative to the facility (Part 13 §13.3a). | 0..1 | CameraDetail.faces (enumeration) |  |
-| CameraDetail | primary | Primary | Show this camera first for its lane or area. | 0..1 | Boolean |  |
-| CameraDetail | ptz | Ptz | Can pan, tilt and zoom. | 0..1 | Boolean |  |
-| CameraDetail | recorder | Recorder | The DVR or NVR that records it (an equipment item with role `videoRecorder`) and the channel. | 0..1 | Structure (members below) |  |
-| CameraDetail | recorder.channel | Channel | The channel on the recorder that keeps this camera. † | 0..1 | String |  |
-| CameraDetail | streams | Streams | What the camera can deliver, so a host knows what kind of view to ask for. | 0..* | Structure (members below) |  |
-| CameraDetail | streams.protocol | Protocol | The stream protocol the camera can deliver (Part 26 §26.3). † | 1..1 | CameraDetail.streams.protocol (enumeration) |  |
-| CameraDetail | streams.transport | Transport | The transport of the stream, such as tcp or udp for RTSP. † | 0..1 | String |  |
-| CameraDetail | streams.resolution | Resolution | The picture size of the stream, such as 1920x1080. † | 0..1 | String |  |
-| CameraDetail | illumination | Illumination | The light the camera brings for night views, if any. | 0..1 | CameraDetail.illumination (enumeration) |  |
-| CameraDetail | powerSource | Power source | How the camera is powered. | 0..1 | CameraDetail.powerSource (enumeration) |  |
-| CameraDetail | retentionDays | Retention days | How long recordings are kept; stated per camera because `driver` and `pedestrians` views capture faces (Part 26 §26.3). | 0..1 | Integer |  |
-| CameraDetail | credentialRef | Credential ref | For a camera that cannot sit behind a gateway, the label of the credential the receiving system looks up in its own vault. NEVER the secret itself; the secret is exchanged once, outside APX, at onboarding (Part 9 §9.7). | 0..1 | String |  |
-| CameraView | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid |  |
-| CameraView | kind | Kind | The kind of view the link delivers. † | 1..1 | CameraView.kind (enumeration) |  |
-| CameraView | url | Url | The single-use link, bound to the agent, that delivers the view until expiresAt (Part 26 §26.3). † | 1..1 | Url |  |
-| CameraView | protocol | Protocol | What the link serves (`snapshot` is an image). | 0..1 | CameraView.protocol (enumeration) |  |
-| CameraView | expiresAt | Expires at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| CameraView | issuedTo | Issued to | The agent, echoed. | 0..1 | String |  |
-| CameraView | from | From | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CameraView | to | To | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CameraViewRequest | kind | Kind | Whether a live view, a snapshot or a playback is asked for (Part 26 §26.3). † | 1..1 | CameraViewRequest.kind (enumeration) |  |
-| CameraViewRequest | from | From | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CameraViewRequest | to | To | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CameraViewRequest | agent | Agent | The staff member the view is issued to; every view is logged against them. | 1..1 | String |  |
-| CameraViewRequest | agentType | Agent type | Whether a person or an AI agent will view the camera. † | 0..1 | CameraViewRequest.agentType (enumeration) |  |
-| CameraViewRequest | correlationId | Correlation id | The interaction the view belongs to; a view link MUST NOT be reused outside it. | 1..1 | Uuid |  |
-| CameraViewRequest | interactionId | Interaction id | The calling application's opaque interaction identifier (Part 17 §17.7). † | 0..1 | String |  |
-| CommsPoint | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
-| CommsPoint | version | Version | Server-managed; bodies carry it only for a versioned replace (Part 4 §4.2a). | 0..1 | Integer | read-only |
-| CommsPoint | type | Type | definedValue from apx-comms-point-types. | 1..1 | String |  |
-| CommsPoint | phoneNumber | Phone number | E.164. The number that is called when help is requested, dialled by the parker for a posted number, or by the intercom or dialler when its button is pushed. | 0..1 | String |  |
-| CommsPoint | callerId | Caller id | E.164. The number the device calls out as. | 0..1 | String |  |
-| CommsPoint | commsDeviceId | Comms device id | The id the call platform uses for this comms point when it identifies it by neither caller id nor dialled number. | 0..1 | String |  |
-| CommsPoint | coverage | Coverage | When the comms point is answered and in which languages. The answering call centre itself is not named. | 0..* | Structure (members below) |  |
-| CommsPoint | coverage.languages | Languages | BCP 47 language tags. | 0..* | String |  |
-| DisplayRecord | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
-| DisplayRecord | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only |
-| DisplayRecord | messageKind | Message kind | definedValue of apx-display-message-kinds, or an implementer code for a location's own messages. | 1..1 | String |  |
-| EquipmentDetail | role | Role | definedValue from apx-equipment-roles (a fixed list; `other` is a code, not free text). Since 0.18.0 the device's type is `DeviceDescription.deviceType`, onto which every role maps (Part 6 §6.9 rule 2); `role` is kept as its sub-type. | 1..1 | String |  |
-| EquipmentDetail | manufacturer | Manufacturer | The maker of the item, as named on it (Part 26 §26.1). † | 0..1 | String |  |
-| EquipmentDetail | model | Model | Vehicle model. | 0..1 | String |  |
-| EquipmentDetail | firmwareVersion | Firmware version | The firmware release running on the item; recommended. † | 0..1 | String |  |
-| EquipmentDetail | softwareVersion | Software version | The application software on the device, when distinct from its firmware. | 0..1 | String |  |
-| EquipmentDetail | serialNumber | Serial number | The maker's serial number of the item. † | 0..1 | String |  |
-| EquipmentDetail | macAddresses | Mac addresses | One per network interface, lower-case hex without separators. | 0..* | String |  |
-| EquipmentDetail | installedAt | Installed at | The date the item went into service. † | 0..1 | Date |  |
-| EquipmentDetail | area | Area | Where on the site the item is, a definedValue from apx-area-types (Part 26 §26.2). | 0..1 | String |  |
-| EquipmentDetail | level | Level | The floor label as signed on site. | 0..1 | String |  |
-| EquipmentDetail | serviceProvider | Service provider | Who services the item. An organisation and a support reference, never a person. | 0..1 | Structure (members below) |  |
-| EquipmentDetail | serviceProvider.supportReference | Support reference | The provider's own reference for this unit or contract (an asset tag, a contract number). | 0..1 | String |  |
-| ExternalIdentifiers | identifiers | Identifiers | The identifiers other systems use for this element, each with the system that issued it (Part 26 §26.6). † | 1..* | Structure (members below) |  |
-| ExternalIdentifiers | identifiers.system | System | A URI owned by the system that issued the id. | 1..1 | Url |  |
-| ExternalIdentifiers | identifiers.id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  |
-| IdentifierResolution | className | Class name | The target's class, repeated for convenience. | 1..1 | String |  |
-| IdentifierResolveRequest | system | System | The URI of the system that issued the identifier, as it appears in the element's external identifiers. † | 1..1 | Url |  |
-| IdentifierResolveRequest | id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  |
-| PlaceOperations | commsAccountId | Comms account id | The id the call platform uses for the whole site (its account), the site-level pair of `CommsPoint.commsDeviceId`. | 0..1 | String |  |
-| PlaceOperations | escalationContacts | Escalation contacts | Who to escalate to, by role, in order. | 0..* | Structure (members below) |  |
-| PlaceOperations | escalationContacts.role | Role | definedValue from apx-escalation-roles. | 1..1 | String |  |
-| PlaceOperations | escalationContacts.order | Order | Calling order; 1 is tried first. | 1..1 | Integer |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CameraDetail | mounting | Mounting | When `builtIn`, EquipmentDetail `builtInto` names the host, for example a pay station's driver camera. | 0..1 | CameraDetail.mounting (enumeration) |  | B |
+| CameraDetail | view | View | What the camera looks at; one camera may cover several. | 1..* | CameraDetail.view (enumeration) |  | B |
+| CameraDetail | faces | Faces | For lanes, plazas and ramps, relative to the facility (Part 13 §13.3a). | 0..1 | CameraDetail.faces (enumeration) |  | B |
+| CameraDetail | primary | Primary | Show this camera first for its lane or area. | 0..1 | Boolean |  | B |
+| CameraDetail | ptz | Ptz | Can pan, tilt and zoom. | 0..1 | Boolean |  | B |
+| CameraDetail | recorder | Recorder | The DVR or NVR that records it (an equipment item with role `videoRecorder`) and the channel. | 0..1 | Structure (members below) |  | B |
+| CameraDetail | recorder.channel | Channel | The channel on the recorder that keeps this camera. † | 0..1 | String |  | B |
+| CameraDetail | streams | Streams | What the camera can deliver, so a host knows what kind of view to ask for. | 0..* | Structure (members below) |  | B |
+| CameraDetail | streams.protocol | Protocol | The stream protocol the camera can deliver (Part 26 §26.3). † | 1..1 | CameraDetail.streams.protocol (enumeration) |  | B |
+| CameraDetail | streams.transport | Transport | The transport of the stream, such as tcp or udp for RTSP. † | 0..1 | String |  | B |
+| CameraDetail | streams.resolution | Resolution | The picture size of the stream, such as 1920x1080. † | 0..1 | String |  | B |
+| CameraDetail | illumination | Illumination | The light the camera brings for night views, if any. | 0..1 | CameraDetail.illumination (enumeration) |  | B |
+| CameraDetail | powerSource | Power source | How the camera is powered. | 0..1 | CameraDetail.powerSource (enumeration) |  | B |
+| CameraDetail | retentionDays | Retention days | How long recordings are kept; stated per camera because `driver` and `pedestrians` views capture faces (Part 26 §26.3). | 0..1 | Integer |  | B |
+| CameraDetail | credentialRef | Credential ref | For a camera that cannot sit behind a gateway, the label of the credential the receiving system looks up in its own vault. NEVER the secret itself; the secret is exchanged once, outside APX, at onboarding (Part 9 §9.7). | 0..1 | String |  | B |
+| CameraView | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid |  | C |
+| CameraView | kind | Kind | The kind of view the link delivers. † | 1..1 | CameraView.kind (enumeration) |  | C |
+| CameraView | url | Url | The single-use link, bound to the agent, that delivers the view until expiresAt (Part 26 §26.3). † | 1..1 | Url |  | C |
+| CameraView | protocol | Protocol | What the link serves (`snapshot` is an image). | 0..1 | CameraView.protocol (enumeration) |  | C |
+| CameraView | expiresAt | Expires at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| CameraView | issuedTo | Issued to | The agent, echoed. | 0..1 | String |  | C |
+| CameraView | from | From | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CameraView | to | To | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CameraViewRequest | kind | Kind | Whether a live view, a snapshot or a playback is asked for (Part 26 §26.3). † | 1..1 | CameraViewRequest.kind (enumeration) |  | C |
+| CameraViewRequest | from | From | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CameraViewRequest | to | To | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CameraViewRequest | agent | Agent | The staff member the view is issued to; every view is logged against them. | 1..1 | String |  | C |
+| CameraViewRequest | agentType | Agent type | Whether a person or an AI agent will view the camera. † | 0..1 | CameraViewRequest.agentType (enumeration) |  | C |
+| CameraViewRequest | correlationId | Correlation id | The interaction the view belongs to; a view link MUST NOT be reused outside it. | 1..1 | Uuid |  | C |
+| CameraViewRequest | interactionId | Interaction id | The calling application's opaque interaction identifier (Part 17 §17.7). † | 0..1 | String |  | C |
+| CommsPoint | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only | C |
+| CommsPoint | version | Version | Server-managed; bodies carry it only for a versioned replace (Part 4 §4.2a). | 0..1 | Integer | read-only | C |
+| CommsPoint | type | Type | definedValue from apx-comms-point-types. | 1..1 | String (code list apx-comms-point-types) |  | C |
+| CommsPoint | phoneNumber | Phone number | E.164. The number that is called when help is requested, dialled by the parker for a posted number, or by the intercom or dialler when its button is pushed. | 0..1 | String |  | C |
+| CommsPoint | callerId | Caller id | E.164. The number the device calls out as. | 0..1 | String |  | C |
+| CommsPoint | commsDeviceId | Comms device id | The id the call platform uses for this comms point when it identifies it by neither caller id nor dialled number. | 0..1 | String |  | C |
+| CommsPoint | coverage | Coverage | When the comms point is answered and in which languages. The answering call centre itself is not named. | 0..* | Structure (members below) |  | C |
+| CommsPoint | coverage.languages | Languages | BCP 47 language tags. | 0..* | String |  | C |
+| DisplayRecord | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only | C |
+| DisplayRecord | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only | C |
+| DisplayRecord | messageKind | Message kind | definedValue of apx-display-message-kinds, or an implementer code for a location's own messages. | 1..1 | String (code list apx-display-message-kinds) |  | C |
+| EquipmentDetail | role | Role | definedValue from apx-equipment-roles (a fixed list; `other` is a code, not free text). Since 0.18.0 the device's type is `DeviceDescription.deviceType`, onto which every role maps (Part 6 §6.9 rule 2); `role` is kept as its sub-type. | 1..1 | String (code list apx-equipment-roles) |  | B |
+| EquipmentDetail | manufacturer | Manufacturer | The maker of the item, as named on it (Part 26 §26.1). † | 0..1 | String |  | B |
+| EquipmentDetail | model | Model | Vehicle model. | 0..1 | String |  | B |
+| EquipmentDetail | firmwareVersion | Firmware version | The firmware release running on the item; recommended. † | 0..1 | String |  | B |
+| EquipmentDetail | softwareVersion | Software version | The application software on the device, when distinct from its firmware. | 0..1 | String |  | B |
+| EquipmentDetail | serialNumber | Serial number | The maker's serial number of the item. † | 0..1 | String |  | B |
+| EquipmentDetail | macAddresses | Mac addresses | One per network interface, lower-case hex without separators. | 0..* | String |  | B |
+| EquipmentDetail | installedAt | Installed at | The date the item went into service. † | 0..1 | Date |  | B |
+| EquipmentDetail | area | Area | Where on the site the item is, a definedValue from apx-area-types (Part 26 §26.2). | 0..1 | String (code list apx-area-types) |  | B |
+| EquipmentDetail | level | Level | The floor label as signed on site. | 0..1 | String |  | B |
+| EquipmentDetail | serviceProvider | Service provider | Who services the item. An organisation and a support reference, never a person. | 0..1 | Structure (members below) |  | B |
+| EquipmentDetail | serviceProvider.supportReference | Support reference | The provider's own reference for this unit or contract (an asset tag, a contract number). | 0..1 | String |  | B |
+| ExternalIdentifiers | identifiers | Identifiers | The identifiers other systems use for this element, each with the system that issued it (Part 26 §26.6). † | 1..* | Structure (members below) |  | B |
+| ExternalIdentifiers | identifiers.system | System | A URI owned by the system that issued the id. | 1..1 | Url |  | B |
+| ExternalIdentifiers | identifiers.id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  | B |
+| IdentifierResolution | className | Class name | The target's class, repeated for convenience. | 1..1 | String |  | C |
+| IdentifierResolveRequest | system | System | The URI of the system that issued the identifier, as it appears in the element's external identifiers. † | 1..1 | Url |  | C |
+| IdentifierResolveRequest | id | Id | Unique identifier of the record (Part 4). | 1..1 | String |  | C |
+| PlaceOperations | commsAccountId | Comms account id | The id the call platform uses for the whole site (its account), the site-level pair of `CommsPoint.commsDeviceId`. | 0..1 | String |  | B |
+| PlaceOperations | escalationContacts | Escalation contacts | Who to escalate to, by role, in order. | 0..* | Structure (members below) |  | B |
+| PlaceOperations | escalationContacts.role | Role | definedValue from apx-escalation-roles. | 1..1 | String (code list apx-escalation-roles) |  | B |
+| PlaceOperations | escalationContacts.order | Order | Calling order; 1 is tried first. | 1..1 | Integer |  | B |
 
 ### A.1.7 "Alerts" package
 
@@ -961,10 +972,10 @@ There are no specializations in the "Events" package.
 
 *Table A.21 -- Classes of the "Alerts" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| Alert | Alert | An operational condition requiring attention. Alert types are OPEN (UserDefinedCodeList `apx-alert-types`, seeded from APDS Use Case C.2.2 transaction exceptions and space statuses); severity is CLOSED. | class | Offered for later: Alert (Tier 2), AlertSeverityEnum (Tier 2), AlertStatusEnum (Tier 2) |
-| AlertTransition | Alert transition | Optional body of `POST /v1/alerts/{id}/acknowledge` and `/resolve` (Part 7 §7.2). Annotates the `statusHistory[]` entry the transition appends. Sending no body is equivalent to sending `{}`. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| Alert | Alert | An operational condition requiring attention. Alert types are OPEN (UserDefinedCodeList `apx-alert-types`, seeded from APDS Use Case C.2.2 transaction exceptions and space statuses); severity is CLOSED. | class | Offered for later: Alert (Tier 2), AlertSeverityEnum (Tier 2), AlertStatusEnum (Tier 2) | C |
+| AlertTransition | Alert transition | Optional body of `POST /v1/alerts/{id}/acknowledge` and `/resolve` (Part 7 §7.2). Annotates the `statusHistory[]` entry the transition appends. Sending no body is equivalent to sending `{}`. | class | APX only | C |
 
 **A.1.7.3 Specializations of the "Alerts" package**
 
@@ -974,40 +985,40 @@ There are no specializations in the "Alerts" package.
 
 *Table A.22 -- Associations of the "Alerts" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Alert | source.device | Device | Reference to a SupplementalEquipment, the device the alert is about (the Device of Part 6 §6.9). | 0..1 | PkCommon.Reference |  |
-| Alert | relatedEntity | Related entity | The APDS/APX entity this alert concerns (Session, AssignedRight, Command…). | 0..1 | PkCommon.Reference |  |
-| Alert | supportInteraction | Support interaction | The Part 17 SupportInteraction the alert was raised from, when a call produced it (a receipt request, a refund request, a damage report; Part 7 §7.6). | 0..1 | PkCommon.Reference |  |
-| Alert | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| Alert | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| AlertTransition | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Alert | source.device | Device | Reference to a SupplementalEquipment, the device the alert is about (the Device of Part 6 §6.9). | 0..1 | PkCommon.Reference |  | C |
+| Alert | relatedEntity | Related entity | The APDS/APX entity this alert concerns (Session, AssignedRight, Command…). | 0..1 | PkCommon.Reference |  | C |
+| Alert | supportInteraction | Support interaction | The Part 17 SupportInteraction the alert was raised from, when a call produced it (a receipt request, a refund request, a damage report; Part 7 §7.6). | 0..1 | PkCommon.Reference |  | C |
+| Alert | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| Alert | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| AlertTransition | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.7.5 Attributes of the "Alerts" package**
 
 *Table A.23 -- Attributes of the "Alerts" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Alert | id | Id | Server-assigned when the raise carries none. A client MAY supply its own UUID on raise (Part 4 §4.1, Part 7 §7.1); an id that already exists is 409 `id-collision`. | 1..1 | Uuid | read-only |
-| Alert | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| Alert | alertType | Alert type | definedValue from apx-alert-types or an implementer code list. | 1..1 | String |  |
-| Alert | severity | Severity | How serious the condition is, from info to critical (Part 7). † | 1..1 | Alert.severity (enumeration) |  |
-| Alert | status | Status | Lifecycle: raised → acknowledged → resolved \| expired. | 1..1 | Alert.status (enumeration) | read-only |
-| Alert | messageType | Message type | Always `event`: an alert is an event message about its source device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a, Part 7 §7.1). OPTIONAL. | 0..1 | Alert.messageType (enumeration) | read-only |
-| Alert | source | Source | Where the condition was detected. | 0..1 | Structure (members below) |  |
-| Alert | source.place | Place | HierarchyElement UUID (subtree semantics for filtering). | 0..1 | Uuid |  |
-| Alert | occurrenceTime | Occurrence time | When the condition actually occurred (may precede detection). | 0..1 | PkCommon.DateTime |  |
-| Alert | detectionTime | Detection time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Alert | expiryTime | Expiry time | The end of the alert's validity window (Part 7 §7.3). Settable on raise; when absent the server MAY default it by policy per `alertType`, and returns the value it applies. If the alert is still `raised` or `acknowledged` at this instant the server transitions it to `expired` and publishes `apx.alert.status.v1`. Absent means the alert never expires on its own. | 0..1 | PkCommon.DateTime |  |
-| Alert | description | Description | Human-readable detail. | 0..1 | PkCommon.MultilingualString |  |
-| Alert | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| Alert | statusHistory.state | State | The alert status entered at this point in the lifecycle. † | 1..1 | String |  |
-| Alert | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Alert | statusHistory.actor | Actor | Client/agent principal that caused the transition. | 1..1 | String |  |
-| Alert | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| AlertTransition | detail | Detail | Copied verbatim into the appended history entry's `detail`. | 0..1 | String |  |
-| AlertTransition | agent | Agent | The human or AI principal acting through the calling client (as `Command.agent`, Part 6 §6.1). When given it is recorded as the appended entry's `actor`; otherwise `actor` is the principal derived from the token. Attribution only: authorization is always the token's. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Alert | id | Id | Server-assigned when the raise carries none. A client MAY supply its own UUID on raise (Part 4 §4.1, Part 7 §7.1); an id that already exists is 409 `id-collision`. | 1..1 | Uuid | read-only | C |
+| Alert | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| Alert | alertType | Alert type | definedValue from apx-alert-types or an implementer code list. | 1..1 | String (code list apx-alert-types) |  | C |
+| Alert | severity | Severity | How serious the condition is, from info to critical (Part 7). † | 1..1 | Alert.severity (enumeration) |  | C |
+| Alert | status | Status | Lifecycle: raised → acknowledged → resolved \| expired. | 1..1 | Alert.status (enumeration) | read-only | C |
+| Alert | messageType | Message type | Always `event`: an alert is an event message about its source device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a, Part 7 §7.1). OPTIONAL. | 0..1 | Alert.messageType (enumeration) | read-only | C |
+| Alert | source | Source | Where the condition was detected. | 0..1 | Structure (members below) |  | C |
+| Alert | source.place | Place | HierarchyElement UUID (subtree semantics for filtering). | 0..1 | Uuid |  | C |
+| Alert | occurrenceTime | Occurrence time | When the condition actually occurred (may precede detection). | 0..1 | PkCommon.DateTime |  | C |
+| Alert | detectionTime | Detection time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Alert | expiryTime | Expiry time | The end of the alert's validity window (Part 7 §7.3). Settable on raise; when absent the server MAY default it by policy per `alertType`, and returns the value it applies. If the alert is still `raised` or `acknowledged` at this instant the server transitions it to `expired` and publishes `apx.alert.status.v1`. Absent means the alert never expires on its own. | 0..1 | PkCommon.DateTime |  | C |
+| Alert | description | Description | Human-readable detail. | 0..1 | PkCommon.MultilingualString |  | C |
+| Alert | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| Alert | statusHistory.state | State | The alert status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| Alert | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Alert | statusHistory.actor | Actor | Client/agent principal that caused the transition. | 1..1 | String |  | C |
+| Alert | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| AlertTransition | detail | Detail | Copied verbatim into the appended history entry's `detail`. | 0..1 | String |  | C |
+| AlertTransition | agent | Agent | The human or AI principal acting through the calling client (as `Command.agent`, Part 6 §6.1). When given it is recorded as the appended entry's `actor`; otherwise `actor` is the principal derived from the token. Attribution only: authorization is always the token's. | 0..1 | String |  | C |
 
 ### A.1.8 "Accounts" package
 
@@ -1019,19 +1030,19 @@ There are no specializations in the "Alerts" package.
 
 *Table A.24 -- Classes of the "Accounts" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| Account | Account | A billable parking account (monthly parker, fleet…), anchored on an APDS RightHolder. | class | Offered for later: RightHolder (Tier 2), AccountStatusEnum (Tier 2) |
-| AccountSearch | Account search | Request body of `POST /v1/accounts:search` (Part 13 §13.1): the same keys as the `GET` lookup, carried in a body so personal data never enters a URL (Part 9 §9.6). | class | APX only |
-| PaymentDetail | Payment detail | The `apds-ext:apx:payment-detail@1.0` decoration (Part 13 §13.6a) on a `PaymentRecord` or an APDS `Payment`: the rate sold and the lines that sum to the total, so revenue reports and the deck price check have the base amount, the fee, and the product without a bilateral code. On a `PaymentRecord` it carries `rateSold` and `lines`; on a native APDS `Payment` it carries `rateSold` only, because the Payment's own `paymentLines` are the itemization there. | class | Offered for later: RateSold (Tier 3), RateProductEnum (Tier 3), RateClassEnum (Tier 3) |
-| PaymentLink | Payment link | A hosted payment link sent to a customer (Part 13 §13.1a) — the customer-service payment action of first resort. APX carries the link's lifecycle, never card data; the hosted page is the implementer's PCI scope. | class | APX only |
-| PaymentLinkCancel | Payment link cancel | Request body cancelling a payment link before the customer pays (Part 13 §13.1a). The body is optional; `reason` is recorded on the link's audit trail. | class | APX only |
-| PaymentRecord | Payment record | A payment taken through APX (maps to the APDS Payment concept; card capture stays in the implementer's PCI scope). | class | Offered for later: Payment (Tier 2), PaymentStatusEnum (Tier 2), CaptureStatusEnum (Tier 2) |
-| PaymentSearch | Payment search | Request body of `POST /v1/payments:search` (Part 13 §13.2): the same keys and rules as the `GET` lookup, in a body (Part 9 §9.6). | class | APX only |
-| Posting | Posting | An accounting write-back of a payment to a monthly-parking/AR system. | class | APX only |
-| PostingRequest | Posting request | Request body for the accounting write-back of a payment. | class | APX only |
-| ReceiptDelivery | Receipt delivery | The outcome of a receipt request (Part 13 §13.1a). | class | APX only |
-| ReceiptRequest | Receipt request | Asks the implementation to send the receipt for a settled payment again (Part 13 §13.1a). The `destination` travels in the body, never in a URL, and is not stored beyond the delivery. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| Account | Account | A billable parking account (monthly parker, fleet…), anchored on an APDS RightHolder. | class | Offered for later: RightHolder (Tier 2), AccountStatusEnum (Tier 2) | C |
+| AccountSearch | Account search | Request body of `POST /v1/accounts:search` (Part 13 §13.1): the same keys as the `GET` lookup, carried in a body so personal data never enters a URL (Part 9 §9.6). | class | APX only | C |
+| PaymentDetail | Payment detail | The `apds-ext:apx:payment-detail@1.0` decoration (Part 13 §13.6a) on a `PaymentRecord` or an APDS `Payment`: the rate sold and the lines that sum to the total, so revenue reports and the deck price check have the base amount, the fee, and the product without a bilateral code. On a `PaymentRecord` it carries `rateSold` and `lines`; on a native APDS `Payment` it carries `rateSold` only, because the Payment's own `paymentLines` are the itemization there. | class | Offered for later: RateSold (Tier 3), RateProductEnum (Tier 3), RateClassEnum (Tier 3) | B |
+| PaymentLink | Payment link | A hosted payment link sent to a customer (Part 13 §13.1a) — the customer-service payment action of first resort. APX carries the link's lifecycle, never card data; the hosted page is the implementer's PCI scope. | class | APX only | C |
+| PaymentLinkCancel | Payment link cancel | Request body cancelling a payment link before the customer pays (Part 13 §13.1a). The body is optional; `reason` is recorded on the link's audit trail. | class | APX only | C |
+| PaymentRecord | Payment record | A payment taken through APX (maps to the APDS Payment concept; card capture stays in the implementer's PCI scope). | class | Offered for later: Payment (Tier 2), PaymentStatusEnum (Tier 2), CaptureStatusEnum (Tier 2) | C |
+| PaymentSearch | Payment search | Request body of `POST /v1/payments:search` (Part 13 §13.2): the same keys and rules as the `GET` lookup, in a body (Part 9 §9.6). | class | APX only | C |
+| Posting | Posting | An accounting write-back of a payment to a monthly-parking/AR system. | class | APX only | C |
+| PostingRequest | Posting request | Request body for the accounting write-back of a payment. | class | APX only | C |
+| ReceiptDelivery | Receipt delivery | The outcome of a receipt request (Part 13 §13.1a). | class | APX only | C |
+| ReceiptRequest | Receipt request | Asks the implementation to send the receipt for a settled payment again (Part 13 §13.1a). The `destination` travels in the body, never in a URL, and is not stored beyond the delivery. | class | APX only | C |
 
 **A.1.8.3 Specializations of the "Accounts" package**
 
@@ -1041,104 +1052,104 @@ There are no specializations in the "Accounts" package.
 
 *Table A.25 -- Associations of the "Accounts" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account | holder | Holder | Reference to the APDS RightHolder. | 0..1 | PkCommon.Reference |  |
-| Account | credentials | Credentials | The account's CredentialRecords (Part 21), when the server claims `apx-credentials` — additive; `cardNumber` and `plates` remain the APDS-only summary. | 0..* | PkCommon.Reference |  |
-| Account | balance | Balance | Current balance due. | 0..1 | Rates.AmountInCurrency |  |
-| Account | places | Places | HierarchyElement subtree roots this account is valid at. On aggregating implementations (one endpoint fronting many locations) this is how consumers attribute the account to its site(s); results of place-less account lookups MUST stay within the caller's `apx_places` grant (Part 13 §13.5). | 0..* | PkCommon.Reference |  |
-| Account | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| Account | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| PaymentDetail | rateSold.rateTable | Rate table | The APDS RateTable at the version applied, when known. | 0..1 | PkCommon.VersionedReference |  |
-| PaymentDetail | lines | Lines | The itemization, as APDS `PaymentLine`s (by `$ref`, never re-shaped). Each line's code is its `idCode`: a definedValue of `apx-payment-line-codes` (Part 11) or an implementer code. A line coded `validation` has `paymentType: validation` and its `value` is the value the validation offset (not money collected); every other line has `paymentType: payment`, and a reduction (`discount`) is a negative `value`. The `currencyValue`s of the `paymentType: payment` lines MUST sum to the record's `amount`, in its `currencyType`; otherwise 422 `request-unprocessable` and nothing is charged. Only on a `PaymentRecord`: on a native APDS `Payment` the itemization is that Payment's own `paymentLines` and this member is absent (one store, Part 13 §13.6a). | 0..* | Rates.PaymentLine |  |
-| PaymentLink | place | Place | Site binding (Part 13 §13.5). | 1..1 | PkCommon.Reference |  |
-| PaymentLink | account | Account | The account the payment settles (or omit and use ticketNumber). | 0..1 | PkCommon.Reference |  |
-| PaymentLink | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| PaymentLink | amount | Amount | Requested amount; omit to charge the current amount due. | 0..1 | Rates.AmountInCurrency |  |
-| PaymentLink | payment | Payment | The resulting PaymentRecord once paid. | 0..1 | PkCommon.Reference |  |
-| PaymentLink | resolutionContext | Resolution context | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| PaymentLink | approval | Approval | Approval evidence, when the context's AllowedAction for the link said requiresApproval (Part 17 §17.3). | 0..1 | Control.Approval |  |
-| PaymentLink | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| PaymentLink | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| PaymentRecord | place | Place | The HierarchyElement (site) this payment is bound to. REQUIRED so every payment — in API responses and in `apx.accounts.payment.recorded.v1` events — is attributable to its location on implementations fronting many places (Part 13 §13.5). | 1..1 | PkCommon.Reference |  |
-| PaymentRecord | amount | Amount | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  |
-| PaymentRecord | refundedAmount | Refunded amount | Cumulative amount refunded so far (Part 13 §13.1a). Absent or zero = nothing refunded. When it reaches `amount` the record is `reversed`; a partial refund leaves it `approved` with this member showing what was given back. | 0..1 | Rates.AmountInCurrency | read-only |
-| PaymentRecord | account | Account | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| PaymentRecord | postings | Postings | Accounting write-backs (PARIS-style) applied for this payment. | 0..* | Accounts.Posting |  |
-| PaymentRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| Posting | newBalance | New balance | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| PostingRequest | account | Account | Account to post against when the payment isn't already account-bound. | 0..1 | PkCommon.Reference |  |
-| ReceiptDelivery | payment | Payment | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account | holder | Holder | Reference to the APDS RightHolder. | 0..1 | PkCommon.Reference |  | C |
+| Account | credentials | Credentials | The account's CredentialRecords (Part 21), when the server claims `apx-credentials` — additive; `cardNumber` and `plates` remain the APDS-only summary. | 0..* | PkCommon.Reference |  | C |
+| Account | balance | Balance | Current balance due. | 0..1 | Rates.AmountInCurrency |  | C |
+| Account | places | Places | HierarchyElement subtree roots this account is valid at. On aggregating implementations (one endpoint fronting many locations) this is how consumers attribute the account to its site(s); results of place-less account lookups MUST stay within the caller's `apx_places` grant (Part 13 §13.5). | 0..* | PkCommon.Reference |  | C |
+| Account | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| Account | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| PaymentDetail | rateSold.rateTable | Rate table | The APDS RateTable at the version applied, when known. | 0..1 | PkCommon.VersionedReference |  | B |
+| PaymentDetail | lines | Lines | The itemization, as APDS `PaymentLine`s (by `$ref`, never re-shaped). Each line's code is its `idCode`: a definedValue of `apx-payment-line-codes` (Part 11) or an implementer code. A line coded `validation` has `paymentType: validation` and its `value` is the value the validation offset (not money collected); every other line has `paymentType: payment`, and a reduction (`discount`) is a negative `value`. The `currencyValue`s of the `paymentType: payment` lines MUST sum to the record's `amount`, in its `currencyType`; otherwise 422 `request-unprocessable` and nothing is charged. Only on a `PaymentRecord`: on a native APDS `Payment` the itemization is that Payment's own `paymentLines` and this member is absent (one store, Part 13 §13.6a). | 0..* | Rates.PaymentLine |  | B |
+| PaymentLink | place | Place | Site binding (Part 13 §13.5). | 1..1 | PkCommon.Reference |  | C |
+| PaymentLink | account | Account | The account the payment settles (or omit and use ticketNumber). | 0..1 | PkCommon.Reference |  | C |
+| PaymentLink | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| PaymentLink | amount | Amount | Requested amount; omit to charge the current amount due. | 0..1 | Rates.AmountInCurrency |  | C |
+| PaymentLink | payment | Payment | The resulting PaymentRecord once paid. | 0..1 | PkCommon.Reference |  | C |
+| PaymentLink | resolutionContext | Resolution context | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| PaymentLink | approval | Approval | Approval evidence, when the context's AllowedAction for the link said requiresApproval (Part 17 §17.3). | 0..1 | Control.Approval |  | C |
+| PaymentLink | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| PaymentLink | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| PaymentRecord | place | Place | The HierarchyElement (site) this payment is bound to. REQUIRED so every payment — in API responses and in `apx.accounts.payment.recorded.v1` events — is attributable to its location on implementations fronting many places (Part 13 §13.5). | 1..1 | PkCommon.Reference |  | C |
+| PaymentRecord | amount | Amount | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  | C |
+| PaymentRecord | refundedAmount | Refunded amount | Cumulative amount refunded so far (Part 13 §13.1a). Absent or zero = nothing refunded. When it reaches `amount` the record is `reversed`; a partial refund leaves it `approved` with this member showing what was given back. | 0..1 | Rates.AmountInCurrency | read-only | C |
+| PaymentRecord | account | Account | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| PaymentRecord | postings | Postings | Accounting write-backs (PARIS-style) applied for this payment. | 0..* | Accounts.Posting |  | C |
+| PaymentRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| Posting | newBalance | New balance | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| PostingRequest | account | Account | Account to post against when the payment isn't already account-bound. | 0..1 | PkCommon.Reference |  | C |
+| ReceiptDelivery | payment | Payment | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
 
 **A.1.8.5 Attributes of the "Accounts" package**
 
 *Table A.26 -- Attributes of the "Accounts" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Account | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid |  |
-| Account | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer |  |
-| Account | name | Name | Name in natural language. | 0..1 | String |  |
-| Account | phone | Phone | The contact phone number on file, personal data returned only under `apx.accounts:read` (Part 9 §9.6). † | 0..1 | String |  |
-| Account | email | Email | Contact e-mail on file. Personal data under the same Part 9 §9.6 minimization rule as `phone`: returned only under `apx.accounts:read` (Part 13 §13.1). | 0..1 | String |  |
-| Account | cardNumber | Card number | Access credential number (NOT a payment card PAN). | 0..1 | String |  |
-| Account | plates | Plates | The licence plates registered to the account. † | 0..* | String |  |
-| Account | accountStatus | Account status | Whether the account is enabled for use. † | 1..1 | Account.accountStatus (enumeration) |  |
-| AccountSearch | name | Name | Name in natural language. | 0..1 | String |  |
-| AccountSearch | phone | Phone | A phone number to look accounts up by. † | 0..1 | String |  |
-| AccountSearch | email | Email | An e-mail address to look accounts up by. † | 0..1 | String |  |
-| AccountSearch | card | Card | Truncated card digits only (two to four); more is 422 `personal-data-not-permitted`. | 0..1 | String |  |
-| AccountSearch | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  |
-| AccountSearch | place | Place | HierarchyElements that narrow the lookup to accounts valid at them. † | 0..* | Uuid |  |
-| AccountSearch | page | Page | Pagination information for this page of results. | 0..1 | Integer |  |
-| PaymentDetail | rateSold | Rate sold | The rate the vendor sold, as the vendor names it. | 0..1 | Structure (members below) |  |
-| PaymentDetail | rateSold.id | Id | The vendor's rate id, or the APDS RateTable id when the deck is the source. | 0..1 | String |  |
-| PaymentDetail | rateSold.name | Name | Name in natural language. | 0..1 | String |  |
-| PaymentDetail | rateSold.product | Product | The kind of product the rate sold. † | 0..1 | PaymentDetail.rateSold.product (enumeration) |  |
-| PaymentDetail | rateSold.class | Class | How the price of the rate sold was arrived at. † | 0..1 | PaymentDetail.rateSold.class (enumeration) |  |
-| PaymentLink | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| PaymentLink | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| PaymentLink | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| PaymentLink | channel | Channel | Delivery channel (sms \| email \| other implementer code list). | 1..1 | String |  |
-| PaymentLink | sentTo | Sent to | Masked destination (e.g. "+1•••••••4567"). PII-minimized. | 0..1 | String |  |
-| PaymentLink | status | Status | The link's lifecycle state (Part 13 §13.1a). † | 1..1 | PaymentLink.status (enumeration) | read-only |
-| PaymentLink | expiresAt | Expires at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| PaymentLink | correlationId | Correlation id | Identifier that links related requests and records. | 0..1 | Uuid |  |
-| PaymentLink | resolutionContextVersion | Resolution context version | The `version` of the ResolutionContext whose allowed actions this write was checked against, recorded by the server so the decision stays reconstructible after the context is recomputed or expires (Part 17 §17.2). | 0..1 | Integer | read-only |
-| PaymentLinkCancel | reason | Reason | Why the link was cancelled (implementer code list, e.g. wrongRecipient, paidOtherwise). | 0..1 | String |  |
-| PaymentLinkCancel | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| PaymentRecord | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| PaymentRecord | transactionID | Transaction ID | The transaction identifier of the payment, returned when it is taken (Part 13 §13.1). † | 1..1 | String | read-only |
-| PaymentRecord | dateCollected | Date collected | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime | read-only |
-| PaymentRecord | meansOfPayment | Means of payment | How the customer paid, in APDS's own vocabulary (`MeansOfPaymentEnum`, which APDS uses for the means a place accepts). A card whose credit or debit type the payment layer does not report is `unknown`. | 0..1 | Rates.MeansOfPaymentEnum |  |
-| PaymentRecord | channel | Channel | Where the payment was captured. `lane` = a lane device; `payStation` = a pay-on-foot or pay station; `agent` = a person on the implementer's own PCI-scoped terminal; `autoAttendant` = a PCI-compliant IVR that captures the card out of band; `online` = web or mobile app. APX never carries PANs, whichever channel is used. | 0..1 | PaymentRecord.channel (enumeration) |  |
-| PaymentRecord | paymentStatus | Payment status | The payment layer's answer. `approved` = approved (for a hold, see `captureStatus`); `declined` = refused by the payment layer; `reversed` = a hold voided, or a payment refunded in full. Transitions per Part 13 §13.1a. | 1..1 | PaymentRecord.paymentStatus (enumeration) | read-only |
-| PaymentRecord | captureStatus | Capture status | Whether an approved payment's funds have been collected (Part 13 §13.1a). `authorized` = a hold: the payment layer approved an authorization-only request (`captureLater: true`), funds are held, nothing is collected yet; settled by `POST /v1/payments/{id}/capture` or released by `…/void`. `captured` = collected. Absent = `captured` (a sale). A hold is returned to the caller that created it, but is not listed by `GET /v1/payments` unless asked for, is not published on `apx.accounts.payment.recorded.v1`, and is not materialized as an APDS Payment until captured. | 0..1 | PaymentRecord.captureStatus (enumeration) | read-only |
-| PaymentRecord | captureLater | Capture later | Create-time intent: `true` asks for authorization only (the record is created `paymentStatus: approved`, `captureStatus: authorized` and is settled later by `POST /v1/payments/{id}/capture` or released by `…/void`). Absent or `false` = sale (authorize and capture at once). A server that does not model an authorization lifecycle refuses `true` with 422 `request-unprocessable` (Part 13 §13.1a). | 0..1 | Boolean |  |
-| PaymentRecord | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| PaymentRecord | cardLast4 | Card last4 | Truncated payment-card digits (PCI-permitted). For transient parkers with no LPR and no readable ticket, this is often the ONLY key a caller can provide — the lookup of last resort. | 0..1 | String |  |
-| PaymentSearch | ticketLast4 | Ticket last4 | The last four digits of the ticket number, a truncated key limited to the last 8 hours without a date (Part 13 §13.2). † | 0..1 | String |  |
-| PaymentSearch | cardLast4 | Card last4 | The last four digits of the payment card, a truncated key limited to the last 8 hours without a date (Part 13 §13.2). † | 0..1 | String |  |
-| PaymentSearch | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| PaymentSearch | account | Account | The identifier of an account whose payments are sought (Part 13 §13.2). † | 0..1 | Uuid |  |
-| PaymentSearch | date | Date | The date the payments were made, narrowing a keyed query. † | 0..1 | Date |  |
-| PaymentSearch | place | Place | HierarchyElements that narrow a keyed query to payments bound to them. † | 0..* | Uuid |  |
-| PaymentSearch | captureStatus | Capture status | Whether to return only holds or only collected payments; holds are excluded unless asked for (Part 13 §13.2). † | 0..1 | PaymentSearch.captureStatus (enumeration) |  |
-| PaymentSearch | page | Page | Pagination information for this page of results. | 0..1 | Integer |  |
-| Posting | confirmationNumber | Confirmation number | The confirmation number the accounting system returned for the posting. † | 1..1 | String |  |
-| Posting | accountUpdated | Account updated | Whether the accounting system updated the account. † | 1..1 | Boolean |  |
-| Posting | postedTo | Posted to | Target accounting system identifier (e.g. "paris"). | 0..1 | String |  |
-| Posting | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| PostingRequest | postedTo | Posted to | Target accounting system identifier; server default applies when omitted. | 0..1 | String |  |
-| PostingRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ReceiptDelivery | channel | Channel | The channel the receipt was sent by. † | 1..1 | ReceiptDelivery.channel (enumeration) |  |
-| ReceiptDelivery | status | Status | Whether the receipt is queued, sent or failed. † | 1..1 | ReceiptDelivery.status (enumeration) |  |
-| ReceiptDelivery | link | Link | For `channel` = `link`, the receipt's short-lived URL. | 0..1 | Url |  |
-| ReceiptDelivery | requestedAt | Requested at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ReceiptRequest | channel | Channel | `print` re-prints at the device the payment was taken on; `link` returns a short-lived URL for the agent to read out or forward. | 1..1 | ReceiptRequest.channel (enumeration) |  |
-| ReceiptRequest | destination | Destination | The e-mail address or E.164 number for `email` and `sms`; ignored for `print` and `link`. | 0..1 | String |  |
-| ReceiptRequest | agent | Agent | The agent who asked for the receipt to be re-sent, for the audit record. † | 0..1 | String |  |
-| ReceiptRequest | correlationId | Correlation id | Identifier that links related requests and records. | 0..1 | Uuid |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Account | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid |  | C |
+| Account | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer |  | C |
+| Account | name | Name | Name in natural language. | 0..1 | String |  | C |
+| Account | phone | Phone | The contact phone number on file, personal data returned only under `apx.accounts:read` (Part 9 §9.6). † | 0..1 | String |  | C |
+| Account | email | Email | Contact e-mail on file. Personal data under the same Part 9 §9.6 minimization rule as `phone`: returned only under `apx.accounts:read` (Part 13 §13.1). | 0..1 | String |  | C |
+| Account | cardNumber | Card number | Access credential number (NOT a payment card PAN). | 0..1 | String |  | C |
+| Account | plates | Plates | The licence plates registered to the account. † | 0..* | String |  | C |
+| Account | accountStatus | Account status | Whether the account is enabled for use. † | 1..1 | Account.accountStatus (enumeration) |  | C |
+| AccountSearch | name | Name | Name in natural language. | 0..1 | String |  | C |
+| AccountSearch | phone | Phone | A phone number to look accounts up by. † | 0..1 | String |  | C |
+| AccountSearch | email | Email | An e-mail address to look accounts up by. † | 0..1 | String |  | C |
+| AccountSearch | card | Card | Truncated card digits only (two to four); more is 422 `personal-data-not-permitted`. | 0..1 | String |  | C |
+| AccountSearch | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  | C |
+| AccountSearch | place | Place | HierarchyElements that narrow the lookup to accounts valid at them. † | 0..* | Uuid |  | C |
+| AccountSearch | page | Page | Pagination information for this page of results. | 0..1 | Integer |  | C |
+| PaymentDetail | rateSold | Rate sold | The rate the vendor sold, as the vendor names it. | 0..1 | Structure (members below) |  | B |
+| PaymentDetail | rateSold.id | Id | The vendor's rate id, or the APDS RateTable id when the deck is the source. | 0..1 | String |  | B |
+| PaymentDetail | rateSold.name | Name | Name in natural language. | 0..1 | String |  | B |
+| PaymentDetail | rateSold.product | Product | The kind of product the rate sold. † | 0..1 | PaymentDetail.rateSold.product (enumeration) |  | B |
+| PaymentDetail | rateSold.class | Class | How the price of the rate sold was arrived at. † | 0..1 | PaymentDetail.rateSold.class (enumeration) |  | B |
+| PaymentLink | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| PaymentLink | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| PaymentLink | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| PaymentLink | channel | Channel | Delivery channel (sms \| email \| other implementer code list). | 1..1 | String |  | C |
+| PaymentLink | sentTo | Sent to | Masked destination (e.g. "+1•••••••4567"). PII-minimized. | 0..1 | String |  | C |
+| PaymentLink | status | Status | The link's lifecycle state (Part 13 §13.1a). † | 1..1 | PaymentLink.status (enumeration) | read-only | C |
+| PaymentLink | expiresAt | Expires at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| PaymentLink | correlationId | Correlation id | Identifier that links related requests and records. | 0..1 | Uuid |  | C |
+| PaymentLink | resolutionContextVersion | Resolution context version | The `version` of the ResolutionContext whose allowed actions this write was checked against, recorded by the server so the decision stays reconstructible after the context is recomputed or expires (Part 17 §17.2). | 0..1 | Integer | read-only | C |
+| PaymentLinkCancel | reason | Reason | Why the link was cancelled (implementer code list, e.g. wrongRecipient, paidOtherwise). | 0..1 | String |  | C |
+| PaymentLinkCancel | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| PaymentRecord | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| PaymentRecord | transactionID | Transaction ID | The transaction identifier of the payment, returned when it is taken (Part 13 §13.1). † | 1..1 | String | read-only | C |
+| PaymentRecord | dateCollected | Date collected | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime | read-only | C |
+| PaymentRecord | meansOfPayment | Means of payment | How the customer paid, in APDS's own vocabulary (`MeansOfPaymentEnum`, which APDS uses for the means a place accepts). A card whose credit or debit type the payment layer does not report is `unknown`. | 0..1 | Rates.MeansOfPaymentEnum |  | C |
+| PaymentRecord | channel | Channel | Where the payment was captured. `lane` = a lane device; `payStation` = a pay-on-foot or pay station; `agent` = a person on the implementer's own PCI-scoped terminal; `autoAttendant` = a PCI-compliant IVR that captures the card out of band; `online` = web or mobile app. APX never carries PANs, whichever channel is used. | 0..1 | PaymentRecord.channel (enumeration) |  | C |
+| PaymentRecord | paymentStatus | Payment status | The payment layer's answer. `approved` = approved (for a hold, see `captureStatus`); `declined` = refused by the payment layer; `reversed` = a hold voided, or a payment refunded in full. Transitions per Part 13 §13.1a. | 1..1 | PaymentRecord.paymentStatus (enumeration) | read-only | C |
+| PaymentRecord | captureStatus | Capture status | Whether an approved payment's funds have been collected (Part 13 §13.1a). `authorized` = a hold: the payment layer approved an authorization-only request (`captureLater: true`), funds are held, nothing is collected yet; settled by `POST /v1/payments/{id}/capture` or released by `…/void`. `captured` = collected. Absent = `captured` (a sale). A hold is returned to the caller that created it, but is not listed by `GET /v1/payments` unless asked for, is not published on `apx.accounts.payment.recorded.v1`, and is not materialized as an APDS Payment until captured. | 0..1 | PaymentRecord.captureStatus (enumeration) | read-only | C |
+| PaymentRecord | captureLater | Capture later | Create-time intent: `true` asks for authorization only (the record is created `paymentStatus: approved`, `captureStatus: authorized` and is settled later by `POST /v1/payments/{id}/capture` or released by `…/void`). Absent or `false` = sale (authorize and capture at once). A server that does not model an authorization lifecycle refuses `true` with 422 `request-unprocessable` (Part 13 §13.1a). | 0..1 | Boolean |  | C |
+| PaymentRecord | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| PaymentRecord | cardLast4 | Card last4 | Truncated payment-card digits (PCI-permitted). For transient parkers with no LPR and no readable ticket, this is often the ONLY key a caller can provide — the lookup of last resort. | 0..1 | String |  | C |
+| PaymentSearch | ticketLast4 | Ticket last4 | The last four digits of the ticket number, a truncated key limited to the last 8 hours without a date (Part 13 §13.2). † | 0..1 | String |  | C |
+| PaymentSearch | cardLast4 | Card last4 | The last four digits of the payment card, a truncated key limited to the last 8 hours without a date (Part 13 §13.2). † | 0..1 | String |  | C |
+| PaymentSearch | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| PaymentSearch | account | Account | The identifier of an account whose payments are sought (Part 13 §13.2). † | 0..1 | Uuid |  | C |
+| PaymentSearch | date | Date | The date the payments were made, narrowing a keyed query. † | 0..1 | Date |  | C |
+| PaymentSearch | place | Place | HierarchyElements that narrow a keyed query to payments bound to them. † | 0..* | Uuid |  | C |
+| PaymentSearch | captureStatus | Capture status | Whether to return only holds or only collected payments; holds are excluded unless asked for (Part 13 §13.2). † | 0..1 | PaymentSearch.captureStatus (enumeration) |  | C |
+| PaymentSearch | page | Page | Pagination information for this page of results. | 0..1 | Integer |  | C |
+| Posting | confirmationNumber | Confirmation number | The confirmation number the accounting system returned for the posting. † | 1..1 | String |  | C |
+| Posting | accountUpdated | Account updated | Whether the accounting system updated the account. † | 1..1 | Boolean |  | C |
+| Posting | postedTo | Posted to | Target accounting system identifier (e.g. "paris"). | 0..1 | String |  | C |
+| Posting | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| PostingRequest | postedTo | Posted to | Target accounting system identifier; server default applies when omitted. | 0..1 | String |  | C |
+| PostingRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ReceiptDelivery | channel | Channel | The channel the receipt was sent by. † | 1..1 | ReceiptDelivery.channel (enumeration) |  | C |
+| ReceiptDelivery | status | Status | Whether the receipt is queued, sent or failed. † | 1..1 | ReceiptDelivery.status (enumeration) |  | C |
+| ReceiptDelivery | link | Link | For `channel` = `link`, the receipt's short-lived URL. | 0..1 | Url |  | C |
+| ReceiptDelivery | requestedAt | Requested at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ReceiptRequest | channel | Channel | `print` re-prints at the device the payment was taken on; `link` returns a short-lived URL for the agent to read out or forward. | 1..1 | ReceiptRequest.channel (enumeration) |  | C |
+| ReceiptRequest | destination | Destination | The e-mail address or E.164 number for `email` and `sms`; ignored for `print` and `link`. | 0..1 | String |  | C |
+| ReceiptRequest | agent | Agent | The agent who asked for the receipt to be re-sent, for the audit record. † | 0..1 | String |  | C |
+| ReceiptRequest | correlationId | Correlation id | Identifier that links related requests and records. | 0..1 | Uuid |  | C |
 
 ### A.1.9 "Lpr" package
 
@@ -1150,14 +1161,14 @@ There are no specializations in the "Accounts" package.
 
 *Table A.27 -- Classes of the "Lpr" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| AttributeRead | Attribute read | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | class | Offered for later: AttributeRead (Tier 1) |
-| LaneCameras | Lane cameras | The LPR cameras on a lane and which way each one faces (Part 13 §13.3a(5)). Carried on an APDS VehicularAccess as the Level B decoration `apds-ext:apx:lane-cameras@1.0` in its `extensions` container (Part 4 §4.3). Facing is relative to the facility, not to the lane's mode, so it holds on `reversible` lanes. Describes the setup only; APX derives nothing from it. | class | Offered for later: VehicularAccess (Tier 2), LaneCamera (Tier 2), CameraFacingEnum (Tier 2) |
-| LprRead | Lpr read | One plate read joined with its ticket/session context. | class | Offered for later: ImageTypeEnum (Tier 2) |
-| LprReadDetail | Lpr read detail | What a modern LPR camera knows beyond the plate string and one overall score (Part 13 §13.3a). Carried on the ingested APDS Observation as the Level B decoration `apds-ext:apx:lpr-read@1.0` in its `extensions` container (Part 4 §4.3 — plain APDS consumers ignore it), and projected on `LprRead.detail` and `PlateCandidate.detail`. Every field optional; each recognized attribute carries its own confidence. APDS's `vehicleAncillaryIdentification` (country, stateProvince, make, model, color) remains the APDS-visible copy of the winning values; this block adds the per-attribute confidence, the candidates that lost, and the passage geometry APDS has no fields for. | class | Offered for later: ObservationElement (Tier 1), AlternateRead (Tier 1), ReadReview (Tier 2), Image (Tier 2), ImageRegion (Tier 2), ReadAttributeEnum (Tier 1), VehicleMovementEnum (Tier 1), PlateFaceEnum (Tier 2), ReadReviewStateEnum (Tier 2) |
-| LprReadSearch | Lpr read search | Request body of `POST /v1/lpr/reads:search` (Part 13 §13.3): the same keys as the `GET` lookup, carried in a body so a plate never enters a URL that proxies and access logs keep (Part 9 §9.6). At least one of `plate`, `ticket`, `observation`, or `session` is REQUIRED. | class | APX only |
-| PlateCorrection | Plate correction | Request body of `PUT /v1/lpr/reads/{observation}/plate` (Part 13 §13.3a(4a)): a reviewer's decision on one read. `confirmed` keeps the engine's values; `corrected` replaces them with the ones given; `rejected` marks the read unusable for pairing and enforcement. `plate`, `country`, and `stateProvince` belong to `corrected` only: sent with another decision they are 422 `request-unprocessable`. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| AttributeRead | Attribute read | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | class | Offered for later: AttributeRead (Tier 1) | B |
+| LaneCameras | Lane cameras | The LPR cameras on a lane and which way each one faces (Part 13 §13.3a(5)). Carried on an APDS VehicularAccess as the Level B decoration `apds-ext:apx:lane-cameras@1.0` in its `extensions` container (Part 4 §4.3). Facing is relative to the facility, not to the lane's mode, so it holds on `reversible` lanes. Describes the setup only; APX derives nothing from it. | class | Offered for later: VehicularAccess (Tier 2), LaneCamera (Tier 2), CameraFacingEnum (Tier 2) | B |
+| LprRead | Lpr read | One plate read joined with its ticket/session context. | class | Offered for later: ImageTypeEnum (Tier 2) | C |
+| LprReadDetail | Lpr read detail | What a modern LPR camera knows beyond the plate string and one overall score (Part 13 §13.3a). Carried on the ingested APDS Observation as the Level B decoration `apds-ext:apx:lpr-read@1.0` in its `extensions` container (Part 4 §4.3 — plain APDS consumers ignore it), and projected on `LprRead.detail` and `PlateCandidate.detail`. Every field optional; each recognized attribute carries its own confidence. APDS's `vehicleAncillaryIdentification` (country, stateProvince, make, model, color) remains the APDS-visible copy of the winning values; this block adds the per-attribute confidence, the candidates that lost, and the passage geometry APDS has no fields for. | class | Offered for later: ObservationElement (Tier 1), AlternateRead (Tier 1), ReadReview (Tier 2), Image (Tier 2), ImageRegion (Tier 2), ReadAttributeEnum (Tier 1), VehicleMovementEnum (Tier 1), PlateFaceEnum (Tier 2), ReadReviewStateEnum (Tier 2) | B |
+| LprReadSearch | Lpr read search | Request body of `POST /v1/lpr/reads:search` (Part 13 §13.3): the same keys as the `GET` lookup, carried in a body so a plate never enters a URL that proxies and access logs keep (Part 9 §9.6). At least one of `plate`, `ticket`, `observation`, or `session` is REQUIRED. | class | APX only | C |
+| PlateCorrection | Plate correction | Request body of `PUT /v1/lpr/reads/{observation}/plate` (Part 13 §13.3a(4a)): a reviewer's decision on one read. `confirmed` keeps the engine's values; `corrected` replaces them with the ones given; `rejected` marks the read unusable for pairing and enforcement. `plate`, `country`, and `stateProvince` belong to `corrected` only: sent with another decision they are 422 `request-unprocessable`. | class | APX only | C |
 
 **A.1.9.3 Specializations of the "Lpr" package**
 
@@ -1167,89 +1178,89 @@ There are no specializations in the "Lpr" package.
 
 *Table A.28 -- Associations of the "Lpr" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| LprRead | place | Place | The HierarchyElement (site) where the read occurred. REQUIRED so cross-lookups and `apx.data.observation.created.v1` consumers can always attribute the read to its location (Part 13 §13.5). | 1..1 | PkCommon.Reference |  |
-| LprRead | detail | Detail | Further detail, in free text. | 0..1 | Lpr.LprReadDetail |  |
-| LprRead | observation | Observation | The underlying APDS Observation. | 0..1 | PkCommon.Reference |  |
-| LprRead | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| LprRead | lane | Lane | The VehicularAccess (lane) the read was taken at, when the Observation's `elementIds` reference one. Whether the read was an entry or an exit is `detail.accessEvent` (Part 13 §13.3a(4)); the lane used does not decide it. | 0..1 | PkCommon.Reference |  |
-| LprRead | recentReservations | Recent reservations | The same customer's last 10 reservations (newest first) — customer resolved from the plate via the account registry or the reservation's own vehicle credentials. | 0..10 | Reservations.ReservationSummary |  |
-| LprRead | extensions | Extensions | The underlying Observation's `extensions`, projected minus the `apds-ext:apx:lpr-read@1.0` block (which is `detail`), so vendor keys preserved on ingest are visible here (Part 13 §13.3a, Part 4 §4.3). | 0..1 | Common.Extensions |  |
-| LprReadDetail | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | country | Country | Plate issuing country (APDS VehicleAncillaryIdentification.country vocabulary). | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | stateProvince | State province | Plate issuing state/province (APDS VehicleAncillaryIdentification.stateProvince vocabulary). | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | plateCategory | Plate category | The plate's category where the issuing country uses one (e.g. the prefix on some Gulf-state plates). Absent where the country has none. | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | make | Make | Vehicle make. | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | model | Model | Vehicle model. | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | color | Color | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | bodyType | Body type | The engine's own vehicle class label (SUV, sedan, pickup, bus, truck…), carried as the engine reports it and not mapped to a standard list. | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | review.original.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | review.original.country | Country | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | 0..1 | Lpr.AttributeRead |  |
-| LprReadDetail | review.original.stateProvince | State province | State or province that issued the plate. | 0..1 | Lpr.AttributeRead |  |
-| PlateCorrection | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| LprRead | place | Place | The HierarchyElement (site) where the read occurred. REQUIRED so cross-lookups and `apx.data.observation.created.v1` consumers can always attribute the read to its location (Part 13 §13.5). | 1..1 | PkCommon.Reference |  | C |
+| LprRead | detail | Detail | Further detail, in free text. | 0..1 | Lpr.LprReadDetail |  | C |
+| LprRead | observation | Observation | The underlying APDS Observation. | 0..1 | PkCommon.Reference |  | C |
+| LprRead | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| LprRead | lane | Lane | The VehicularAccess (lane) the read was taken at, when the Observation's `elementIds` reference one. Whether the read was an entry or an exit is `detail.accessEvent` (Part 13 §13.3a(4)); the lane used does not decide it. | 0..1 | PkCommon.Reference |  | C |
+| LprRead | recentReservations | Recent reservations | The same customer's last 10 reservations (newest first) — customer resolved from the plate via the account registry or the reservation's own vehicle credentials. | 0..10 | Reservations.ReservationSummary |  | C |
+| LprRead | extensions | Extensions | The underlying Observation's `extensions`, projected minus the `apds-ext:apx:lpr-read@1.0` block (which is `detail`), so vendor keys preserved on ingest are visible here (Part 13 §13.3a, Part 4 §4.3). | 0..1 | Common.Extensions |  | C |
+| LprReadDetail | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | country | Country | Plate issuing country (APDS VehicleAncillaryIdentification.country vocabulary). | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | stateProvince | State province | Plate issuing state/province (APDS VehicleAncillaryIdentification.stateProvince vocabulary). | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | plateCategory | Plate category | The plate's category where the issuing country uses one (e.g. the prefix on some Gulf-state plates). Absent where the country has none. | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | make | Make | Vehicle make. | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | model | Model | Vehicle model. | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | color | Color | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | bodyType | Body type | The engine's own vehicle class label (SUV, sedan, pickup, bus, truck…), carried as the engine reports it and not mapped to a standard list. | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | review.original.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | review.original.country | Country | One recognized attribute with its own confidence (0–1, APDS Confidence scale). | 0..1 | Lpr.AttributeRead |  | B |
+| LprReadDetail | review.original.stateProvince | State province | State or province that issued the plate. | 0..1 | Lpr.AttributeRead |  | B |
+| PlateCorrection | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.9.5 Attributes of the "Lpr" package**
 
 *Table A.29 -- Attributes of the "Lpr" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AttributeRead | value | Value | The recognised value; for plate, country, state, make, model and colour it equals the value carried in the observed credential or vehicle ancillary identification. † | 1..1 | String |  |
-| AttributeRead | confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  |
-| LaneCameras | cameras | Cameras | The LPR cameras on the lane, each with its identifier and the way it faces. † | 1..* | Structure (members below) |  |
-| LaneCameras | cameras.cameraId | Camera id | The camera, as `Image.cameraID` names it on its reads. MUST be unique within the Place. | 1..1 | String |  |
-| LaneCameras | cameras.faces | Faces | `inward` — looking into the facility, the way entering traffic travels (reads the rear plates of entering vehicles); `outward` — looking out of it, the way exiting traffic travels (reads the rear plates of exiting vehicles). | 1..1 | LaneCameras.cameras.faces (enumeration) |  |
-| LprRead | plate | Plate | Vehicle license plate text as read or entered. | 1..1 | String |  |
-| LprRead | confidence | Confidence | Overall read accuracy (APDS 4.1 Confidence.overallConfidence). Per-attribute confidences are in `detail`. | 0..1 | Decimal |  |
-| LprRead | laneTravel | Lane travel | DEPRECATED since 0.12.0, removed at 1.0. APX no longer derives direction; use `detail.accessEvent` (entry \| exit), which the LPR system reports (Part 13 §13.3a(4)). Servers SHOULD return `unknown`. | 0..1 | LprRead.laneTravel (enumeration) | read-only, deprecated |
-| LprRead | observationDateTime | Observation date time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| LprRead | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| LprRead | imageLink | Image link | Screenshot/still of the read (APDS Image). Absent when no image was taken or the imagery has been purged (see `purgedImagery`). The preferred still; every unpurged image is in `images[]`. | 0..1 | PkCommon.Url |  |
-| LprRead | images | Images | Every unpurged image of the read (Part 13 §13.3c), by kind: the APDS `ImageTypeEnum` values plus `plateExtended` (a wider crop around the plate) and `context` (the scene around the vehicle, wider than the overview), carried as `imageType` strings until APDS adds them. Same access and purge rules as `imageLink`. | 0..* | Structure (members below) |  |
-| LprRead | images.id | Id | The APDS Image id. | 1..1 | String |  |
-| LprRead | images.imageType | Image type | `overview`, `plate` (APDS ImageTypeEnum), `plateExtended`, `context`, or an implementer kind. | 0..1 | String |  |
-| LprRead | images.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| LprRead | images.cameraId | Camera id | The camera that captured the image, as `Image.cameraID` names it (Part 13 §13.3a(5)). † | 0..1 | String |  |
-| LprRead | cameraId | Camera id | The capturing camera (APDS Image.cameraID), opaque. | 0..1 | String |  |
-| LprRead | purgedImagery | Purged imagery | True when imagery for this read existed and was purged under the published retention schedule (Part 13 §13.3b), so a consumer can tell "picture purged" from "no picture taken". Absent or false otherwise. | 0..1 | Boolean | read-only |
-| LprReadDetail | alternateReads | Alternate reads | The other candidate plate strings the engine considered for this capture, best first — kept so a correction (Part 17 §17.5) can pick a loser. | 0..* | Structure (members below) |  |
-| LprReadDetail | alternateReads.plate | Plate | Vehicle license plate text as read or entered. | 1..1 | String |  |
-| LprReadDetail | alternateReads.stateProvince | State province | State or province that issued the plate. | 0..1 | String |  |
-| LprReadDetail | alternateReads.confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  |
-| LprReadDetail | frameReads | Frame reads | How many frames read this plate as the vehicle passed. Engines need at least two to call `movement`, so a camera that sees only one of the vehicle's plates still reports it (Part 13 §13.3a(3)). | 0..1 | Integer |  |
-| LprReadDetail | platesRead | Plates read | How many distinct plates of the vehicle were read in the passage (1 = one plate; 2 = front and rear). | 0..1 | Integer |  |
-| LprReadDetail | plateFace | Plate face | Which plate of the vehicle was read, for engines that can tell. | 0..1 | LprReadDetail.plateFace (enumeration) |  |
-| LprReadDetail | plateBox | Plate box | The plate's position in the camera frame, as fractions 0–1 of the frame's height (`top`, `bottom`) and width (`left`, `right`), so it survives image resizing. | 0..1 | Structure (members below) |  |
-| LprReadDetail | plateBox.top | Top | The top edge of the plate, as a fraction 0–1 of the frame's height. † | 1..1 | Decimal |  |
-| LprReadDetail | plateBox.left | Left | The left edge of the plate, as a fraction 0–1 of the frame's width. † | 1..1 | Decimal |  |
-| LprReadDetail | plateBox.bottom | Bottom | The bottom edge of the plate, as a fraction 0–1 of the frame's height. † | 1..1 | Decimal |  |
-| LprReadDetail | plateBox.right | Right | The right edge of the plate, as a fraction 0–1 of the frame's width. † | 1..1 | Decimal |  |
-| LprReadDetail | movement | Movement | The vehicle's motion relative to the camera: toward it, away from it, or stopped. A camera fact, not a statement about the facility. `approaching` and `receding` are deprecated synonyms of `toward` and `away` — accepted until 1.0; writers SHOULD send the new values (Part 13 §13.3a(3)). | 0..1 | LprReadDetail.movement (enumeration) |  |
-| LprReadDetail | speed | Speed | Vehicle speed in km/h when the engine measures it; absent otherwise, never a sentinel such as -1. | 0..1 | Decimal |  |
-| LprReadDetail | accessEvent | Access event | Whether this read was a vehicle entering or leaving the facility, as reported by the LPR system — not the lane's configured purpose (the lane's APDS `accessType`), and never inferred by the APX server. Absent means `unknown`. The LPR system MAY revise it through `PUT /v1/lpr/reads/{observation}/access-event` (Part 13 §13.3a(4)). | 0..1 | LprReadDetail.accessEvent (enumeration) |  |
-| LprReadDetail | captureGroup | Capture group | Opaque id linking the reads of one vehicle's passage — several frames, and one camera or several (e.g. front plate and rear plate) — so consumers can treat them as one event. Reads of one group SHOULD carry the same `accessEvent` (Part 13 §13.3a(6)). | 0..1 | String |  |
-| LprReadDetail | engine | Engine | Recognition engine/vendor identifier, opaque (for confidence calibration downstream). | 0..1 | String |  |
-| LprReadDetail | observationMethod | Observation method | How the observation was made (Part 13 §13.3a(9)): `video` for a camera read, which is every LPR read; a detector type for an observation made by a sensor; `manual` for one a person entered. Absent means the producer did not say. | 0..1 | LprReadDetail.observationMethod (enumeration) |  |
-| LprReadDetail | trusted | Trusted | Whether the producing system vouches for the observation as fact, so a consumer may act on it without a review of its own (Part 13 §13.3a(9)). It is the producer's statement and changes nothing in the review state: a consumer MUST treat a read whose `review.state` is `pending` or `rejected` as not trusted, whatever this member says. Absent means not stated. The single confidence of the observation stays APDS `Confidence.overallConfidence`; APX adds no second one. | 0..1 | Boolean |  |
-| LprReadDetail | review | Review | The human-review state of the read (Part 13 §13.3a(4a)): a low-confidence read, or any read in a jurisdiction that requires review, is `pending` until a reviewer confirms, corrects, or rejects it through `PUT /v1/lpr/reads/{observation}/plate`. `notRequired` is a read no rule sent to review. Absent means the implementation does not review reads. | 0..1 | Structure (members below) |  |
-| LprReadDetail | review.state | State | Where the read is in human review (Part 13 §13.3a(4a)). † | 0..1 | LprReadDetail.review.state (enumeration) |  |
-| LprReadDetail | review.reasons | Reasons | Why the read was sent to review — definedValues from `apx-read-review-reasons` (Part 11) or implementer values. | 0..* | String (code list apx-read-review-reasons) |  |
-| LprReadDetail | review.decidedTime | Decided time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| LprReadDetail | review.decidedBy | Decided by | Opaque reviewer principal. | 0..1 | String |  |
-| LprReadDetail | review.original | Original | The engine's values before the first correction, with their confidences, kept so the correction is auditable. Set by the server on the first `corrected` decision and never changed afterwards (Part 13 §13.3a(4a)). | 0..1 | Structure (members below) |  |
-| LprReadSearch | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  |
-| LprReadSearch | ticket | Ticket | A ticket number whose reads are sought. † | 0..1 | String |  |
-| LprReadSearch | observation | Observation | The identifier of an Observation whose read is sought. † | 0..1 | Uuid |  |
-| LprReadSearch | session | Session | The identifier of a Session whose reads are sought. † | 0..1 | Uuid |  |
-| LprReadSearch | place | Place | Narrow results below the grant to one HierarchyElement and its subtree. | 0..1 | Uuid |  |
-| LprReadSearch | page | Page | Pagination information for this page of results. | 0..1 | Integer |  |
-| PlateCorrection | decision | Decision | The reviewer's decision on the read. † | 1..1 | PlateCorrection.decision (enumeration) |  |
-| PlateCorrection | plate | Plate | The corrected plate. Required when `decision` is `corrected`; not allowed otherwise. | 0..1 | String |  |
-| PlateCorrection | country | Country | APDS VehicleAncillaryIdentification.country vocabulary. Only with `corrected`. | 0..1 | String |  |
-| PlateCorrection | stateProvince | State province | APDS VehicleAncillaryIdentification.stateProvince vocabulary. Only with `corrected`. | 0..1 | String |  |
-| PlateCorrection | reason | Reason | Why the action was taken. | 0..1 | String |  |
-| PlateCorrection | reviewer | Reviewer | Opaque reviewer principal (recorded as `review.decidedBy`). | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AttributeRead | value | Value | The recognised value; for plate, country, state, make, model and colour it equals the value carried in the observed credential or vehicle ancillary identification. † | 1..1 | String |  | B |
+| AttributeRead | confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  | B |
+| LaneCameras | cameras | Cameras | The LPR cameras on the lane, each with its identifier and the way it faces. † | 1..* | Structure (members below) |  | B |
+| LaneCameras | cameras.cameraId | Camera id | The camera, as `Image.cameraID` names it on its reads. MUST be unique within the Place. | 1..1 | String |  | B |
+| LaneCameras | cameras.faces | Faces | `inward` — looking into the facility, the way entering traffic travels (reads the rear plates of entering vehicles); `outward` — looking out of it, the way exiting traffic travels (reads the rear plates of exiting vehicles). | 1..1 | LaneCameras.cameras.faces (enumeration) |  | B |
+| LprRead | plate | Plate | Vehicle license plate text as read or entered. | 1..1 | String |  | C |
+| LprRead | confidence | Confidence | Overall read accuracy (APDS 4.1 Confidence.overallConfidence). Per-attribute confidences are in `detail`. | 0..1 | Decimal |  | C |
+| LprRead | laneTravel | Lane travel | DEPRECATED since 0.12.0, removed at 1.0. APX no longer derives direction; use `detail.accessEvent` (entry \| exit), which the LPR system reports (Part 13 §13.3a(4)). Servers SHOULD return `unknown`. | 0..1 | LprRead.laneTravel (enumeration) | read-only, deprecated | C |
+| LprRead | observationDateTime | Observation date time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| LprRead | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| LprRead | imageLink | Image link | Screenshot/still of the read (APDS Image). Absent when no image was taken or the imagery has been purged (see `purgedImagery`). The preferred still; every unpurged image is in `images[]`. | 0..1 | PkCommon.Url |  | C |
+| LprRead | images | Images | Every unpurged image of the read (Part 13 §13.3c), by kind: the APDS `ImageTypeEnum` values plus `plateExtended` (a wider crop around the plate) and `context` (the scene around the vehicle, wider than the overview), carried as `imageType` strings until APDS adds them. Same access and purge rules as `imageLink`. | 0..* | Structure (members below) |  | C |
+| LprRead | images.id | Id | The APDS Image id. | 1..1 | String |  | C |
+| LprRead | images.imageType | Image type | `overview`, `plate` (APDS ImageTypeEnum), `plateExtended`, `context`, or an implementer kind. | 0..1 | String |  | C |
+| LprRead | images.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| LprRead | images.cameraId | Camera id | The camera that captured the image, as `Image.cameraID` names it (Part 13 §13.3a(5)). † | 0..1 | String |  | C |
+| LprRead | cameraId | Camera id | The capturing camera (APDS Image.cameraID), opaque. | 0..1 | String |  | C |
+| LprRead | purgedImagery | Purged imagery | True when imagery for this read existed and was purged under the published retention schedule (Part 13 §13.3b), so a consumer can tell "picture purged" from "no picture taken". Absent or false otherwise. | 0..1 | Boolean | read-only | C |
+| LprReadDetail | alternateReads | Alternate reads | The other candidate plate strings the engine considered for this capture, best first — kept so a correction (Part 17 §17.5) can pick a loser. | 0..* | Structure (members below) |  | B |
+| LprReadDetail | alternateReads.plate | Plate | Vehicle license plate text as read or entered. | 1..1 | String |  | B |
+| LprReadDetail | alternateReads.stateProvince | State province | State or province that issued the plate. | 0..1 | String |  | B |
+| LprReadDetail | alternateReads.confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  | B |
+| LprReadDetail | frameReads | Frame reads | How many frames read this plate as the vehicle passed. Engines need at least two to call `movement`, so a camera that sees only one of the vehicle's plates still reports it (Part 13 §13.3a(3)). | 0..1 | Integer |  | B |
+| LprReadDetail | platesRead | Plates read | How many distinct plates of the vehicle were read in the passage (1 = one plate; 2 = front and rear). | 0..1 | Integer |  | B |
+| LprReadDetail | plateFace | Plate face | Which plate of the vehicle was read, for engines that can tell. | 0..1 | LprReadDetail.plateFace (enumeration) |  | B |
+| LprReadDetail | plateBox | Plate box | The plate's position in the camera frame, as fractions 0–1 of the frame's height (`top`, `bottom`) and width (`left`, `right`), so it survives image resizing. | 0..1 | Structure (members below) |  | B |
+| LprReadDetail | plateBox.top | Top | The top edge of the plate, as a fraction 0–1 of the frame's height. † | 1..1 | Decimal |  | B |
+| LprReadDetail | plateBox.left | Left | The left edge of the plate, as a fraction 0–1 of the frame's width. † | 1..1 | Decimal |  | B |
+| LprReadDetail | plateBox.bottom | Bottom | The bottom edge of the plate, as a fraction 0–1 of the frame's height. † | 1..1 | Decimal |  | B |
+| LprReadDetail | plateBox.right | Right | The right edge of the plate, as a fraction 0–1 of the frame's width. † | 1..1 | Decimal |  | B |
+| LprReadDetail | movement | Movement | The vehicle's motion relative to the camera: toward it, away from it, or stopped. A camera fact, not a statement about the facility. `approaching` and `receding` are deprecated synonyms of `toward` and `away` — accepted until 1.0; writers SHOULD send the new values (Part 13 §13.3a(3)). | 0..1 | LprReadDetail.movement (enumeration) |  | B |
+| LprReadDetail | speed | Speed | Vehicle speed in km/h when the engine measures it; absent otherwise, never a sentinel such as -1. | 0..1 | Decimal |  | B |
+| LprReadDetail | accessEvent | Access event | Whether this read was a vehicle entering or leaving the facility, as reported by the LPR system — not the lane's configured purpose (the lane's APDS `accessType`), and never inferred by the APX server. Absent means `unknown`. The LPR system MAY revise it through `PUT /v1/lpr/reads/{observation}/access-event` (Part 13 §13.3a(4)). | 0..1 | LprReadDetail.accessEvent (enumeration) |  | B |
+| LprReadDetail | captureGroup | Capture group | Opaque id linking the reads of one vehicle's passage — several frames, and one camera or several (e.g. front plate and rear plate) — so consumers can treat them as one event. Reads of one group SHOULD carry the same `accessEvent` (Part 13 §13.3a(6)). | 0..1 | String |  | B |
+| LprReadDetail | engine | Engine | Recognition engine/vendor identifier, opaque (for confidence calibration downstream). | 0..1 | String |  | B |
+| LprReadDetail | observationMethod | Observation method | How the observation was made (Part 13 §13.3a(9)): `video` for a camera read, which is every LPR read; a detector type for an observation made by a sensor; `manual` for one a person entered. Absent means the producer did not say. | 0..1 | LprReadDetail.observationMethod (enumeration) |  | B |
+| LprReadDetail | trusted | Trusted | Whether the producing system vouches for the observation as fact, so a consumer may act on it without a review of its own (Part 13 §13.3a(9)). It is the producer's statement and changes nothing in the review state: a consumer MUST treat a read whose `review.state` is `pending` or `rejected` as not trusted, whatever this member says. Absent means not stated. The single confidence of the observation stays APDS `Confidence.overallConfidence`; APX adds no second one. | 0..1 | Boolean |  | B |
+| LprReadDetail | review | Review | The human-review state of the read (Part 13 §13.3a(4a)): a low-confidence read, or any read in a jurisdiction that requires review, is `pending` until a reviewer confirms, corrects, or rejects it through `PUT /v1/lpr/reads/{observation}/plate`. `notRequired` is a read no rule sent to review. Absent means the implementation does not review reads. | 0..1 | Structure (members below) |  | B |
+| LprReadDetail | review.state | State | Where the read is in human review (Part 13 §13.3a(4a)). † | 0..1 | LprReadDetail.review.state (enumeration) |  | B |
+| LprReadDetail | review.reasons | Reasons | Why the read was sent to review — definedValues from `apx-read-review-reasons` (Part 11) or implementer values. | 0..* | String (code list apx-read-review-reasons) |  | B |
+| LprReadDetail | review.decidedTime | Decided time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | B |
+| LprReadDetail | review.decidedBy | Decided by | Opaque reviewer principal. | 0..1 | String |  | B |
+| LprReadDetail | review.original | Original | The engine's values before the first correction, with their confidences, kept so the correction is auditable. Set by the server on the first `corrected` decision and never changed afterwards (Part 13 §13.3a(4a)). | 0..1 | Structure (members below) |  | B |
+| LprReadSearch | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  | C |
+| LprReadSearch | ticket | Ticket | A ticket number whose reads are sought. † | 0..1 | String |  | C |
+| LprReadSearch | observation | Observation | The identifier of an Observation whose read is sought. † | 0..1 | Uuid |  | C |
+| LprReadSearch | session | Session | The identifier of a Session whose reads are sought. † | 0..1 | Uuid |  | C |
+| LprReadSearch | place | Place | Narrow results below the grant to one HierarchyElement and its subtree. | 0..1 | Uuid |  | C |
+| LprReadSearch | page | Page | Pagination information for this page of results. | 0..1 | Integer |  | C |
+| PlateCorrection | decision | Decision | The reviewer's decision on the read. † | 1..1 | PlateCorrection.decision (enumeration) |  | C |
+| PlateCorrection | plate | Plate | The corrected plate. Required when `decision` is `corrected`; not allowed otherwise. | 0..1 | String |  | C |
+| PlateCorrection | country | Country | APDS VehicleAncillaryIdentification.country vocabulary. Only with `corrected`. | 0..1 | String |  | C |
+| PlateCorrection | stateProvince | State province | APDS VehicleAncillaryIdentification.stateProvince vocabulary. Only with `corrected`. | 0..1 | String |  | C |
+| PlateCorrection | reason | Reason | Why the action was taken. | 0..1 | String |  | C |
+| PlateCorrection | reviewer | Reviewer | Opaque reviewer principal (recorded as `review.decidedBy`). | 0..1 | String |  | C |
 
 ### A.1.10 "Reservations" package
 
@@ -1261,13 +1272,13 @@ There are no specializations in the "Lpr" package.
 
 *Table A.30 -- Classes of the "Reservations" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| PermitExtension | Permit extension | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | class | Offered for later: OverageBilling (Tier 2), OverageBillingModeEnum (Tier 2) |
-| PermitIssueRequest | Permit issue request | Issue a permit from a pooled RightSpecification — creates a native AssignedRight with (possibly multiple) vehicle credentials, per the APDS annual-permit use case (one right, multiple vehicles). | class | APX only |
-| PoolAvailability | Pool availability | Availability of one RightPool of a pooled RightSpecification (APDS RightPool profile, Part 14 §14.2). `issued` = `RightPool.distributedAssignedRights`, `available` = `RightPool.availableAssignedRights`, `capacity` = their sum. | class | APX only |
-| ReservationExtension | Reservation extension | The apds-ext:apx:reservation@1.0 extension object attached to a native AssignedRight. Presence of this extension marks the AssignedRight as a reservation; state transitions follow Part 14 §14.1 (transition table). `plannedStart`/`plannedEnd` MUST mirror the AssignedRight's `plannedUses[0].startTime`/`endTime`, which is authoritative. | class | Offered for later: AssignedRight (Tier 2), ReservationStateEnum (Tier 2) |
-| ReservationSummary | Reservation summary | Compact view of one past/current reservation, for customer-history lookups. Also the `data` of `apx.reservation.noshow.v1` (Part 14 §14.1 step 6). | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| PermitExtension | Permit extension | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | class | Offered for later: OverageBilling (Tier 2), OverageBillingModeEnum (Tier 2) | B |
+| PermitIssueRequest | Permit issue request | Issue a permit from a pooled RightSpecification — creates a native AssignedRight with (possibly multiple) vehicle credentials, per the APDS annual-permit use case (one right, multiple vehicles). | class | APX only | C |
+| PoolAvailability | Pool availability | Availability of one RightPool of a pooled RightSpecification (APDS RightPool profile, Part 14 §14.2). `issued` = `RightPool.distributedAssignedRights`, `available` = `RightPool.availableAssignedRights`, `capacity` = their sum. | class | APX only | C |
+| ReservationExtension | Reservation extension | The apds-ext:apx:reservation@1.0 extension object attached to a native AssignedRight. Presence of this extension marks the AssignedRight as a reservation; state transitions follow Part 14 §14.1 (transition table). `plannedStart`/`plannedEnd` MUST mirror the AssignedRight's `plannedUses[0].startTime`/`endTime`, which is authoritative. | class | Offered for later: AssignedRight (Tier 2), ReservationStateEnum (Tier 2) | B |
+| ReservationSummary | Reservation summary | Compact view of one past/current reservation, for customer-history lookups. Also the `data` of `apx.reservation.noshow.v1` (Part 14 §14.1 step 6). | class | APX only | C |
 
 **A.1.10.3 Specializations of the "Reservations" package**
 
@@ -1277,50 +1288,50 @@ There are no specializations in the "Reservations" package.
 
 *Table A.31 -- Associations of the "Reservations" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| PermitExtension | renews | Renews | The AssignedRight this permit renews. | 0..1 | PkCommon.Reference |  |
-| PermitExtension | renewedBy | Renewed by | Set by the server on the renewed permit when a renewal is issued. | 0..1 | PkCommon.Reference | read-only |
-| PermitExtension | overageBilling.dayRate | Day rate | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| PermitIssueRequest | rightSpecification | Right specification | Represents a reference to an identifiable object where the combination of the identifier and version is unique. It is composed of an unique identifier, a version and potentially a string identifying the class of the referenced object. | 1..1 | PkCommon.VersionedReference |  |
-| PermitIssueRequest | holder | Holder | The RightHolder the permit is issued to; materialized as a `CustomerCredential` on the AssignedRight (Part 14 §14.2). | 1..1 | PkCommon.Reference |  |
-| PermitIssueRequest | extensions | Extensions | Extension container (Part 4 §4.3). `apds-ext:apx:permit@1.0` links a renewal to the permit it renews (Part 14 §14.2). | 0..1 | Common.Extensions |  |
-| PermitIssueRequest | extensions.apds-ext:apx:permit@1.0 | 0 | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | 0..1 | Reservations.PermitExtension |  |
-| PoolAvailability | rightSpecification | Right specification | Represents a reference to an identifiable object where the combination of the identifier and version is unique. It is composed of an unique identifier, a version and potentially a string identifying the class of the referenced object. | 1..1 | PkCommon.VersionedReference |  |
-| PoolAvailability | pool | Pool | The RightPool these counts are for (selected per Part 14 §14.2). | 0..1 | PkCommon.VersionedReference |  |
-| PoolAvailability | validity | Validity | The selected pool's validity window (APDS `RightPool.validity`), when it has one. | 0..1 | PkCommon.Validity |  |
-| ReservationExtension | checkInSession | Check in session | Set when a Session referencing this AssignedRight is created. | 0..1 | PkCommon.Reference |  |
-| ReservationSummary | reservation | Reservation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ReservationSummary | amountPaid | Amount paid | What the customer prepaid, so an agent at the lane sees it without a payment lookup. | 0..1 | Rates.AmountInCurrency |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PermitExtension | renews | Renews | The AssignedRight this permit renews. | 0..1 | PkCommon.Reference |  | B |
+| PermitExtension | renewedBy | Renewed by | Set by the server on the renewed permit when a renewal is issued. | 0..1 | PkCommon.Reference | read-only | B |
+| PermitExtension | overageBilling.dayRate | Day rate | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | B |
+| PermitIssueRequest | rightSpecification | Right specification | Represents a reference to an identifiable object where the combination of the identifier and version is unique. It is composed of an unique identifier, a version and potentially a string identifying the class of the referenced object. | 1..1 | PkCommon.VersionedReference |  | C |
+| PermitIssueRequest | holder | Holder | The RightHolder the permit is issued to; materialized as a `CustomerCredential` on the AssignedRight (Part 14 §14.2). | 1..1 | PkCommon.Reference |  | C |
+| PermitIssueRequest | extensions | Extensions | Extension container (Part 4 §4.3). `apds-ext:apx:permit@1.0` links a renewal to the permit it renews (Part 14 §14.2). | 0..1 | Common.Extensions |  | C |
+| PermitIssueRequest | extensions.apds-ext:apx:permit@1.0 | 0 | The `apds-ext:apx:permit@1.1` extension object (Part 14 §14.2; `@1.0` remains valid and carries the first two members only): links a renewal permit to the one it renews, so a portal can follow the chain, and caps how many of a multi-vehicle permit's vehicles may be parked at once (§14.2d). | 0..1 | Reservations.PermitExtension |  | C |
+| PoolAvailability | rightSpecification | Right specification | Represents a reference to an identifiable object where the combination of the identifier and version is unique. It is composed of an unique identifier, a version and potentially a string identifying the class of the referenced object. | 1..1 | PkCommon.VersionedReference |  | C |
+| PoolAvailability | pool | Pool | The RightPool these counts are for (selected per Part 14 §14.2). | 0..1 | PkCommon.VersionedReference |  | C |
+| PoolAvailability | validity | Validity | The selected pool's validity window (APDS `RightPool.validity`), when it has one. | 0..1 | PkCommon.Validity |  | C |
+| ReservationExtension | checkInSession | Check in session | Set when a Session referencing this AssignedRight is created. | 0..1 | PkCommon.Reference |  | B |
+| ReservationSummary | reservation | Reservation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ReservationSummary | amountPaid | Amount paid | What the customer prepaid, so an agent at the lane sees it without a payment lookup. | 0..1 | Rates.AmountInCurrency |  | C |
 
 **A.1.10.5 Attributes of the "Reservations" package**
 
 *Table A.32 -- Attributes of the "Reservations" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| PermitExtension | maxConcurrentVehicles | Max concurrent vehicles | How many of the permit's registered vehicles may be parked at the place at once (Part 14 §14.2d). Absent means every registered vehicle may. A vehicle beyond the limit is an overage. | 0..1 | Integer |  |
-| PermitExtension | overageBilling | Overage billing | What an overage costs (Part 14 §14.2d). | 0..1 | Structure (members below) |  |
-| PermitExtension | overageBilling.mode | Mode | `rack` — the place's transient rate deck; `dayRate` — the flat `dayRate`; `none` — recorded, not billed. | 1..1 | PermitExtension.overageBilling.mode (enumeration) |  |
-| PermitIssueRequest | credentials | Credentials | Vehicle credentials (e.g. plates) usable under this one permit; each is materialized as a `VehicleCredential` (Part 14 §14.2). | 0..* | Structure (members below) |  |
-| PermitIssueRequest | credentials.credentialType | Credential type | An APDS `CredentialTypeEnum` value, which MUST also be in the RightSpecification's `credentials` allow-list (Part 14 §14.2). | 0..1 | String |  |
-| PermitIssueRequest | credentials.credentialIdentification | Credential identification | What the lane reads — the plate string, tag id, or card number. | 0..1 | String |  |
-| PermitIssueRequest | validity | Validity | The permit's validity window; materialized as one `PlannedUse` (`startTime`/`endTime`) and `expiry` = `end` (Part 14 §14.2). | 0..1 | Structure (members below) |  |
-| PermitIssueRequest | validity.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| PermitIssueRequest | validity.end | End | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| PoolAvailability | capacity | Capacity | Permits the pool can issue in total (`issued` + `available`); may exceed `spaces` when the operator oversells. | 1..1 | Integer |  |
-| PoolAvailability | issued | Issued | The number of permits the pool has issued (APDS RightPool.distributedAssignedRights). † | 1..1 | Integer |  |
-| PoolAvailability | available | Available | The number of permits the pool can still issue (APDS RightPool.availableAssignedRights). † | 1..1 | Integer |  |
-| PoolAvailability | spaces | Spaces | Physical spaces behind the pool, when the operator sells above that count. Informative. | 0..1 | Integer |  |
-| ReservationExtension | reservationState | Reservation state | The current state of the reservation (Part 14 §14.1). † | 1..1 | ReservationExtension.reservationState (enumeration) |  |
-| ReservationExtension | plannedStart | Planned start | Mirror of `plannedUses[0].startTime` (Part 14 §14.1). | 0..1 | PkCommon.DateTime |  |
-| ReservationExtension | plannedEnd | Planned end | Mirror of `plannedUses[0].endTime` (Part 14 §14.1). | 0..1 | PkCommon.DateTime |  |
-| ReservationExtension | noShowAfter | No show after | SERVER-SET: the instant after which a reservation still without a check-in transitions to `noShow` (`plannedStart` plus the operator's grace period, Part 14 §14.1 step 6), so a platform can tell a customer when the booking lapses. Clients do not send it. | 0..1 | PkCommon.DateTime | read-only |
-| ReservationSummary | reservationState | Reservation state | The current state of the reservation (Part 14 §14.1). † | 0..1 | ReservationSummary.reservationState (enumeration) |  |
-| ReservationSummary | plannedStart | Planned start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ReservationSummary | plannedEnd | Planned end | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ReservationSummary | noShowAfter | No show after | When a reservation not yet checked in lapses to `noShow` (see ReservationExtension.noShowAfter). | 0..1 | PkCommon.DateTime |  |
-| ReservationSummary | issuer | Issuer | Who sold the reservation, so a code that several sellers could have issued is read against the right one (Part 14 §14.1, Part 17 §17.2). An operator code or the seller's domain. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PermitExtension | maxConcurrentVehicles | Max concurrent vehicles | How many of the permit's registered vehicles may be parked at the place at once (Part 14 §14.2d). Absent means every registered vehicle may. A vehicle beyond the limit is an overage. | 0..1 | Integer |  | B |
+| PermitExtension | overageBilling | Overage billing | What an overage costs (Part 14 §14.2d). | 0..1 | Structure (members below) |  | B |
+| PermitExtension | overageBilling.mode | Mode | `rack` — the place's transient rate deck; `dayRate` — the flat `dayRate`; `none` — recorded, not billed. | 1..1 | PermitExtension.overageBilling.mode (enumeration) |  | B |
+| PermitIssueRequest | credentials | Credentials | Vehicle credentials (e.g. plates) usable under this one permit; each is materialized as a `VehicleCredential` (Part 14 §14.2). | 0..* | Structure (members below) |  | C |
+| PermitIssueRequest | credentials.credentialType | Credential type | An APDS `CredentialTypeEnum` value, which MUST also be in the RightSpecification's `credentials` allow-list (Part 14 §14.2). | 0..1 | String |  | C |
+| PermitIssueRequest | credentials.credentialIdentification | Credential identification | What the lane reads — the plate string, tag id, or card number. | 0..1 | String |  | C |
+| PermitIssueRequest | validity | Validity | The permit's validity window; materialized as one `PlannedUse` (`startTime`/`endTime`) and `expiry` = `end` (Part 14 §14.2). | 0..1 | Structure (members below) |  | C |
+| PermitIssueRequest | validity.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| PermitIssueRequest | validity.end | End | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| PoolAvailability | capacity | Capacity | Permits the pool can issue in total (`issued` + `available`); may exceed `spaces` when the operator oversells. | 1..1 | Integer |  | C |
+| PoolAvailability | issued | Issued | The number of permits the pool has issued (APDS RightPool.distributedAssignedRights). † | 1..1 | Integer |  | C |
+| PoolAvailability | available | Available | The number of permits the pool can still issue (APDS RightPool.availableAssignedRights). † | 1..1 | Integer |  | C |
+| PoolAvailability | spaces | Spaces | Physical spaces behind the pool, when the operator sells above that count. Informative. | 0..1 | Integer |  | C |
+| ReservationExtension | reservationState | Reservation state | The current state of the reservation (Part 14 §14.1). † | 1..1 | ReservationExtension.reservationState (enumeration) |  | B |
+| ReservationExtension | plannedStart | Planned start | Mirror of `plannedUses[0].startTime` (Part 14 §14.1). | 0..1 | PkCommon.DateTime |  | B |
+| ReservationExtension | plannedEnd | Planned end | Mirror of `plannedUses[0].endTime` (Part 14 §14.1). | 0..1 | PkCommon.DateTime |  | B |
+| ReservationExtension | noShowAfter | No show after | SERVER-SET: the instant after which a reservation still without a check-in transitions to `noShow` (`plannedStart` plus the operator's grace period, Part 14 §14.1 step 6), so a platform can tell a customer when the booking lapses. Clients do not send it. | 0..1 | PkCommon.DateTime | read-only | B |
+| ReservationSummary | reservationState | Reservation state | The current state of the reservation (Part 14 §14.1). † | 0..1 | ReservationSummary.reservationState (enumeration) |  | C |
+| ReservationSummary | plannedStart | Planned start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ReservationSummary | plannedEnd | Planned end | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ReservationSummary | noShowAfter | No show after | When a reservation not yet checked in lapses to `noShow` (see ReservationExtension.noShowAfter). | 0..1 | PkCommon.DateTime |  | C |
+| ReservationSummary | issuer | Issuer | Who sold the reservation, so a code that several sellers could have issued is read against the right one (Part 14 §14.1, Part 17 §17.2). An operator code or the seller's domain. | 0..1 | String |  | C |
 
 ### A.1.11 "Tolling" package
 
@@ -1332,14 +1343,14 @@ There are no specializations in the "Reservations" package.
 
 *Table A.33 -- Classes of the "Tolling" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| TollDisputeOpen | Toll dispute open | Request body opening a dispute on a toll transaction. | class | APX only |
-| TollDisputeResolution | Toll dispute resolution | Request body resolving an open dispute. | class | APX only |
-| TollPaymentAttachment | Toll payment attachment | Request body attaching the settling Payment to a toll transaction. | class | APX only |
-| TollPricing | Toll pricing | Request body pricing a `created` toll transaction (Part 15 §15.1), for operators whose pricing engine runs outside the APX server. | class | APX only |
-| TollTransaction | Toll transaction | A toll charge assembled from plate/transponder reads: Observation refs → pricing → Payment ref, with a dispute lifecycle. | class | Offered for later: TollTransaction (Tier 2), TollDispute (Tier 2), TollTransactionStatusEnum (Tier 2) |
-| TollVoid | Toll void | Request body voiding a toll transaction that should never have been charged (Part 15 §15.1). | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| TollDisputeOpen | Toll dispute open | Request body opening a dispute on a toll transaction. | class | APX only | C |
+| TollDisputeResolution | Toll dispute resolution | Request body resolving an open dispute. | class | APX only | C |
+| TollPaymentAttachment | Toll payment attachment | Request body attaching the settling Payment to a toll transaction. | class | APX only | C |
+| TollPricing | Toll pricing | Request body pricing a `created` toll transaction (Part 15 §15.1), for operators whose pricing engine runs outside the APX server. | class | APX only | C |
+| TollTransaction | Toll transaction | A toll charge assembled from plate/transponder reads: Observation refs → pricing → Payment ref, with a dispute lifecycle. | class | Offered for later: TollTransaction (Tier 2), TollDispute (Tier 2), TollTransactionStatusEnum (Tier 2) | C |
+| TollVoid | Toll void | Request body voiding a toll transaction that should never have been charged (Part 15 §15.1). | class | APX only | C |
 
 **A.1.11.3 Specializations of the "Tolling" package**
 
@@ -1349,51 +1360,51 @@ There are no specializations in the "Tolling" package.
 
 *Table A.34 -- Associations of the "Tolling" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| TollDisputeOpen | disputedBy | Disputed by | The party on whose behalf the operator raises the dispute (RightHolder, Organisation, or Contact). MAY be absent for an operator-initiated dispute (Part 15 §15.1). | 0..1 | PkCommon.Reference |  |
-| TollDisputeResolution | adjustedPricing | Adjusted pricing | The new amount owed. REQUIRED when `resolution` is `adjusted` (otherwise 400 `invalid-request`) and ignored for any other value; the server moves the old `pricing` to `dispute.originalPricing` (Part 15 §15.1). | 0..1 | Rates.AmountInCurrency |  |
-| TollPaymentAttachment | payment | Payment | Reference to the settling APDS Payment (or APX PaymentRecord). | 1..1 | PkCommon.Reference |  |
-| TollPricing | pricing | Pricing | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  |
-| TollTransaction | tollPoint | Toll point | Reference to the toll point (SupplementalEquipment). | 1..1 | PkCommon.Reference |  |
-| TollTransaction | observations | Observations | The underlying APDS Observations (plate/transponder reads). | 0..* | PkCommon.Reference |  |
-| TollTransaction | pricing | Pricing | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| TollTransaction | payment | Payment | Reference to the settling PaymentRecord/APDS Payment. | 0..1 | PkCommon.Reference |  |
-| TollTransaction | dispute.disputedBy | Disputed by | The party on whose behalf the dispute was raised (RightHolder, Organisation, or Contact); absent for an operator-initiated dispute (Part 15 §15.1). | 0..1 | PkCommon.Reference | read-only |
-| TollTransaction | dispute.originalPricing | Original pricing | Set by the server when an `adjusted` resolution rewrites `pricing`: the amount before the adjustment (Part 15 §15.1). | 0..1 | Rates.AmountInCurrency | read-only |
-| TollTransaction | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| TollTransaction | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TollDisputeOpen | disputedBy | Disputed by | The party on whose behalf the operator raises the dispute (RightHolder, Organisation, or Contact). MAY be absent for an operator-initiated dispute (Part 15 §15.1). | 0..1 | PkCommon.Reference |  | C |
+| TollDisputeResolution | adjustedPricing | Adjusted pricing | The new amount owed. REQUIRED when `resolution` is `adjusted` (otherwise 400 `invalid-request`) and ignored for any other value; the server moves the old `pricing` to `dispute.originalPricing` (Part 15 §15.1). | 0..1 | Rates.AmountInCurrency |  | C |
+| TollPaymentAttachment | payment | Payment | Reference to the settling APDS Payment (or APX PaymentRecord). | 1..1 | PkCommon.Reference |  | C |
+| TollPricing | pricing | Pricing | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  | C |
+| TollTransaction | tollPoint | Toll point | Reference to the toll point (SupplementalEquipment). | 1..1 | PkCommon.Reference |  | C |
+| TollTransaction | observations | Observations | The underlying APDS Observations (plate/transponder reads). | 0..* | PkCommon.Reference |  | C |
+| TollTransaction | pricing | Pricing | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| TollTransaction | payment | Payment | Reference to the settling PaymentRecord/APDS Payment. | 0..1 | PkCommon.Reference |  | C |
+| TollTransaction | dispute.disputedBy | Disputed by | The party on whose behalf the dispute was raised (RightHolder, Organisation, or Contact); absent for an operator-initiated dispute (Part 15 §15.1). | 0..1 | PkCommon.Reference | read-only | C |
+| TollTransaction | dispute.originalPricing | Original pricing | Set by the server when an `adjusted` resolution rewrites `pricing`: the amount before the adjustment (Part 15 §15.1). | 0..1 | Rates.AmountInCurrency | read-only | C |
+| TollTransaction | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| TollTransaction | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.11.5 Attributes of the "Tolling" package**
 
 *Table A.35 -- Attributes of the "Tolling" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| TollDisputeOpen | reason | Reason | Dispute reason — definedValue from `apx-toll-dispute-reasons` (wrongVehicle \| duplicateCharge \| wrongClass \| notLiable \| other, Part 15 §15.1) or an implementer code list (Part 11). | 1..1 | String (code list apx-toll-dispute-reasons) |  |
-| TollDisputeOpen | detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| TollDisputeResolution | resolution | Resolution | Resolution — definedValue from `apx-toll-dispute-resolutions` (upheld \| refunded \| adjusted \| withdrawn, Part 15 §15.1) or an implementer code list (Part 11). | 1..1 | String (code list apx-toll-dispute-resolutions) |  |
-| TollDisputeResolution | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| TollPaymentAttachment | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| TollPricing | detail | Detail | Pricing basis recorded in `statusHistory` (e.g. vehicle class, rate id). | 0..1 | String |  |
-| TollTransaction | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| TollTransaction | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| TollTransaction | credential | Credential | The credential observed (licensePlate, rfid transponder…). | 0..1 | Structure (members below) |  |
-| TollTransaction | credential.credentialType | Credential type | Read technology. Senders SHOULD use an APDS `CredentialTypeEnum` value (`licensePlate`, `rfid`, …); Part 15 §15.1. | 0..1 | String |  |
-| TollTransaction | credential.credentialIdentification | Credential identification | What was read — the plate string or the transponder/tag id, as read. | 0..1 | String |  |
-| TollTransaction | transactionStatus | Transaction status | The lifecycle stage of the toll charge. † | 1..1 | TollTransaction.transactionStatus (enumeration) | read-only |
-| TollTransaction | dispute | Dispute | The dispute raised against the charge, when one was opened (Part 15 §15.1). † | 0..1 | Structure (members below) |  |
-| TollTransaction | dispute.reason | Reason | definedValue from `apx-toll-dispute-reasons` or an implementer code list (Part 11). | 0..1 | String (code list apx-toll-dispute-reasons) |  |
-| TollTransaction | dispute.openedTime | Opened time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| TollTransaction | dispute.resolvedTime | Resolved time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| TollTransaction | dispute.resolution | Resolution | definedValue from `apx-toll-dispute-resolutions` (upheld \| refunded \| adjusted \| withdrawn, Part 15 §15.1) or an implementer code list (Part 11). | 0..1 | String (code list apx-toll-dispute-resolutions) |  |
-| TollTransaction | statusHistory | Status history | Immutable lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| TollTransaction | statusHistory.state | State | The transaction status entered at this point in the lifecycle. † | 1..1 | String |  |
-| TollTransaction | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| TollTransaction | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| TollTransaction | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| TollVoid | reason | Reason | Why the transaction is void (implementer code list, e.g. duplicate, exemptVehicle, misread). | 1..1 | String |  |
-| TollVoid | note | Note | Free-text note from the actor. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TollDisputeOpen | reason | Reason | Dispute reason — definedValue from `apx-toll-dispute-reasons` (wrongVehicle \| duplicateCharge \| wrongClass \| notLiable \| other, Part 15 §15.1) or an implementer code list (Part 11). | 1..1 | String (code list apx-toll-dispute-reasons) |  | C |
+| TollDisputeOpen | detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| TollDisputeResolution | resolution | Resolution | Resolution — definedValue from `apx-toll-dispute-resolutions` (upheld \| refunded \| adjusted \| withdrawn, Part 15 §15.1) or an implementer code list (Part 11). | 1..1 | String (code list apx-toll-dispute-resolutions) |  | C |
+| TollDisputeResolution | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| TollPaymentAttachment | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| TollPricing | detail | Detail | Pricing basis recorded in `statusHistory` (e.g. vehicle class, rate id). | 0..1 | String |  | C |
+| TollTransaction | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| TollTransaction | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| TollTransaction | credential | Credential | The credential observed (licensePlate, rfid transponder…). | 0..1 | Structure (members below) |  | C |
+| TollTransaction | credential.credentialType | Credential type | Read technology. Senders SHOULD use an APDS `CredentialTypeEnum` value (`licensePlate`, `rfid`, …); Part 15 §15.1. | 0..1 | String |  | C |
+| TollTransaction | credential.credentialIdentification | Credential identification | What was read — the plate string or the transponder/tag id, as read. | 0..1 | String |  | C |
+| TollTransaction | transactionStatus | Transaction status | The lifecycle stage of the toll charge. † | 1..1 | TollTransaction.transactionStatus (enumeration) | read-only | C |
+| TollTransaction | dispute | Dispute | The dispute raised against the charge, when one was opened (Part 15 §15.1). † | 0..1 | Structure (members below) |  | C |
+| TollTransaction | dispute.reason | Reason | definedValue from `apx-toll-dispute-reasons` or an implementer code list (Part 11). | 0..1 | String (code list apx-toll-dispute-reasons) |  | C |
+| TollTransaction | dispute.openedTime | Opened time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| TollTransaction | dispute.resolvedTime | Resolved time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| TollTransaction | dispute.resolution | Resolution | definedValue from `apx-toll-dispute-resolutions` (upheld \| refunded \| adjusted \| withdrawn, Part 15 §15.1) or an implementer code list (Part 11). | 0..1 | String (code list apx-toll-dispute-resolutions) |  | C |
+| TollTransaction | statusHistory | Status history | Immutable lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| TollTransaction | statusHistory.state | State | The transaction status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| TollTransaction | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| TollTransaction | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| TollTransaction | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| TollVoid | reason | Reason | Why the transaction is void (implementer code list, e.g. duplicate, exemptVehicle, misread). | 1..1 | String |  | C |
+| TollVoid | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
 
 ### A.1.12 "Violations" package
 
@@ -1405,26 +1416,26 @@ There are no specializations in the "Tolling" package.
 
 *Table A.36 -- Classes of the "Violations" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| EligibilityResult | Eligibility result | "Is this vehicle entitled to be here right now?" — the guided-enforcement screen-pop (Part 19 §19.3). A convenience READ composed from the APDS entities that natively answer the question: AssignedRights (APDS's own enforcement source of truth), Sessions, and reservation/permit profiles. Adds no parallel entitlement entity; the AssignedRight remains authoritative. | class | APX only |
-| EnforcementPolicy | Enforcement policy | The jurisdictional rules that govern issuing and escalating violations at a place (Part 19 §19.10): lawful notice delivery per detection mode, the initial penalty cap, the escalation schedule, windows, and whether posted signage is required. Bound to a HierarchyElement with subtree inheritance — the nearest ancestor's policy applies unless a descendant overrides it. A machine-readable summary an operator configures from the governing statute; never the statute itself. Edits use versioned `PUT` with the version last read as `If-Match` or body `version` (Part 4 §4.2a; 409 `version-conflict` when stale). | class | Offered for later: EnforcementPolicy (Tier 2), NoticeDeliveryRule (Tier 2), PenaltyLimit (Tier 3), EscalationStep (Tier 2) |
-| Signage | Signage | A record of what is posted at a place — the text, a photo, the sign's position, and when it was in force (Part 19 §19.11). Bound to a HierarchyElement with subtree inheritance. Versioned so an appeal can show the sign as it stood on the day: superseding a sign is a new version or a new record with `effectiveTo` set, never an edit in place of historical text. Edits use versioned `PUT` (Part 4 §4.2a). | class | Offered for later: Signage (Tier 2), SignTypeEnum (Tier 2) |
-| Violation | Violation | An enforcement finding against a vehicle at a place: the detection (automated, guided, or manual), the eligibility check that justified it, the evidence, the issued notice/citation, settlement, and any appeal — with the immutable lifecycle audit (Part 4 §4.2). | class | Offered for later: Violation (Tier 1), Notice (Tier 1), Appeal (Tier 2), ViolationStatusEnum (Tier 1), NoticeKindEnum (Tier 1), NoticeDeliveryMethodEnum (Tier 1), AppealReasonEnum (Tier 2), AppealResolutionEnum (Tier 2) |
-| ViolationAppealOpen | Violation appeal open | Request body opening an appeal on an issued violation, or on a paid one within the policy's appeal window (pay-then-appeal). | class | APX only |
-| ViolationAppealResolution | Violation appeal resolution | Request body resolving an open appeal. | class | APX only |
-| ViolationAppliedPayment | Violation applied payment | One payment applied to a violation (Part 19 §19.6a): a partial payment or the settling one. `payment` references the Part 13 record (APDS Payment or APX PaymentRecord) when the money moved through this server; a payment an import source took itself (§19.13) may carry only the source's own `reference`. | class | APX only |
-| ViolationDetection | Violation detection | How and when the candidate was found. | class | Offered for later: ViolationDetection (Tier 1), DetectionModeEnum (Tier 1) |
-| ViolationEvidence | Violation evidence | Evidence media, as access-controlled LINKS (Part 9 §9.6 — never inline). Each item points at an APDS Image reachable under the same authentication and place grant as this resource. | list | APX only |
-| ViolationImport | Violation import | Request body of `POST /v1/enforcement/violation-imports` (Part 19 §19.13): a violation as an external enforcement system reports it — in any state, with the `statusHistory[]` times the source recorded, the notice, the amounts and payments, and the `apds-ext:apx:violation-source@1.0` decoration that keys it. The members mean what they mean on `Violation`; the difference is that `violationStatus`, `notice`, `amountPaid`, `payments`, and `statusHistory` are written by the caller here, because the source, not this server, decided them. A state at or past issuance (`issued`, `paid`, `appealed`, `closed`) REQUIRES `notice` (with `noticeNumber` and `issuedTime`) and `amount` (400 `invalid-request` otherwise); `paid` with `amountPaid` below `amount` is 422 `request-unprocessable`. A warning with no fine is `issued` (or `closed`) with `notice.noticeKind` `warning` and a zero `amount`. | class | APX only |
-| ViolationIssue | Violation issue | Request body issuing the notice/citation for a confirmed (or, under automated policy, detected) violation. | class | APX only |
-| ViolationLocation | Violation location | Where the violation was observed and from where — modelled on the APDS Observation `Location` shape (Part 19 §19.9), with two differences: `observerLocation` is optional here (APDS requires it; an automated finding copied from a fixed sensor may have none), and `accuracyMetres` is added. The member names and the `PointLocation` types are APDS's own. GeoJSON positions are [longitude, latitude] in that order; enforcement tools that store latitude first MUST swap on the wire. Automated detections SHOULD copy this from the underlying Observation. | class | APX only |
-| ViolationPaymentAttachment | Violation payment attachment | Request body attaching a Payment to an issued violation. The full amount (or the remainder) settles it (`paid`); a smaller `amount` is a partial payment (Part 19 §19.6a) that stays `issued`. | class | APX only |
-| ViolationReview | Violation review | Request body for guided-enforcement review — confirm or dismiss a detected candidate. | class | APX only |
-| ViolationSessionLink | Violation session link | Request body of `POST /v1/violations/{id}/session` (Part 19 §19.13): sets, corrects, or clears `relatedSession` after creation, carrying the match evidence. `session: null` clears the link. `If-Match` carries the Violation version last read. | class | APX only |
-| ViolationSource | Violation source | The `apds-ext:apx:violation-source@1.0` decoration (Part 19 §19.13): a violation issued by an external enforcement system and imported through `POST /v1/enforcement/violation-imports`, keyed on `system` + `recordId`. `sourceRevision`, or without one `sourceUpdatedTime`, orders the source's revisions. | class | APX only |
-| ViolationVehicle | Violation vehicle | The credential observed on the vehicle (an APDS CredentialTypeEnum credential). | class | APX only |
-| ViolationVoid | Violation void | Request body voiding a violation (terminal; never deletes the audit). | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| EligibilityResult | Eligibility result | "Is this vehicle entitled to be here right now?" — the guided-enforcement screen-pop (Part 19 §19.3). A convenience READ composed from the APDS entities that natively answer the question: AssignedRights (APDS's own enforcement source of truth), Sessions, and reservation/permit profiles. Adds no parallel entitlement entity; the AssignedRight remains authoritative. | class | APX only | C |
+| EnforcementPolicy | Enforcement policy | The jurisdictional rules that govern issuing and escalating violations at a place (Part 19 §19.10): lawful notice delivery per detection mode, the initial penalty cap, the escalation schedule, windows, and whether posted signage is required. Bound to a HierarchyElement with subtree inheritance — the nearest ancestor's policy applies unless a descendant overrides it. A machine-readable summary an operator configures from the governing statute; never the statute itself. Edits use versioned `PUT` with the version last read as `If-Match` or body `version` (Part 4 §4.2a; 409 `version-conflict` when stale). | class | Offered for later: EnforcementPolicy (Tier 2), NoticeDeliveryRule (Tier 2), PenaltyLimit (Tier 3), EscalationStep (Tier 2) | C |
+| Signage | Signage | A record of what is posted at a place — the text, a photo, the sign's position, and when it was in force (Part 19 §19.11). Bound to a HierarchyElement with subtree inheritance. Versioned so an appeal can show the sign as it stood on the day: superseding a sign is a new version or a new record with `effectiveTo` set, never an edit in place of historical text. Edits use versioned `PUT` (Part 4 §4.2a). | class | Offered for later: Signage (Tier 2), SignTypeEnum (Tier 2) | C |
+| Violation | Violation | An enforcement finding against a vehicle at a place: the detection (automated, guided, or manual), the eligibility check that justified it, the evidence, the issued notice/citation, settlement, and any appeal — with the immutable lifecycle audit (Part 4 §4.2). | class | Offered for later: Violation (Tier 1), Notice (Tier 1), Appeal (Tier 2), ViolationStatusEnum (Tier 1), NoticeKindEnum (Tier 1), NoticeDeliveryMethodEnum (Tier 1), AppealReasonEnum (Tier 2), AppealResolutionEnum (Tier 2) | C |
+| ViolationAppealOpen | Violation appeal open | Request body opening an appeal on an issued violation, or on a paid one within the policy's appeal window (pay-then-appeal). | class | APX only | C |
+| ViolationAppealResolution | Violation appeal resolution | Request body resolving an open appeal. | class | APX only | C |
+| ViolationAppliedPayment | Violation applied payment | One payment applied to a violation (Part 19 §19.6a): a partial payment or the settling one. `payment` references the Part 13 record (APDS Payment or APX PaymentRecord) when the money moved through this server; a payment an import source took itself (§19.13) may carry only the source's own `reference`. | class | APX only | C |
+| ViolationDetection | Violation detection | How and when the candidate was found. | class | Offered for later: ViolationDetection (Tier 1), DetectionModeEnum (Tier 1) | C |
+| ViolationEvidence | Violation evidence | Evidence media, as access-controlled LINKS (Part 9 §9.6 — never inline). Each item points at an APDS Image reachable under the same authentication and place grant as this resource. | list | APX only | C |
+| ViolationImport | Violation import | Request body of `POST /v1/enforcement/violation-imports` (Part 19 §19.13): a violation as an external enforcement system reports it — in any state, with the `statusHistory[]` times the source recorded, the notice, the amounts and payments, and the `apds-ext:apx:violation-source@1.0` decoration that keys it. The members mean what they mean on `Violation`; the difference is that `violationStatus`, `notice`, `amountPaid`, `payments`, and `statusHistory` are written by the caller here, because the source, not this server, decided them. A state at or past issuance (`issued`, `paid`, `appealed`, `closed`) REQUIRES `notice` (with `noticeNumber` and `issuedTime`) and `amount` (400 `invalid-request` otherwise); `paid` with `amountPaid` below `amount` is 422 `request-unprocessable`. A warning with no fine is `issued` (or `closed`) with `notice.noticeKind` `warning` and a zero `amount`. | class | APX only | C |
+| ViolationIssue | Violation issue | Request body issuing the notice/citation for a confirmed (or, under automated policy, detected) violation. | class | APX only | C |
+| ViolationLocation | Violation location | Where the violation was observed and from where — modelled on the APDS Observation `Location` shape (Part 19 §19.9), with two differences: `observerLocation` is optional here (APDS requires it; an automated finding copied from a fixed sensor may have none), and `accuracyMetres` is added. The member names and the `PointLocation` types are APDS's own. GeoJSON positions are [longitude, latitude] in that order; enforcement tools that store latitude first MUST swap on the wire. Automated detections SHOULD copy this from the underlying Observation. | class | APX only | C |
+| ViolationPaymentAttachment | Violation payment attachment | Request body attaching a Payment to an issued violation. The full amount (or the remainder) settles it (`paid`); a smaller `amount` is a partial payment (Part 19 §19.6a) that stays `issued`. | class | APX only | C |
+| ViolationReview | Violation review | Request body for guided-enforcement review — confirm or dismiss a detected candidate. | class | APX only | C |
+| ViolationSessionLink | Violation session link | Request body of `POST /v1/violations/{id}/session` (Part 19 §19.13): sets, corrects, or clears `relatedSession` after creation, carrying the match evidence. `session: null` clears the link. `If-Match` carries the Violation version last read. | class | APX only | C |
+| ViolationSource | Violation source | The `apds-ext:apx:violation-source@1.0` decoration (Part 19 §19.13): a violation issued by an external enforcement system and imported through `POST /v1/enforcement/violation-imports`, keyed on `system` + `recordId`. `sourceRevision`, or without one `sourceUpdatedTime`, orders the source's revisions. | class | APX only | B |
+| ViolationVehicle | Violation vehicle | The credential observed on the vehicle (an APDS CredentialTypeEnum credential). | class | APX only | C |
+| ViolationVoid | Violation void | Request body voiding a violation (terminal; never deletes the audit). | class | APX only | C |
 
 **A.1.12.3 Specializations of the "Violations" package**
 
@@ -1434,245 +1445,245 @@ There are no specializations in the "Violations" package.
 
 *Table A.37 -- Associations of the "Violations" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| EligibilityResult | place | Place | The HierarchyElement the question was asked for. | 1..1 | PkCommon.Reference |  |
-| EligibilityResult | basis.right | Right | The AssignedRight considered. | 0..1 | PkCommon.Reference |  |
-| EligibilityResult | basis.session | Session | The Session considered (pay-by-plate, transient). | 0..1 | PkCommon.Reference |  |
-| EligibilityResult | lastRead.observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| EligibilityResult | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| EnforcementPolicy | place | Place | The HierarchyElement this policy binds to (a state- or city-wide root, a lot, a level). | 1..1 | PkCommon.Reference |  |
-| EnforcementPolicy | penaltyCap.maximumAmount | Maximum amount | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| EnforcementPolicy | escalation.addAmount | Add amount | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| EnforcementPolicy | overallCeiling.maximumAmount | Maximum amount | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| EnforcementPolicy | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| EnforcementPolicy | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| Signage | place | Place | The HierarchyElement the sign governs (the lot, a level, a zone). | 1..1 | PkCommon.Reference |  |
-| Signage | location | Location | Where the sign stands (GeoJSON Point). | 0..1 | PkCommon.GeoJsonObject |  |
-| Signage | policy | Policy | The EnforcementPolicy whose disclosure requirements this sign satisfies, when applicable. | 0..1 | PkCommon.Reference |  |
-| Signage | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| Signage | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| Violation | place | Place | The HierarchyElement (Place, Area, Space…) where the violation was observed. | 1..1 | PkCommon.Reference |  |
-| Violation | space | Space | The specific APDS Space, when the detection is space-resolved (sensor, bay camera). | 0..1 | PkCommon.Reference |  |
-| Violation | detection | Detection | How and when the candidate was found. | 1..1 | Violations.ViolationDetection |  |
-| Violation | vehicle | Vehicle | The credential observed on the vehicle (an APDS CredentialTypeEnum credential). | 0..1 | Violations.ViolationVehicle |  |
-| Violation | observations | Observations | The underlying APDS Observations (plate reads, sensor events) the finding is built from. | 0..* | PkCommon.Reference |  |
-| Violation | eligibilityCheck | Eligibility check | The entitlement check performed at detection time (the same shape `GET /v1/enforcement/eligibility` returns). | 0..1 | Violations.EligibilityResult |  |
-| Violation | relatedSession | Related session | The APDS Session the vehicle was in, when one exists. | 0..1 | PkCommon.Reference |  |
-| Violation | relatedRight | Related right | The AssignedRight that was closest to covering the stay (expired permit, wrong-zone reservation…). | 0..1 | PkCommon.Reference |  |
-| Violation | location | Location | Where the violation was observed and from where — modelled on the APDS Observation `Location` shape (Part 19 §19.9), with two differences: `observerLocation` is optional here (APDS requires it; an automated finding copied from a fixed sensor may have none), and `accuracyMetres` is added. The member names and the `PointLocation` types are APDS's own. GeoJSON positions are [longitude, latitude] in that order; enforcement tools that store latitude first MUST swap on the wire. Automated detections SHOULD copy this from the underlying Observation. | 0..1 | Violations.ViolationLocation |  |
-| Violation | policy | Policy | The EnforcementPolicy resolved for `place` at `issue` (Part 19 §19.10), frozen with its version. | 0..1 | PkCommon.VersionedReference | read-only |
-| Violation | signage | Signage | The Signage records in force at `place` (and ancestors) at `detectedTime`, frozen at `issue` with their versions — the evidence of what was posted (Part 19 §19.11). | 0..* | PkCommon.VersionedReference | read-only |
-| Violation | unpaidAmount | Unpaid amount | The unpaid parking fee this violation relates to — the basis for the policy's relative penalty caps (`maximumMultipleOfUnpaid`, `maximumPercentOverUnpaid`). Computed by the server at `issue` from the rate deck in force for the stay and frozen with the policy (Part 19 §19.10). Absent when the policy in force has no relative cap or no fee could be derived. | 0..1 | Rates.AmountInCurrency | read-only |
-| Violation | capAmount | Cap amount | The effective penalty cap at `issue` (the lowest of the policy's `penaltyCap` bounds, relative ones applied to `unpaidAmount`), frozen so an appeal can check `penalty-exceeds-cap` without recomputing it. Absent when no cap applied. | 0..1 | Rates.AmountInCurrency | read-only |
-| Violation | amountHistory.amount | Amount | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  |
-| Violation | amountHistory.requestedAmount | Requested amount | The amount the `issue` call asked for, when `reason` is `cap` (the entry's `amount` is the clamped figure). | 0..1 | Rates.AmountInCurrency |  |
-| Violation | notice.issuedBy | Issued by | The issuing Organisation or officer Contact. | 0..1 | PkCommon.Reference |  |
-| Violation | amount | Amount | The amount payable on the issued notice (after any appeal reduction). | 0..1 | Rates.AmountInCurrency |  |
-| Violation | payment | Payment | Reference to the settling APDS Payment or APX PaymentRecord (Part 13). | 0..1 | PkCommon.Reference |  |
-| Violation | payments | Payments | Every payment applied to the notice, in order (Part 19 §19.6a). `payment` remains the settling one; a partial payment appears here, raises `amountPaid`, and leaves the state `issued` until `amountPaid` reaches `amount`. For an imported violation (§19.13) an item may carry only the source's own payment `reference`, when the money never moved through this server's Part 13 records. | 0..* | Violations.ViolationAppliedPayment | read-only |
-| Violation | amountPaid | Amount paid | The sum received so far against `amount` (Part 19 §19.6a). `paid` means `amountPaid` ≥ `amount`. Absent means nothing received. | 0..1 | Rates.AmountInCurrency | read-only |
-| Violation | appeal.appellant | Appellant | The appealing party (Contact), when identified. | 0..1 | PkCommon.Reference |  |
-| Violation | appeal.refund | Refund | The Part 13 refund (APX PaymentRecord or APDS Payment) that returned money on a pay-then-appeal resolved `reduced` (partial) or `dismissed` (full). | 0..1 | PkCommon.Reference |  |
-| Violation | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| Violation | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ViolationAppealOpen | appellant | Appellant | The appealing party (Contact), when identified. | 0..1 | PkCommon.Reference |  |
-| ViolationAppealResolution | adjustedAmount | Adjusted amount | The new amount payable. Required when `resolution` is `reduced`; a `reduced` resolution without it is 400 `invalid-request` with `errors[].pointer` `/adjustedAmount` (Part 19 §19.1 rule 3). | 0..1 | Rates.AmountInCurrency |  |
-| ViolationAppealResolution | refund | Refund | For a pay-then-appeal resolved `reduced` or `dismissed`: the Part 13 refund returning the difference or the whole payment (`POST /v1/payments/{id}/refund`). Recorded on `appeal.refund`. | 0..1 | PkCommon.Reference |  |
-| ViolationAppliedPayment | amount | Amount | The amount applied to this violation. | 1..1 | Rates.AmountInCurrency |  |
-| ViolationAppliedPayment | payment | Payment | The APDS Payment or APX PaymentRecord (Part 13), when one exists on this server. | 0..1 | PkCommon.Reference |  |
-| ViolationDetection | detector | Detector | The detecting device (SupplementalEquipment) or, for guided/manual, the officer's Contact. | 0..1 | PkCommon.Reference |  |
-| ViolationEvidence | item.device | Device | The capturing SupplementalEquipment (camera, handheld). | 0..1 | PkCommon.Reference |  |
-| ViolationImport | place | Place | The HierarchyElement where the violation was observed. | 1..1 | PkCommon.Reference |  |
-| ViolationImport | space | Space | The specific APDS Space, when space-resolved. | 0..1 | PkCommon.Reference |  |
-| ViolationImport | detection | Detection | How and when the candidate was found. | 1..1 | Violations.ViolationDetection |  |
-| ViolationImport | vehicle | Vehicle | The credential observed on the vehicle (an APDS CredentialTypeEnum credential). | 0..1 | Violations.ViolationVehicle |  |
-| ViolationImport | observations | Observations | The underlying APDS Observations, when the source shared them. | 0..* | PkCommon.Reference |  |
-| ViolationImport | relatedSession | Related session | The APDS Session the vehicle was in, when known (or set later through `POST /v1/violations/{id}/session`). | 0..1 | PkCommon.Reference |  |
-| ViolationImport | relatedRight | Related right | The AssignedRight closest to covering the stay, when known. | 0..1 | PkCommon.Reference |  |
-| ViolationImport | location | Location | Where the violation was observed and from where — modelled on the APDS Observation `Location` shape (Part 19 §19.9), with two differences: `observerLocation` is optional here (APDS requires it; an automated finding copied from a fixed sensor may have none), and `accuracyMetres` is added. The member names and the `PointLocation` types are APDS's own. GeoJSON positions are [longitude, latitude] in that order; enforcement tools that store latitude first MUST swap on the wire. Automated detections SHOULD copy this from the underlying Observation. | 0..1 | Violations.ViolationLocation |  |
-| ViolationImport | notice.issuedBy | Issued by | The issuing Organisation or officer Contact, when it is known here. | 0..1 | PkCommon.Reference |  |
-| ViolationImport | amount | Amount | The amount payable now, as the source reports it. | 0..1 | Rates.AmountInCurrency |  |
-| ViolationImport | amountPaid | Amount paid | The total paid toward `amount`, as the source reports it. | 0..1 | Rates.AmountInCurrency |  |
-| ViolationImport | payments | Payments | The payments the source applied, in order. | 0..* | Violations.ViolationAppliedPayment |  |
-| ViolationImport | extensions | Extensions | The extension container; MUST carry `apds-ext:apx:violation-source@1.0`. | 1..1 | Common.Extensions |  |
-| ViolationIssue | amount | Amount | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  |
-| ViolationIssue | issuedBy | Issued by | The issuing Organisation or officer Contact, when different from the token's organisation. | 0..1 | PkCommon.Reference |  |
-| ViolationLocation | observedLocation | Observed location | The vehicle's position (GeoJSON Point). | 0..1 | PkCommon.GeoJsonObject |  |
-| ViolationLocation | observerLocation | Observer location | The officer's or camera's position when the finding was made (GeoJSON Point). | 0..1 | PkCommon.GeoJsonObject |  |
-| ViolationPaymentAttachment | payment | Payment | Reference to the settling APDS Payment (or APX PaymentRecord taken via `POST /v1/payments`). | 1..1 | PkCommon.Reference |  |
-| ViolationPaymentAttachment | amount | Amount | The amount this payment contributes; absent means the full outstanding amount. | 0..1 | Rates.AmountInCurrency |  |
-| ViolationReview | reviewer | Reviewer | The reviewing officer's Contact, when the token is a system credential. | 0..1 | PkCommon.Reference |  |
-| ViolationSessionLink | session | Session | The APDS Session (className `Session`), or null to clear the link. | 1..1 | PkCommon.Reference | nullable |
-| ViolationSessionLink | evidence | Evidence | How the match was made; written onto the violation as `apds-ext:apx:match-evidence@1.0`, with the Session as `target`. | 0..1 | Data.MatchEvidence |  |
-| ViolationVoid | refund | Refund | When voiding a `paid` violation: the Part 13 refund that returned the payment (SHOULD be given; Part 19 §19.1 rule 4). | 0..1 | PkCommon.Reference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| EligibilityResult | place | Place | The HierarchyElement the question was asked for. | 1..1 | PkCommon.Reference |  | C |
+| EligibilityResult | basis.right | Right | The AssignedRight considered. | 0..1 | PkCommon.Reference |  | C |
+| EligibilityResult | basis.session | Session | The Session considered (pay-by-plate, transient). | 0..1 | PkCommon.Reference |  | C |
+| EligibilityResult | lastRead.observation | Observation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| EligibilityResult | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| EnforcementPolicy | place | Place | The HierarchyElement this policy binds to (a state- or city-wide root, a lot, a level). | 1..1 | PkCommon.Reference |  | C |
+| EnforcementPolicy | penaltyCap.maximumAmount | Maximum amount | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| EnforcementPolicy | escalation.addAmount | Add amount | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| EnforcementPolicy | overallCeiling.maximumAmount | Maximum amount | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| EnforcementPolicy | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| EnforcementPolicy | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| Signage | place | Place | The HierarchyElement the sign governs (the lot, a level, a zone). | 1..1 | PkCommon.Reference |  | C |
+| Signage | location | Location | Where the sign stands (GeoJSON Point). | 0..1 | PkCommon.GeoJsonObject |  | C |
+| Signage | policy | Policy | The EnforcementPolicy whose disclosure requirements this sign satisfies, when applicable. | 0..1 | PkCommon.Reference |  | C |
+| Signage | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| Signage | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| Violation | place | Place | The HierarchyElement (Place, Area, Space…) where the violation was observed. | 1..1 | PkCommon.Reference |  | C |
+| Violation | space | Space | The specific APDS Space, when the detection is space-resolved (sensor, bay camera). | 0..1 | PkCommon.Reference |  | C |
+| Violation | detection | Detection | How and when the candidate was found. | 1..1 | Violations.ViolationDetection |  | C |
+| Violation | vehicle | Vehicle | The credential observed on the vehicle (an APDS CredentialTypeEnum credential). | 0..1 | Violations.ViolationVehicle |  | C |
+| Violation | observations | Observations | The underlying APDS Observations (plate reads, sensor events) the finding is built from. | 0..* | PkCommon.Reference |  | C |
+| Violation | eligibilityCheck | Eligibility check | The entitlement check performed at detection time (the same shape `GET /v1/enforcement/eligibility` returns). | 0..1 | Violations.EligibilityResult |  | C |
+| Violation | relatedSession | Related session | The APDS Session the vehicle was in, when one exists. | 0..1 | PkCommon.Reference |  | C |
+| Violation | relatedRight | Related right | The AssignedRight that was closest to covering the stay (expired permit, wrong-zone reservation…). | 0..1 | PkCommon.Reference |  | C |
+| Violation | location | Location | Where the violation was observed and from where — modelled on the APDS Observation `Location` shape (Part 19 §19.9), with two differences: `observerLocation` is optional here (APDS requires it; an automated finding copied from a fixed sensor may have none), and `accuracyMetres` is added. The member names and the `PointLocation` types are APDS's own. GeoJSON positions are [longitude, latitude] in that order; enforcement tools that store latitude first MUST swap on the wire. Automated detections SHOULD copy this from the underlying Observation. | 0..1 | Violations.ViolationLocation |  | C |
+| Violation | policy | Policy | The EnforcementPolicy resolved for `place` at `issue` (Part 19 §19.10), frozen with its version. | 0..1 | PkCommon.VersionedReference | read-only | C |
+| Violation | signage | Signage | The Signage records in force at `place` (and ancestors) at `detectedTime`, frozen at `issue` with their versions — the evidence of what was posted (Part 19 §19.11). | 0..* | PkCommon.VersionedReference | read-only | C |
+| Violation | unpaidAmount | Unpaid amount | The unpaid parking fee this violation relates to — the basis for the policy's relative penalty caps (`maximumMultipleOfUnpaid`, `maximumPercentOverUnpaid`). Computed by the server at `issue` from the rate deck in force for the stay and frozen with the policy (Part 19 §19.10). Absent when the policy in force has no relative cap or no fee could be derived. | 0..1 | Rates.AmountInCurrency | read-only | C |
+| Violation | capAmount | Cap amount | The effective penalty cap at `issue` (the lowest of the policy's `penaltyCap` bounds, relative ones applied to `unpaidAmount`), frozen so an appeal can check `penalty-exceeds-cap` without recomputing it. Absent when no cap applied. | 0..1 | Rates.AmountInCurrency | read-only | C |
+| Violation | amountHistory.amount | Amount | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  | C |
+| Violation | amountHistory.requestedAmount | Requested amount | The amount the `issue` call asked for, when `reason` is `cap` (the entry's `amount` is the clamped figure). | 0..1 | Rates.AmountInCurrency |  | C |
+| Violation | notice.issuedBy | Issued by | The issuing Organisation or officer Contact. | 0..1 | PkCommon.Reference |  | C |
+| Violation | amount | Amount | The amount payable on the issued notice (after any appeal reduction). | 0..1 | Rates.AmountInCurrency |  | C |
+| Violation | payment | Payment | Reference to the settling APDS Payment or APX PaymentRecord (Part 13). | 0..1 | PkCommon.Reference |  | C |
+| Violation | payments | Payments | Every payment applied to the notice, in order (Part 19 §19.6a). `payment` remains the settling one; a partial payment appears here, raises `amountPaid`, and leaves the state `issued` until `amountPaid` reaches `amount`. For an imported violation (§19.13) an item may carry only the source's own payment `reference`, when the money never moved through this server's Part 13 records. | 0..* | Violations.ViolationAppliedPayment | read-only | C |
+| Violation | amountPaid | Amount paid | The sum received so far against `amount` (Part 19 §19.6a). `paid` means `amountPaid` ≥ `amount`. Absent means nothing received. | 0..1 | Rates.AmountInCurrency | read-only | C |
+| Violation | appeal.appellant | Appellant | The appealing party (Contact), when identified. | 0..1 | PkCommon.Reference |  | C |
+| Violation | appeal.refund | Refund | The Part 13 refund (APX PaymentRecord or APDS Payment) that returned money on a pay-then-appeal resolved `reduced` (partial) or `dismissed` (full). | 0..1 | PkCommon.Reference |  | C |
+| Violation | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| Violation | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ViolationAppealOpen | appellant | Appellant | The appealing party (Contact), when identified. | 0..1 | PkCommon.Reference |  | C |
+| ViolationAppealResolution | adjustedAmount | Adjusted amount | The new amount payable. Required when `resolution` is `reduced`; a `reduced` resolution without it is 400 `invalid-request` with `errors[].pointer` `/adjustedAmount` (Part 19 §19.1 rule 3). | 0..1 | Rates.AmountInCurrency |  | C |
+| ViolationAppealResolution | refund | Refund | For a pay-then-appeal resolved `reduced` or `dismissed`: the Part 13 refund returning the difference or the whole payment (`POST /v1/payments/{id}/refund`). Recorded on `appeal.refund`. | 0..1 | PkCommon.Reference |  | C |
+| ViolationAppliedPayment | amount | Amount | The amount applied to this violation. | 1..1 | Rates.AmountInCurrency |  | C |
+| ViolationAppliedPayment | payment | Payment | The APDS Payment or APX PaymentRecord (Part 13), when one exists on this server. | 0..1 | PkCommon.Reference |  | C |
+| ViolationDetection | detector | Detector | The detecting device (SupplementalEquipment) or, for guided/manual, the officer's Contact. | 0..1 | PkCommon.Reference |  | C |
+| ViolationEvidence | item.device | Device | The capturing SupplementalEquipment (camera, handheld). | 0..1 | PkCommon.Reference |  | C |
+| ViolationImport | place | Place | The HierarchyElement where the violation was observed. | 1..1 | PkCommon.Reference |  | C |
+| ViolationImport | space | Space | The specific APDS Space, when space-resolved. | 0..1 | PkCommon.Reference |  | C |
+| ViolationImport | detection | Detection | How and when the candidate was found. | 1..1 | Violations.ViolationDetection |  | C |
+| ViolationImport | vehicle | Vehicle | The credential observed on the vehicle (an APDS CredentialTypeEnum credential). | 0..1 | Violations.ViolationVehicle |  | C |
+| ViolationImport | observations | Observations | The underlying APDS Observations, when the source shared them. | 0..* | PkCommon.Reference |  | C |
+| ViolationImport | relatedSession | Related session | The APDS Session the vehicle was in, when known (or set later through `POST /v1/violations/{id}/session`). | 0..1 | PkCommon.Reference |  | C |
+| ViolationImport | relatedRight | Related right | The AssignedRight closest to covering the stay, when known. | 0..1 | PkCommon.Reference |  | C |
+| ViolationImport | location | Location | Where the violation was observed and from where — modelled on the APDS Observation `Location` shape (Part 19 §19.9), with two differences: `observerLocation` is optional here (APDS requires it; an automated finding copied from a fixed sensor may have none), and `accuracyMetres` is added. The member names and the `PointLocation` types are APDS's own. GeoJSON positions are [longitude, latitude] in that order; enforcement tools that store latitude first MUST swap on the wire. Automated detections SHOULD copy this from the underlying Observation. | 0..1 | Violations.ViolationLocation |  | C |
+| ViolationImport | notice.issuedBy | Issued by | The issuing Organisation or officer Contact, when it is known here. | 0..1 | PkCommon.Reference |  | C |
+| ViolationImport | amount | Amount | The amount payable now, as the source reports it. | 0..1 | Rates.AmountInCurrency |  | C |
+| ViolationImport | amountPaid | Amount paid | The total paid toward `amount`, as the source reports it. | 0..1 | Rates.AmountInCurrency |  | C |
+| ViolationImport | payments | Payments | The payments the source applied, in order. | 0..* | Violations.ViolationAppliedPayment |  | C |
+| ViolationImport | extensions | Extensions | The extension container; MUST carry `apds-ext:apx:violation-source@1.0`. | 1..1 | Common.Extensions |  | C |
+| ViolationIssue | amount | Amount | A class supporting the definition of a unit of currency in a defined currency. | 1..1 | Rates.AmountInCurrency |  | C |
+| ViolationIssue | issuedBy | Issued by | The issuing Organisation or officer Contact, when different from the token's organisation. | 0..1 | PkCommon.Reference |  | C |
+| ViolationLocation | observedLocation | Observed location | The vehicle's position (GeoJSON Point). | 0..1 | PkCommon.GeoJsonObject |  | C |
+| ViolationLocation | observerLocation | Observer location | The officer's or camera's position when the finding was made (GeoJSON Point). | 0..1 | PkCommon.GeoJsonObject |  | C |
+| ViolationPaymentAttachment | payment | Payment | Reference to the settling APDS Payment (or APX PaymentRecord taken via `POST /v1/payments`). | 1..1 | PkCommon.Reference |  | C |
+| ViolationPaymentAttachment | amount | Amount | The amount this payment contributes; absent means the full outstanding amount. | 0..1 | Rates.AmountInCurrency |  | C |
+| ViolationReview | reviewer | Reviewer | The reviewing officer's Contact, when the token is a system credential. | 0..1 | PkCommon.Reference |  | C |
+| ViolationSessionLink | session | Session | The APDS Session (className `Session`), or null to clear the link. | 1..1 | PkCommon.Reference | nullable | C |
+| ViolationSessionLink | evidence | Evidence | How the match was made; written onto the violation as `apds-ext:apx:match-evidence@1.0`, with the Session as `target`. | 0..1 | Data.MatchEvidence |  | C |
+| ViolationVoid | refund | Refund | When voiding a `paid` violation: the Part 13 refund that returned the payment (SHOULD be given; Part 19 §19.1 rule 4). | 0..1 | PkCommon.Reference |  | C |
 
 **A.1.12.5 Attributes of the "Violations" package**
 
 *Table A.38 -- Attributes of the "Violations" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| EligibilityResult | credential | Credential | The credential the eligibility question was asked about. † | 1..1 | Structure (members below) |  |
-| EligibilityResult | credential.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  |
-| EligibilityResult | credential.credentialIdentification | Credential identification | The plate or other credential value checked. † | 1..1 | String |  |
-| EligibilityResult | checkedTime | Checked time | The instant the answer applies to (the `at` parameter, or now). | 1..1 | PkCommon.DateTime |  |
-| EligibilityResult | entitled | Entitled | True when at least one basis entry is `valid` for the place at `checkedTime`. | 1..1 | Boolean |  |
-| EligibilityResult | basis | Basis | Every right or session considered, newest first, with why it does or does not cover the stay. | 0..* | Structure (members below) |  |
-| EligibilityResult | basis.rightType | Right type | Human-readable product (from the RightSpecification) — monthly permit, reservation, pay-by-plate. | 0..1 | String |  |
-| EligibilityResult | basis.validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| EligibilityResult | basis.validTo | Valid to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| EligibilityResult | basis.status | Status | Why this basis does or does not entitle the vehicle here, now. | 1..1 | EligibilityResult.basis.status (enumeration) |  |
-| EligibilityResult | suggestedViolationType | Suggested violation type | When not entitled — the `apx-violation-types` value the server's rules suggest (never binding on the officer). | 0..1 | String (code list apx-violation-types) |  |
-| EligibilityResult | graceUntil | Grace until | When the grace on the stay ends, derived from the `stayGrace` of the EnforcementPolicy in force at `checkedTime` (Part 19 §19.3 rule 5): the stay's start plus `entryMinutes` while no right covers it, or the end of its last covering right plus `exitMinutes` once its rights have ended. Absent when that side has no grace, no policy is in force, or a right covers the stay. | 0..1 | PkCommon.DateTime |  |
-| EligibilityResult | lastRead | Last read | The most recent plate read of this credential at the place (APDS Observation-derived). | 0..1 | Structure (members below) |  |
-| EligibilityResult | lastRead.observationDateTime | Observation date time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| EligibilityResult | lastRead.confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  |
-| EligibilityResult | lastRead.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| EnforcementPolicy | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| EnforcementPolicy | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| EnforcementPolicy | name | Name | Name in natural language. | 0..1 | String |  |
-| EnforcementPolicy | policyStatus | Policy status | Whether the policy is in force, superseded or retired. † | 1..1 | EnforcementPolicy.policyStatus (enumeration) |  |
-| EnforcementPolicy | effectiveFrom | Effective from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| EnforcementPolicy | effectiveTo | Effective to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| EnforcementPolicy | authority | Authority | Provenance — where the rules come from. | 0..1 | Structure (members below) |  |
-| EnforcementPolicy | authority.jurisdiction | Jurisdiction | ISO 3166-2 or implementer code for the legal jurisdiction. | 0..1 | String |  |
-| EnforcementPolicy | authority.citation | Citation | Statute, ordinance, or regulation citation. | 0..1 | String |  |
-| EnforcementPolicy | authority.url | Url | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| EnforcementPolicy | deliveryRules | Delivery rules | Which notice delivery methods are lawful for which detection modes, and by when. | 0..* | Structure (members below) |  |
-| EnforcementPolicy | deliveryRules.detectionModes | Detection modes | The detection modes this delivery rule covers. † | 0..* | EnforcementPolicy.deliveryRules.detectionModes (enumeration) |  |
-| EnforcementPolicy | deliveryRules.deliveryMethods | Delivery methods | Lawful `notice.deliveryMethod` values for these modes (implementer code list — windshield, handed, mail, electronic). | 0..* | String |  |
-| EnforcementPolicy | deliveryRules.noticeDeadline | Notice deadline | Latest lawful `issue` after `detectedTime` for these methods (ISO 8601). | 0..1 | PkCommon.Duration |  |
-| EnforcementPolicy | deliveryRules.minimumEvidence | Minimum evidence | What the violation MUST carry before a notice by these methods is lawful. | 0..1 | Structure (members below) |  |
-| EnforcementPolicy | deliveryRules.minimumEvidence.observations | Observations | The minimum number of observations the violation must carry before a notice by these methods is lawful (Part 19 §19.10). † | 0..1 | Integer |  |
-| EnforcementPolicy | deliveryRules.minimumEvidence.images | Images | The minimum number of evidence images the violation must carry before a notice by these methods is lawful (Part 19 §19.10). † | 0..1 | Integer |  |
-| EnforcementPolicy | deliveryRules.minimumEvidence.locationRequired | Location required | Whether the violation must carry an observed location before a notice by these methods is lawful (Part 19 §19.10). † | 0..1 | Boolean |  |
-| EnforcementPolicy | unreviewedIssuance | Unreviewed issuance | Whether an `automated` detection may go `detected → issued` without a human `review` (Part 19 §19.4 rule 1). When present the server MUST apply it at `issue` (409 `violation-not-issuable` otherwise); when absent the operator's published documentation governs, as before. `guided` and `manual` detections are always reviewed, whatever this says. | 0..1 | Structure (members below) |  |
-| EnforcementPolicy | unreviewedIssuance.permitted | Permitted | True when unreviewed automated issuance is lawful and permitted at this place. | 0..1 | Boolean |  |
-| EnforcementPolicy | unreviewedIssuance.minimumConfidence | Minimum confidence | Lowest `detection.confidence` that may be issued unreviewed; a detection below it, or with no confidence, needs review. | 0..1 | Decimal |  |
-| EnforcementPolicy | unreviewedIssuance.violationTypes | Violation types | The `violationType` values that may be issued unreviewed; absent = every type. | 0..* | String |  |
-| EnforcementPolicy | penaltyCap | Penalty cap | Ceiling on the amount at `issue`. When more than one bound is present the lowest applies. Relative bounds apply to the violation's `unpaidAmount`, which the server computes and freezes at `issue` together with the resulting `capAmount`. | 0..1 | Structure (members below) |  |
-| EnforcementPolicy | penaltyCap.maximumMultipleOfUnpaid | Maximum multiple of unpaid | Cap as a multiple of the unpaid parking fee the violation relates to (e.g. 2 = twice the unpaid fee). | 0..1 | Decimal |  |
-| EnforcementPolicy | penaltyCap.maximumPercentOverUnpaid | Maximum percent over unpaid | Cap as unpaid fee plus this percentage of it. | 0..1 | Decimal |  |
-| EnforcementPolicy | penaltyCap.onExceed | On exceed | `refuse` → 422 `penalty-exceeds-cap`; `clamp` → issue at the cap and record `reason: cap` in amountHistory. | 0..1 | EnforcementPolicy.penaltyCap.onExceed (enumeration) |  |
-| EnforcementPolicy | escalation | Escalation | Ordered, server-applied steps (Part 19 §19.10). Each fires once when `afterDays` have elapsed since `notice.issuedTime` with the violation still `issued`; days spent `appealed` do not count (the clock pauses during an appeal). The result is appended to `amountHistory` and never exceeds `overallCeiling`. A step whose fixed `addAmount` alone exceeds `overallCeiling.maximumAmount` is refused at create/update (422 `request-unprocessable`). | 0..* | Structure (members below) |  |
-| EnforcementPolicy | escalation.step | Step | Stable step id recorded in `amountHistory[].step`. | 1..1 | String |  |
-| EnforcementPolicy | escalation.afterDays | After days | The days after the notice was issued, not counting days under appeal, at which the step fires (Part 19 §19.10). † | 1..1 | Integer |  |
-| EnforcementPolicy | escalation.addPercent | Add percent | Percentage of the CURRENT amount to add. | 0..1 | Decimal |  |
-| EnforcementPolicy | escalation.description | Description | Free-text description. | 0..1 | String |  |
-| EnforcementPolicy | overallCeiling | Overall ceiling | Hard ceiling on `amount` after any escalation. | 0..1 | Structure (members below) |  |
-| EnforcementPolicy | overallCeiling.maximumMultipleOfIssued | Maximum multiple of issued | e.g. 3 = never more than three times the issued amount. | 0..1 | Decimal |  |
-| EnforcementPolicy | appealWindowDays | Appeal window days | Days after `notice.issuedTime` during which an appeal MUST be accepted — from `issued`, or from `paid` (pay-then-appeal). After it, servers MAY refuse with 409 `appeal-closed`. | 0..1 | Integer |  |
-| EnforcementPolicy | paymentGraceDays | Payment grace days | Days after `notice.issuedTime` before the first escalation step MAY fire, regardless of `afterDays` (days spent `appealed` do not count). | 0..1 | Integer |  |
-| EnforcementPolicy | signageRequired | Signage required | When true, `issue` is refused (422 `signage-required`) unless Signage was in force at the place at `detectedTime`. | 0..1 | Boolean |  |
-| EnforcementPolicy | stayGrace | Stay grace | How long a stay may go uncovered at each end before it needs a right (Part 19 §19.10 rule 7). Both members are optional and independent: absent means no grace on that side, `0` states explicitly that there is none. The policy states the minutes only; how they combine with the rights into a stay's outcome is the evaluating system's rule. The source of `EligibilityResult.graceUntil` (§19.3 rule 5). | 0..1 | Structure (members below) |  |
-| EnforcementPolicy | stayGrace.entryMinutes | Entry minutes | Minutes after entry before a right (a payment, a permit, a reservation) must cover the stay. | 0..1 | Integer |  |
-| EnforcementPolicy | stayGrace.exitMinutes | Exit minutes | Minutes after the end of the last covering right before the stay must be over. | 0..1 | Integer |  |
-| EnforcementPolicy | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| EnforcementPolicy | statusHistory.state | State | The policy status entered at this point in the lifecycle. † | 1..1 | String |  |
-| EnforcementPolicy | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| EnforcementPolicy | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| EnforcementPolicy | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| Signage | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| Signage | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| Signage | text | Text | The posted text, verbatim, per language. | 1..1 | PkCommon.MultilingualString |  |
-| Signage | signageStatus | Signage status | Whether the sign is in force, superseded or removed. † | 1..1 | Signage.signageStatus (enumeration) |  |
-| Signage | effectiveFrom | Effective from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Signage | effectiveTo | Effective to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Signage | imageLink | Image link | Access-controlled photo of the physical sign (Part 9 §9.6). | 0..1 | PkCommon.Url |  |
-| Signage | signType | Sign type | Implementer code list — entrance, payStation, perSpace, towAway, ratesBoard. | 0..1 | String |  |
-| Signage | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| Signage | statusHistory.state | State | The signage status entered at this point in the lifecycle. † | 1..1 | String |  |
-| Signage | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Signage | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| Signage | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| Violation | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| Violation | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| Violation | violationType | Violation type | definedValue from `apx-violation-types` or an implementer code list. | 1..1 | String (code list apx-violation-types) |  |
-| Violation | violationStatus | Violation status | Current lifecycle state (see schema description for transitions). | 1..1 | Violation.violationStatus (enumeration) | read-only |
-| Violation | evidence | Evidence | Evidence media, as access-controlled LINKS (Part 9 §9.6 — never inline). Each item points at an APDS Image reachable under the same authentication and place grant as this resource. | 0..1 | Violations.ViolationEvidence |  |
-| Violation | amountHistory | Amount history | Every change to `amount`, in order: the issued amount, each server-applied escalation step, and each appeal reduction (Part 19 §19.10). `amount` always equals the last entry. The first entry is written at `issue`: `reason: issued`, or, when the requested amount was clamped to the cap, a single entry with `reason: cap`, the clamped `amount`, and the amount asked for in `requestedAmount`. | 0..* | Structure (members below) | read-only |
-| Violation | amountHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Violation | amountHistory.reason | Reason | Why the action was taken. | 1..1 | Violation.amountHistory.reason (enumeration) |  |
-| Violation | amountHistory.step | Step | The policy escalation step id that fired, when `reason` is `escalation`. | 0..1 | String |  |
-| Violation | amountHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| Violation | notice | Notice | The notice, warning, or citation issued for this violation. Absent until `issued`. | 0..1 | Structure (members below) | read-only |
-| Violation | notice.noticeKind | Notice kind | What was issued — warning, notice, citation (implementer code list; jurisdictional vocabulary). | 0..1 | String |  |
-| Violation | notice.noticeNumber | Notice number | The operator's/jurisdiction's printed or mailed notice number. | 0..1 | String |  |
-| Violation | notice.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Violation | notice.deliveryMethod | Delivery method | How the notice reached the driver — windshield, handed, mail, electronic (implementer code list). | 0..1 | String |  |
-| Violation | dueTime | Due time | When payment falls due. | 0..1 | PkCommon.DateTime |  |
-| Violation | appeal | Appeal | The appeal on this violation, if one was opened. One appeal per violation. | 0..1 | Structure (members below) | read-only |
-| Violation | appeal.reason | Reason | Appeal reason (implementer code list). | 0..1 | String |  |
-| Violation | appeal.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| Violation | appeal.openedTime | Opened time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Violation | appeal.openedFrom | Opened from | The state the appeal was opened from; `paid` is a pay-then-appeal (Part 19 §19.6). `upheld` and `reduced` return the violation to this state. | 0..1 | Violation.appeal.openedFrom (enumeration) |  |
-| Violation | appeal.resolvedTime | Resolved time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| Violation | appeal.resolution | Resolution | upheld \| reduced \| dismissed (implementer code list). | 0..1 | String |  |
-| Violation | appeal.resolutionNote | Resolution note | A free-text note explaining how the appeal was resolved. † | 0..1 | String |  |
-| Violation | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| Violation | statusHistory.state | State | The violation status entered at this point in the lifecycle. † | 1..1 | String |  |
-| Violation | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| Violation | statusHistory.actor | Actor | Client/agent principal that caused the transition. | 1..1 | String |  |
-| Violation | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ViolationAppealOpen | reason | Reason | Appeal reason (implementer code list). | 1..1 | String |  |
-| ViolationAppealOpen | detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ViolationAppealOpen | evidenceLinks | Evidence links | Appellant-supplied evidence, as access-controlled links. | 0..* | PkCommon.Url |  |
-| ViolationAppealResolution | resolution | Resolution | upheld \| reduced \| dismissed (implementer code list). `upheld` returns the violation to the state the appeal was opened from (`issued`, or `paid` for a pay-then-appeal); `reduced` does the same with `amount` replaced by `adjustedAmount`; `dismissed` closes it. | 1..1 | String |  |
-| ViolationAppealResolution | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ViolationAppliedPayment | paidTime | Paid time | When the payment was made (for an import, as the source reported it). | 0..1 | PkCommon.DateTime |  |
-| ViolationAppliedPayment | reference | Reference | The import source's own identifier for the payment, when it reported one. | 0..1 | String |  |
-| ViolationDetection | mode | Mode | `automated` — a camera/sensor pipeline created the violation with no human in the loop. `guided` — the system surfaced a candidate (typically to a handheld) and an officer confirms on site. `manual` — an officer created the violation directly. | 1..1 | ViolationDetection.mode (enumeration) |  |
-| ViolationDetection | detectedTime | Detected time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ViolationDetection | principal | Principal | Opaque principal of the human or system that detected (officer badge id, pipeline name). | 0..1 | String |  |
-| ViolationDetection | confidence | Confidence | Detection confidence (plate read × rule certainty), when the detector reports one. | 0..1 | Decimal |  |
-| ViolationDetection | rule | Rule | Implementer identifier of the enforcement rule that fired (automated mode). | 0..1 | String |  |
-| ViolationEvidence | item.imageLink | Image link | Represents a Url for an internet accessible resource. | 1..1 | PkCommon.Url |  |
-| ViolationEvidence | item.imageType | Image type | the nature of the captured image | 0..1 | Observation.ImageTypeEnum |  |
-| ViolationEvidence | item.capturedTime | Captured time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ViolationEvidence | item.description | Description | Free-text description. | 0..1 | String |  |
-| ViolationImport | id | Id | The source's id for the violation, when it is a UUID the server may keep; the server MAY mint its own. | 0..1 | Uuid |  |
-| ViolationImport | violationType | Violation type | definedValue from `apx-violation-types` or an implementer code list. | 1..1 | String (code list apx-violation-types) |  |
-| ViolationImport | violationStatus | Violation status | The APX state the source's status maps to. `paid` requires `amountPaid` at least `amount`; a part-paid violation is `issued` (Part 19 §19.6a). The source's own wording goes in the decoration's `sourceStatus`. | 1..1 | ViolationImport.violationStatus (enumeration) |  |
-| ViolationImport | evidence | Evidence | Evidence media, as access-controlled LINKS (Part 9 §9.6 — never inline). Each item points at an APDS Image reachable under the same authentication and place grant as this resource. | 0..1 | Violations.ViolationEvidence |  |
-| ViolationImport | notice | Notice | The notice, warning, or citation as the source issued it. | 0..1 | Structure (members below) |  |
-| ViolationImport | notice.noticeKind | Notice kind | warning \| notice \| citation (implementer code list). | 0..1 | String |  |
-| ViolationImport | notice.noticeNumber | Notice number | The number printed on the notice — the lookup a driver can make (`?noticeNumber=`). | 1..1 | String |  |
-| ViolationImport | notice.issuedTime | Issued time | When the source issued it, as the source reported it. | 1..1 | PkCommon.DateTime |  |
-| ViolationImport | notice.deliveryMethod | Delivery method | windshield \| handed \| mail \| electronic (implementer code list). | 0..1 | String |  |
-| ViolationImport | dueTime | Due time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ViolationImport | statusHistory | Status history | The lifecycle as the source recorded it, oldest first, with the source's own times (`actor` is the source's principal — an officer badge, the system name). Append-only: the server keeps the entries it already holds and appends only those later than its last one (Part 4 §4.2). | 1..* | Structure (members below) |  |
-| ViolationImport | statusHistory.state | State | The violation status the source recorded at this point in the lifecycle. † | 1..1 | String |  |
-| ViolationImport | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ViolationImport | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| ViolationImport | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ViolationIssue | noticeKind | Notice kind | warning \| notice \| citation (implementer code list). Default is implementation policy. | 0..1 | String |  |
-| ViolationIssue | noticeNumber | Notice number | Client-supplied notice number (pre-printed handheld stock). Server-assigned when absent. | 0..1 | String |  |
-| ViolationIssue | dueTime | Due time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ViolationIssue | deliveryMethod | Delivery method | windshield \| handed \| mail \| electronic (implementer code list). | 0..1 | String |  |
-| ViolationIssue | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ViolationLocation | observedLocationTextual | Observed location textual | Human-readable address or description of the observed location. | 0..1 | PkCommon.MultilingualString |  |
-| ViolationLocation | accuracyMetres | Accuracy metres | Horizontal accuracy reported by the capturing device. | 0..1 | Decimal |  |
-| ViolationPaymentAttachment | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ViolationReview | decision | Decision | The reviewer's decision on the detected candidate: confirm or dismiss. † | 1..1 | ViolationReview.decision (enumeration) |  |
-| ViolationReview | reason | Reason | Required when `decision` is `dismiss` (implementer code list — permitDisplayed, plateMisread, gracePeriod…); a dismissal without it is 400 `invalid-request` with `errors[].pointer` `/reason` (Part 19 §19.1 rule 1). | 0..1 | String |  |
-| ViolationReview | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ViolationReview | violationType | Violation type | Corrects the violation type on confirmation, when the officer's finding differs from the detector's. | 0..1 | String |  |
-| ViolationSessionLink | reason | Reason | Why the link was set or changed (implementer code list — lateMatch, reviewerCorrection, mismatch…). | 0..1 | String |  |
-| ViolationSource | system | System | The issuing system, opaque (`passport`, `aims`…). | 1..1 | String |  |
-| ViolationSource | recordId | Record id | The source's own citation or record id. | 1..1 | String |  |
-| ViolationSource | sourceStatus | Source status | The source's own status vocabulary, carried as reported (`issued`, `warned`, `voided`, `dismissed`, `partiallyPaid`…). | 0..1 | String |  |
-| ViolationSource | sourceRevision | Source revision | The source's revision counter; a re-import with a higher value updates the record. | 0..1 | Integer |  |
-| ViolationSource | sourceUpdatedTime | Source updated time | When the source last changed the record. Orders revisions when the source keeps no `sourceRevision`. | 0..1 | PkCommon.DateTime |  |
-| ViolationSource | receivedTime | Received time | When this server applied the revision it now holds. Server-set. | 0..1 | PkCommon.DateTime | read-only |
-| ViolationSource | officer | Officer | The source's officer identifier, opaque. | 0..1 | String |  |
-| ViolationSource | violationCode | Violation code | The source's own violation code, when it has no `apx-violation-types` equivalent. | 0..1 | String (code list apx-violation-types) |  |
-| ViolationVehicle | credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  |
-| ViolationVehicle | credentialIdentification | Credential identification | The credential value — plate string, permit number, transponder id. | 1..1 | String |  |
-| ViolationVehicle | jurisdiction | Jurisdiction | Issuing jurisdiction of the plate/credential (state, province, country code). | 0..1 | String |  |
-| ViolationVehicle | description | Description | Free-text vehicle description captured by the officer (make, colour). | 0..1 | String |  |
-| ViolationVoid | reason | Reason | Void reason (implementer code list — issuedInError, duplicate, policyException…). | 1..1 | String |  |
-| ViolationVoid | note | Note | Free-text note from the actor. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| EligibilityResult | credential | Credential | The credential the eligibility question was asked about. † | 1..1 | Structure (members below) |  | C |
+| EligibilityResult | credential.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  | C |
+| EligibilityResult | credential.credentialIdentification | Credential identification | The plate or other credential value checked. † | 1..1 | String |  | C |
+| EligibilityResult | checkedTime | Checked time | The instant the answer applies to (the `at` parameter, or now). | 1..1 | PkCommon.DateTime |  | C |
+| EligibilityResult | entitled | Entitled | True when at least one basis entry is `valid` for the place at `checkedTime`. | 1..1 | Boolean |  | C |
+| EligibilityResult | basis | Basis | Every right or session considered, newest first, with why it does or does not cover the stay. | 0..* | Structure (members below) |  | C |
+| EligibilityResult | basis.rightType | Right type | Human-readable product (from the RightSpecification) — monthly permit, reservation, pay-by-plate. | 0..1 | String |  | C |
+| EligibilityResult | basis.validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| EligibilityResult | basis.validTo | Valid to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| EligibilityResult | basis.status | Status | Why this basis does or does not entitle the vehicle here, now. | 1..1 | EligibilityResult.basis.status (enumeration) |  | C |
+| EligibilityResult | suggestedViolationType | Suggested violation type | When not entitled — the `apx-violation-types` value the server's rules suggest (never binding on the officer). | 0..1 | String (code list apx-violation-types) |  | C |
+| EligibilityResult | graceUntil | Grace until | When the grace on the stay ends, derived from the `stayGrace` of the EnforcementPolicy in force at `checkedTime` (Part 19 §19.3 rule 5): the stay's start plus `entryMinutes` while no right covers it, or the end of its last covering right plus `exitMinutes` once its rights have ended. Absent when that side has no grace, no policy is in force, or a right covers the stay. | 0..1 | PkCommon.DateTime |  | C |
+| EligibilityResult | lastRead | Last read | The most recent plate read of this credential at the place (APDS Observation-derived). | 0..1 | Structure (members below) |  | C |
+| EligibilityResult | lastRead.observationDateTime | Observation date time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| EligibilityResult | lastRead.confidence | Confidence | Confidence in the value, from 0 to 1. | 0..1 | Decimal |  | C |
+| EligibilityResult | lastRead.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| EnforcementPolicy | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| EnforcementPolicy | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| EnforcementPolicy | name | Name | Name in natural language. | 0..1 | String |  | C |
+| EnforcementPolicy | policyStatus | Policy status | Whether the policy is in force, superseded or retired. † | 1..1 | EnforcementPolicy.policyStatus (enumeration) |  | C |
+| EnforcementPolicy | effectiveFrom | Effective from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| EnforcementPolicy | effectiveTo | Effective to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| EnforcementPolicy | authority | Authority | Provenance — where the rules come from. | 0..1 | Structure (members below) |  | C |
+| EnforcementPolicy | authority.jurisdiction | Jurisdiction | ISO 3166-2 or implementer code for the legal jurisdiction. | 0..1 | String |  | C |
+| EnforcementPolicy | authority.citation | Citation | Statute, ordinance, or regulation citation. | 0..1 | String |  | C |
+| EnforcementPolicy | authority.url | Url | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| EnforcementPolicy | deliveryRules | Delivery rules | Which notice delivery methods are lawful for which detection modes, and by when. | 0..* | Structure (members below) |  | C |
+| EnforcementPolicy | deliveryRules.detectionModes | Detection modes | The detection modes this delivery rule covers. † | 0..* | EnforcementPolicy.deliveryRules.detectionModes (enumeration) |  | C |
+| EnforcementPolicy | deliveryRules.deliveryMethods | Delivery methods | Lawful `notice.deliveryMethod` values for these modes (implementer code list — windshield, handed, mail, electronic). | 0..* | String |  | C |
+| EnforcementPolicy | deliveryRules.noticeDeadline | Notice deadline | Latest lawful `issue` after `detectedTime` for these methods (ISO 8601). | 0..1 | PkCommon.Duration |  | C |
+| EnforcementPolicy | deliveryRules.minimumEvidence | Minimum evidence | What the violation MUST carry before a notice by these methods is lawful. | 0..1 | Structure (members below) |  | C |
+| EnforcementPolicy | deliveryRules.minimumEvidence.observations | Observations | The minimum number of observations the violation must carry before a notice by these methods is lawful (Part 19 §19.10). † | 0..1 | Integer |  | C |
+| EnforcementPolicy | deliveryRules.minimumEvidence.images | Images | The minimum number of evidence images the violation must carry before a notice by these methods is lawful (Part 19 §19.10). † | 0..1 | Integer |  | C |
+| EnforcementPolicy | deliveryRules.minimumEvidence.locationRequired | Location required | Whether the violation must carry an observed location before a notice by these methods is lawful (Part 19 §19.10). † | 0..1 | Boolean |  | C |
+| EnforcementPolicy | unreviewedIssuance | Unreviewed issuance | Whether an `automated` detection may go `detected → issued` without a human `review` (Part 19 §19.4 rule 1). When present the server MUST apply it at `issue` (409 `violation-not-issuable` otherwise); when absent the operator's published documentation governs, as before. `guided` and `manual` detections are always reviewed, whatever this says. | 0..1 | Structure (members below) |  | C |
+| EnforcementPolicy | unreviewedIssuance.permitted | Permitted | True when unreviewed automated issuance is lawful and permitted at this place. | 0..1 | Boolean |  | C |
+| EnforcementPolicy | unreviewedIssuance.minimumConfidence | Minimum confidence | Lowest `detection.confidence` that may be issued unreviewed; a detection below it, or with no confidence, needs review. | 0..1 | Decimal |  | C |
+| EnforcementPolicy | unreviewedIssuance.violationTypes | Violation types | The `violationType` values that may be issued unreviewed; absent = every type. | 0..* | String |  | C |
+| EnforcementPolicy | penaltyCap | Penalty cap | Ceiling on the amount at `issue`. When more than one bound is present the lowest applies. Relative bounds apply to the violation's `unpaidAmount`, which the server computes and freezes at `issue` together with the resulting `capAmount`. | 0..1 | Structure (members below) |  | C |
+| EnforcementPolicy | penaltyCap.maximumMultipleOfUnpaid | Maximum multiple of unpaid | Cap as a multiple of the unpaid parking fee the violation relates to (e.g. 2 = twice the unpaid fee). | 0..1 | Decimal |  | C |
+| EnforcementPolicy | penaltyCap.maximumPercentOverUnpaid | Maximum percent over unpaid | Cap as unpaid fee plus this percentage of it. | 0..1 | Decimal |  | C |
+| EnforcementPolicy | penaltyCap.onExceed | On exceed | `refuse` → 422 `penalty-exceeds-cap`; `clamp` → issue at the cap and record `reason: cap` in amountHistory. | 0..1 | EnforcementPolicy.penaltyCap.onExceed (enumeration) |  | C |
+| EnforcementPolicy | escalation | Escalation | Ordered, server-applied steps (Part 19 §19.10). Each fires once when `afterDays` have elapsed since `notice.issuedTime` with the violation still `issued`; days spent `appealed` do not count (the clock pauses during an appeal). The result is appended to `amountHistory` and never exceeds `overallCeiling`. A step whose fixed `addAmount` alone exceeds `overallCeiling.maximumAmount` is refused at create/update (422 `request-unprocessable`). | 0..* | Structure (members below) |  | C |
+| EnforcementPolicy | escalation.step | Step | Stable step id recorded in `amountHistory[].step`. | 1..1 | String |  | C |
+| EnforcementPolicy | escalation.afterDays | After days | The days after the notice was issued, not counting days under appeal, at which the step fires (Part 19 §19.10). † | 1..1 | Integer |  | C |
+| EnforcementPolicy | escalation.addPercent | Add percent | Percentage of the CURRENT amount to add. | 0..1 | Decimal |  | C |
+| EnforcementPolicy | escalation.description | Description | Free-text description. | 0..1 | String |  | C |
+| EnforcementPolicy | overallCeiling | Overall ceiling | Hard ceiling on `amount` after any escalation. | 0..1 | Structure (members below) |  | C |
+| EnforcementPolicy | overallCeiling.maximumMultipleOfIssued | Maximum multiple of issued | e.g. 3 = never more than three times the issued amount. | 0..1 | Decimal |  | C |
+| EnforcementPolicy | appealWindowDays | Appeal window days | Days after `notice.issuedTime` during which an appeal MUST be accepted — from `issued`, or from `paid` (pay-then-appeal). After it, servers MAY refuse with 409 `appeal-closed`. | 0..1 | Integer |  | C |
+| EnforcementPolicy | paymentGraceDays | Payment grace days | Days after `notice.issuedTime` before the first escalation step MAY fire, regardless of `afterDays` (days spent `appealed` do not count). | 0..1 | Integer |  | C |
+| EnforcementPolicy | signageRequired | Signage required | When true, `issue` is refused (422 `signage-required`) unless Signage was in force at the place at `detectedTime`. | 0..1 | Boolean |  | C |
+| EnforcementPolicy | stayGrace | Stay grace | How long a stay may go uncovered at each end before it needs a right (Part 19 §19.10 rule 7). Both members are optional and independent: absent means no grace on that side, `0` states explicitly that there is none. The policy states the minutes only; how they combine with the rights into a stay's outcome is the evaluating system's rule. The source of `EligibilityResult.graceUntil` (§19.3 rule 5). | 0..1 | Structure (members below) |  | C |
+| EnforcementPolicy | stayGrace.entryMinutes | Entry minutes | Minutes after entry before a right (a payment, a permit, a reservation) must cover the stay. | 0..1 | Integer |  | C |
+| EnforcementPolicy | stayGrace.exitMinutes | Exit minutes | Minutes after the end of the last covering right before the stay must be over. | 0..1 | Integer |  | C |
+| EnforcementPolicy | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| EnforcementPolicy | statusHistory.state | State | The policy status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| EnforcementPolicy | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| EnforcementPolicy | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| EnforcementPolicy | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| Signage | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| Signage | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| Signage | text | Text | The posted text, verbatim, per language. | 1..1 | PkCommon.MultilingualString |  | C |
+| Signage | signageStatus | Signage status | Whether the sign is in force, superseded or removed. † | 1..1 | Signage.signageStatus (enumeration) |  | C |
+| Signage | effectiveFrom | Effective from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Signage | effectiveTo | Effective to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Signage | imageLink | Image link | Access-controlled photo of the physical sign (Part 9 §9.6). | 0..1 | PkCommon.Url |  | C |
+| Signage | signType | Sign type | Implementer code list — entrance, payStation, perSpace, towAway, ratesBoard. | 0..1 | String |  | C |
+| Signage | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| Signage | statusHistory.state | State | The signage status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| Signage | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Signage | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| Signage | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| Violation | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| Violation | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| Violation | violationType | Violation type | definedValue from `apx-violation-types` or an implementer code list. | 1..1 | String (code list apx-violation-types) |  | C |
+| Violation | violationStatus | Violation status | Current lifecycle state (see schema description for transitions). | 1..1 | Violation.violationStatus (enumeration) | read-only | C |
+| Violation | evidence | Evidence | Evidence media, as access-controlled LINKS (Part 9 §9.6 — never inline). Each item points at an APDS Image reachable under the same authentication and place grant as this resource. | 0..1 | Violations.ViolationEvidence |  | C |
+| Violation | amountHistory | Amount history | Every change to `amount`, in order: the issued amount, each server-applied escalation step, and each appeal reduction (Part 19 §19.10). `amount` always equals the last entry. The first entry is written at `issue`: `reason: issued`, or, when the requested amount was clamped to the cap, a single entry with `reason: cap`, the clamped `amount`, and the amount asked for in `requestedAmount`. | 0..* | Structure (members below) | read-only | C |
+| Violation | amountHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Violation | amountHistory.reason | Reason | Why the action was taken. | 1..1 | Violation.amountHistory.reason (enumeration) |  | C |
+| Violation | amountHistory.step | Step | The policy escalation step id that fired, when `reason` is `escalation`. | 0..1 | String |  | C |
+| Violation | amountHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| Violation | notice | Notice | The notice, warning, or citation issued for this violation. Absent until `issued`. | 0..1 | Structure (members below) | read-only | C |
+| Violation | notice.noticeKind | Notice kind | What was issued — warning, notice, citation (implementer code list; jurisdictional vocabulary). | 0..1 | String |  | C |
+| Violation | notice.noticeNumber | Notice number | The operator's/jurisdiction's printed or mailed notice number. | 0..1 | String |  | C |
+| Violation | notice.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Violation | notice.deliveryMethod | Delivery method | How the notice reached the driver — windshield, handed, mail, electronic (implementer code list). | 0..1 | String |  | C |
+| Violation | dueTime | Due time | When payment falls due. | 0..1 | PkCommon.DateTime |  | C |
+| Violation | appeal | Appeal | The appeal on this violation, if one was opened. One appeal per violation. | 0..1 | Structure (members below) | read-only | C |
+| Violation | appeal.reason | Reason | Appeal reason (implementer code list). | 0..1 | String |  | C |
+| Violation | appeal.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| Violation | appeal.openedTime | Opened time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Violation | appeal.openedFrom | Opened from | The state the appeal was opened from; `paid` is a pay-then-appeal (Part 19 §19.6). `upheld` and `reduced` return the violation to this state. | 0..1 | Violation.appeal.openedFrom (enumeration) |  | C |
+| Violation | appeal.resolvedTime | Resolved time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| Violation | appeal.resolution | Resolution | upheld \| reduced \| dismissed (implementer code list). | 0..1 | String |  | C |
+| Violation | appeal.resolutionNote | Resolution note | A free-text note explaining how the appeal was resolved. † | 0..1 | String |  | C |
+| Violation | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| Violation | statusHistory.state | State | The violation status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| Violation | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| Violation | statusHistory.actor | Actor | Client/agent principal that caused the transition. | 1..1 | String |  | C |
+| Violation | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ViolationAppealOpen | reason | Reason | Appeal reason (implementer code list). | 1..1 | String |  | C |
+| ViolationAppealOpen | detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ViolationAppealOpen | evidenceLinks | Evidence links | Appellant-supplied evidence, as access-controlled links. | 0..* | PkCommon.Url |  | C |
+| ViolationAppealResolution | resolution | Resolution | upheld \| reduced \| dismissed (implementer code list). `upheld` returns the violation to the state the appeal was opened from (`issued`, or `paid` for a pay-then-appeal); `reduced` does the same with `amount` replaced by `adjustedAmount`; `dismissed` closes it. | 1..1 | String |  | C |
+| ViolationAppealResolution | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ViolationAppliedPayment | paidTime | Paid time | When the payment was made (for an import, as the source reported it). | 0..1 | PkCommon.DateTime |  | C |
+| ViolationAppliedPayment | reference | Reference | The import source's own identifier for the payment, when it reported one. | 0..1 | String |  | C |
+| ViolationDetection | mode | Mode | `automated` — a camera/sensor pipeline created the violation with no human in the loop. `guided` — the system surfaced a candidate (typically to a handheld) and an officer confirms on site. `manual` — an officer created the violation directly. | 1..1 | ViolationDetection.mode (enumeration) |  | C |
+| ViolationDetection | detectedTime | Detected time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ViolationDetection | principal | Principal | Opaque principal of the human or system that detected (officer badge id, pipeline name). | 0..1 | String |  | C |
+| ViolationDetection | confidence | Confidence | Detection confidence (plate read × rule certainty), when the detector reports one. | 0..1 | Decimal |  | C |
+| ViolationDetection | rule | Rule | Implementer identifier of the enforcement rule that fired (automated mode). | 0..1 | String |  | C |
+| ViolationEvidence | item.imageLink | Image link | Represents a Url for an internet accessible resource. | 1..1 | PkCommon.Url |  | C |
+| ViolationEvidence | item.imageType | Image type | the nature of the captured image | 0..1 | Observation.ImageTypeEnum |  | C |
+| ViolationEvidence | item.capturedTime | Captured time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ViolationEvidence | item.description | Description | Free-text description. | 0..1 | String |  | C |
+| ViolationImport | id | Id | The source's id for the violation, when it is a UUID the server may keep; the server MAY mint its own. | 0..1 | Uuid |  | C |
+| ViolationImport | violationType | Violation type | definedValue from `apx-violation-types` or an implementer code list. | 1..1 | String (code list apx-violation-types) |  | C |
+| ViolationImport | violationStatus | Violation status | The APX state the source's status maps to. `paid` requires `amountPaid` at least `amount`; a part-paid violation is `issued` (Part 19 §19.6a). The source's own wording goes in the decoration's `sourceStatus`. | 1..1 | ViolationImport.violationStatus (enumeration) |  | C |
+| ViolationImport | evidence | Evidence | Evidence media, as access-controlled LINKS (Part 9 §9.6 — never inline). Each item points at an APDS Image reachable under the same authentication and place grant as this resource. | 0..1 | Violations.ViolationEvidence |  | C |
+| ViolationImport | notice | Notice | The notice, warning, or citation as the source issued it. | 0..1 | Structure (members below) |  | C |
+| ViolationImport | notice.noticeKind | Notice kind | warning \| notice \| citation (implementer code list). | 0..1 | String |  | C |
+| ViolationImport | notice.noticeNumber | Notice number | The number printed on the notice — the lookup a driver can make (`?noticeNumber=`). | 1..1 | String |  | C |
+| ViolationImport | notice.issuedTime | Issued time | When the source issued it, as the source reported it. | 1..1 | PkCommon.DateTime |  | C |
+| ViolationImport | notice.deliveryMethod | Delivery method | windshield \| handed \| mail \| electronic (implementer code list). | 0..1 | String |  | C |
+| ViolationImport | dueTime | Due time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ViolationImport | statusHistory | Status history | The lifecycle as the source recorded it, oldest first, with the source's own times (`actor` is the source's principal — an officer badge, the system name). Append-only: the server keeps the entries it already holds and appends only those later than its last one (Part 4 §4.2). | 1..* | Structure (members below) |  | C |
+| ViolationImport | statusHistory.state | State | The violation status the source recorded at this point in the lifecycle. † | 1..1 | String |  | C |
+| ViolationImport | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ViolationImport | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| ViolationImport | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ViolationIssue | noticeKind | Notice kind | warning \| notice \| citation (implementer code list). Default is implementation policy. | 0..1 | String |  | C |
+| ViolationIssue | noticeNumber | Notice number | Client-supplied notice number (pre-printed handheld stock). Server-assigned when absent. | 0..1 | String |  | C |
+| ViolationIssue | dueTime | Due time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ViolationIssue | deliveryMethod | Delivery method | windshield \| handed \| mail \| electronic (implementer code list). | 0..1 | String |  | C |
+| ViolationIssue | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ViolationLocation | observedLocationTextual | Observed location textual | Human-readable address or description of the observed location. | 0..1 | PkCommon.MultilingualString |  | C |
+| ViolationLocation | accuracyMetres | Accuracy metres | Horizontal accuracy reported by the capturing device. | 0..1 | Decimal |  | C |
+| ViolationPaymentAttachment | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ViolationReview | decision | Decision | The reviewer's decision on the detected candidate: confirm or dismiss. † | 1..1 | ViolationReview.decision (enumeration) |  | C |
+| ViolationReview | reason | Reason | Required when `decision` is `dismiss` (implementer code list — permitDisplayed, plateMisread, gracePeriod…); a dismissal without it is 400 `invalid-request` with `errors[].pointer` `/reason` (Part 19 §19.1 rule 1). | 0..1 | String |  | C |
+| ViolationReview | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ViolationReview | violationType | Violation type | Corrects the violation type on confirmation, when the officer's finding differs from the detector's. | 0..1 | String |  | C |
+| ViolationSessionLink | reason | Reason | Why the link was set or changed (implementer code list — lateMatch, reviewerCorrection, mismatch…). | 0..1 | String |  | C |
+| ViolationSource | system | System | The issuing system, opaque (`passport`, `aims`…). | 1..1 | String |  | B |
+| ViolationSource | recordId | Record id | The source's own citation or record id. | 1..1 | String |  | B |
+| ViolationSource | sourceStatus | Source status | The source's own status vocabulary, carried as reported (`issued`, `warned`, `voided`, `dismissed`, `partiallyPaid`…). | 0..1 | String |  | B |
+| ViolationSource | sourceRevision | Source revision | The source's revision counter; a re-import with a higher value updates the record. | 0..1 | Integer |  | B |
+| ViolationSource | sourceUpdatedTime | Source updated time | When the source last changed the record. Orders revisions when the source keeps no `sourceRevision`. | 0..1 | PkCommon.DateTime |  | B |
+| ViolationSource | receivedTime | Received time | When this server applied the revision it now holds. Server-set. | 0..1 | PkCommon.DateTime | read-only | B |
+| ViolationSource | officer | Officer | The source's officer identifier, opaque. | 0..1 | String |  | B |
+| ViolationSource | violationCode | Violation code | The source's own violation code, when it has no `apx-violation-types` equivalent. | 0..1 | String (code list apx-violation-types) |  | B |
+| ViolationVehicle | credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  | C |
+| ViolationVehicle | credentialIdentification | Credential identification | The credential value — plate string, permit number, transponder id. | 1..1 | String |  | C |
+| ViolationVehicle | jurisdiction | Jurisdiction | Issuing jurisdiction of the plate/credential (state, province, country code). | 0..1 | String |  | C |
+| ViolationVehicle | description | Description | Free-text vehicle description captured by the officer (make, colour). | 0..1 | String |  | C |
+| ViolationVoid | reason | Reason | Void reason (implementer code list — issuedInError, duplicate, policyException…). | 1..1 | String |  | C |
+| ViolationVoid | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
 
 ### A.1.13 "Validations" package
 
@@ -1684,19 +1695,19 @@ There are no specializations in the "Violations" package.
 
 *Table A.39 -- Classes of the "Validations" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| ValidationBenefit | Validation benefit | What a validation is worth. Exactly one of `amount` (money off), `duration` (comped time, valued at the applicable rate), or `percentage` (proportionate discount — the APDS RateDiscount `discountRate` semantics) applies; `description` is always present so agents can answer disputes in plain language. A program body whose benefit carries none or more than one of the three is refused with 422 `request-unprocessable` (Part 20 §20.1); the rule is stated here rather than as a schema `oneOf` so that existing request bodies keep validating. | class | Offered for later: ValidationBenefit (Tier 2) |
-| ValidationInstrument | Validation instrument | The current state of one validation code — the pay-station / merchant-app "is this code good?" read. | class | Offered for later: ValidationInstrument (Tier 2), ValidationInstrumentStatusEnum (Tier 2) |
-| ValidationIssuance | Validation issuance | A batch of validation instruments issued to a program — printed codes, QR codes, stamp stock, digital tokens. `codes[]` is returned EXACTLY ONCE, in the creation response (the webhook-secret convention, Part 8 §8.1); later reads omit it. `stamp` and `api` batches carry no codes. | class | Offered for later: ValidationIssuance (Tier 2), ValidationIssuanceMethodEnum (Tier 2), ValidationIssuanceStatusEnum (Tier 2) |
-| ValidationIssuanceRequest | Validation issuance request | Request body for `POST /v1/validations/programs/{id}/issuances`: the writable members of `ValidationIssuance`. The program is the one the path names; `program` MAY be repeated in the body, and a value that differs from the path is 422 `request-unprocessable` (Part 20 §20.2). Server-assigned members (`id`, `version`, `codes`, `issuanceStatus`) are ignored if sent. | class | APX only |
-| ValidationProgram | Validation program | A merchant's enrolment to validate parking at a place: who the provider is, what the validation is worth, the rules that bound it, how the merchant is billed, and how instruments are issued. Active programs ARE the source of the Part 6 `GET /v1/validations/providers` list when `apx-validations` is claimed. | class | Offered for later: ValidationProgram (Tier 2), ValidationRules (Tier 2), ValidationBilling (Tier 3), ValidationBillingModelEnum (Tier 3), ValidationBillingCycleEnum (Tier 3) |
-| ValidationRedemption | Validation redemption | One validation applied to one ticket/session — the ledger entry every channel writes: a pay station scanning a code, a merchant app, an agent's `applyValidation` command (Part 6), or a lane device. `validationId` is the APDS `Segment.validationId`, so APDS consumers see the same redemption without speaking APX. `amountReduced` is the ACTUAL value removed from the amount due (dispute evidence), never the nominal benefit. | class | Offered for later: ValidationRedemption (Tier 1), ValidationRedemptionStatusEnum (Tier 1) |
-| ValidationRedemptionReversal | Validation redemption reversal | Request body reversing a redemption (wrong ticket, merchant dispute, fraud). | class | APX only |
-| ValidationStatement | Validation statement | A program's redemptions and billable total for a period. Returned as a computed preview by `GET …/statement`, and as an IMMUTABLE record once a period is closed by `POST …/statements` (`statementStatus: closed`; the operator's accounting system invoices from it). Closed periods MUST NOT overlap (409 `statement-overlap`). | class | APX only |
-| ValidationStatementClose | Validation statement close | Request body closing a billing period for a program. | class | APX only |
-| ValidationVoid | Validation void | Request body voiding an issuance batch or a single instrument code (Part 20 §20.2 rule 5) — a stolen sheet, a leaked code, a misprint. | class | APX only |
-| ValidationVoidDetail | Validation void detail | Who voided an issuance or instrument, when, and why. Present once `void`. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| ValidationBenefit | Validation benefit | What a validation is worth. Exactly one of `amount` (money off), `duration` (comped time, valued at the applicable rate), or `percentage` (proportionate discount — the APDS RateDiscount `discountRate` semantics) applies; `description` is always present so agents can answer disputes in plain language. A program body whose benefit carries none or more than one of the three is refused with 422 `request-unprocessable` (Part 20 §20.1); the rule is stated here rather than as a schema `oneOf` so that existing request bodies keep validating. | class | Offered for later: ValidationBenefit (Tier 2) | C |
+| ValidationInstrument | Validation instrument | The current state of one validation code — the pay-station / merchant-app "is this code good?" read. | class | Offered for later: ValidationInstrument (Tier 2), ValidationInstrumentStatusEnum (Tier 2) | C |
+| ValidationIssuance | Validation issuance | A batch of validation instruments issued to a program — printed codes, QR codes, stamp stock, digital tokens. `codes[]` is returned EXACTLY ONCE, in the creation response (the webhook-secret convention, Part 8 §8.1); later reads omit it. `stamp` and `api` batches carry no codes. | class | Offered for later: ValidationIssuance (Tier 2), ValidationIssuanceMethodEnum (Tier 2), ValidationIssuanceStatusEnum (Tier 2) | C |
+| ValidationIssuanceRequest | Validation issuance request | Request body for `POST /v1/validations/programs/{id}/issuances`: the writable members of `ValidationIssuance`. The program is the one the path names; `program` MAY be repeated in the body, and a value that differs from the path is 422 `request-unprocessable` (Part 20 §20.2). Server-assigned members (`id`, `version`, `codes`, `issuanceStatus`) are ignored if sent. | class | APX only | C |
+| ValidationProgram | Validation program | A merchant's enrolment to validate parking at a place: who the provider is, what the validation is worth, the rules that bound it, how the merchant is billed, and how instruments are issued. Active programs ARE the source of the Part 6 `GET /v1/validations/providers` list when `apx-validations` is claimed. | class | Offered for later: ValidationProgram (Tier 2), ValidationRules (Tier 2), ValidationBilling (Tier 3), ValidationBillingModelEnum (Tier 3), ValidationBillingCycleEnum (Tier 3) | C |
+| ValidationRedemption | Validation redemption | One validation applied to one ticket/session — the ledger entry every channel writes: a pay station scanning a code, a merchant app, an agent's `applyValidation` command (Part 6), or a lane device. `validationId` is the APDS `Segment.validationId`, so APDS consumers see the same redemption without speaking APX. `amountReduced` is the ACTUAL value removed from the amount due (dispute evidence), never the nominal benefit. | class | Offered for later: ValidationRedemption (Tier 1), ValidationRedemptionStatusEnum (Tier 1) | C |
+| ValidationRedemptionReversal | Validation redemption reversal | Request body reversing a redemption (wrong ticket, merchant dispute, fraud). | class | APX only | C |
+| ValidationStatement | Validation statement | A program's redemptions and billable total for a period. Returned as a computed preview by `GET …/statement`, and as an IMMUTABLE record once a period is closed by `POST …/statements` (`statementStatus: closed`; the operator's accounting system invoices from it). Closed periods MUST NOT overlap (409 `statement-overlap`). | class | APX only | C |
+| ValidationStatementClose | Validation statement close | Request body closing a billing period for a program. | class | APX only | C |
+| ValidationVoid | Validation void | Request body voiding an issuance batch or a single instrument code (Part 20 §20.2 rule 5) — a stolen sheet, a leaked code, a misprint. | class | APX only | C |
+| ValidationVoidDetail | Validation void detail | Who voided an issuance or instrument, when, and why. Present once `void`. | class | APX only | C |
 
 **A.1.13.3 Specializations of the "Validations" package**
 
@@ -1706,150 +1717,150 @@ There are no specializations in the "Validations" package.
 
 *Table A.40 -- Associations of the "Validations" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ValidationBenefit | amount | Amount | Fixed money off. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationInstrument | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationInstrument | issuance | Issuance | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ValidationInstrument | benefit | Benefit | What redeeming this code is worth (from the program), so a pay station can show it before applying. | 0..1 | Validations.ValidationBenefit |  |
-| ValidationInstrument | redemption | Redemption | The ValidationRedemption that consumed the code, when `redeemed`. | 0..1 | PkCommon.Reference |  |
-| ValidationInstrument | voidDetail | Void detail | Who voided an issuance or instrument, when, and why. Present once `void`. | 0..1 | Validations.ValidationVoidDetail |  |
-| ValidationInstrument | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ValidationIssuance | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationIssuance | voidDetail | Void detail | Who voided an issuance or instrument, when, and why. Present once `void`. | 0..1 | Validations.ValidationVoidDetail |  |
-| ValidationIssuance | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ValidationIssuance | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ValidationIssuanceRequest | program | Program | Optional; defaults to, and MUST equal, the program in the path. | 0..1 | PkCommon.Reference |  |
-| ValidationIssuanceRequest | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ValidationIssuanceRequest | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ValidationProgram | place | Place | The HierarchyElement (Place or subtree root) the program validates parking at. | 1..1 | PkCommon.Reference |  |
-| ValidationProgram | provider | Provider | The merchant — an APDS Contact or Organisation. | 1..1 | PkCommon.Reference |  |
-| ValidationProgram | benefit | Benefit | What a validation is worth. Exactly one of `amount` (money off), `duration` (comped time, valued at the applicable rate), or `percentage` (proportionate discount — the APDS RateDiscount `discountRate` semantics) applies; `description` is always present so agents can answer disputes in plain language. A program body whose benefit carries none or more than one of the three is refused with 422 `request-unprocessable` (Part 20 §20.1); the rule is stated here rather than as a schema `oneOf` so that existing request bodies keep validating. | 1..1 | Validations.ValidationBenefit |  |
-| ValidationProgram | rules.applicableRateTables | Applicable rate tables | Restrict to these APDS RateTables; absent = all tables at the place that accept validations. | 0..* | PkCommon.Reference |  |
-| ValidationProgram | billing.unitPrice | Unit price | What the merchant pays per redemption (merchantPays), or the base for `merchantShare` (split). Absent = billed at the actual amount reduced. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationProgram | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ValidationProgram | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ValidationRedemption | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationRedemption | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationRedemption | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ValidationRedemption | command | Command | The Part 6 Command that applied it, when the channel was `callCenter`/`api` via `applyValidation`. | 0..1 | PkCommon.Reference |  |
-| ValidationRedemption | amountReduced | Amount reduced | Actual reduction of the amount due. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationRedemption | reversal.closedStatement | Closed statement | When the redemption was already billed on a closed statement: that statement. It is not edited; the correction is a credit line on the next closed statement (Part 20 §20.4). | 0..1 | PkCommon.Reference |  |
-| ValidationRedemption | reversal.creditedOn | Credited on | The closed statement carrying the credit line for this reversal; absent until that period closes. | 0..1 | PkCommon.Reference |  |
-| ValidationRedemption | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ValidationRedemption | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ValidationStatement | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationStatement | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ValidationStatement | totalReduced | Total reduced | Sum of `amountReduced` over applied redemptions. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationStatement | billableAmount | Billable amount | What the merchant owes for the period under the program's billing model, net of any `credit` lines (reversals of redemptions billed on an earlier closed statement, Part 20 §20.6). | 1..1 | Rates.AmountInCurrency |  |
-| ValidationStatement | lines.redemption | Redemption | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValidationStatement | lines.originalStatement | Original statement | For a `credit` line, the closed statement that billed the redemption. | 0..1 | PkCommon.Reference |  |
-| ValidationStatement | lines.amountReduced | Amount reduced | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationStatement | lines.billable | Billable | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ValidationStatement | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ValidationStatement | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ValidationBenefit | amount | Amount | Fixed money off. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationInstrument | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationInstrument | issuance | Issuance | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ValidationInstrument | benefit | Benefit | What redeeming this code is worth (from the program), so a pay station can show it before applying. | 0..1 | Validations.ValidationBenefit |  | C |
+| ValidationInstrument | redemption | Redemption | The ValidationRedemption that consumed the code, when `redeemed`. | 0..1 | PkCommon.Reference |  | C |
+| ValidationInstrument | voidDetail | Void detail | Who voided an issuance or instrument, when, and why. Present once `void`. | 0..1 | Validations.ValidationVoidDetail |  | C |
+| ValidationInstrument | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ValidationIssuance | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationIssuance | voidDetail | Void detail | Who voided an issuance or instrument, when, and why. Present once `void`. | 0..1 | Validations.ValidationVoidDetail |  | C |
+| ValidationIssuance | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ValidationIssuance | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ValidationIssuanceRequest | program | Program | Optional; defaults to, and MUST equal, the program in the path. | 0..1 | PkCommon.Reference |  | C |
+| ValidationIssuanceRequest | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ValidationIssuanceRequest | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ValidationProgram | place | Place | The HierarchyElement (Place or subtree root) the program validates parking at. | 1..1 | PkCommon.Reference |  | C |
+| ValidationProgram | provider | Provider | The merchant — an APDS Contact or Organisation. | 1..1 | PkCommon.Reference |  | C |
+| ValidationProgram | benefit | Benefit | What a validation is worth. Exactly one of `amount` (money off), `duration` (comped time, valued at the applicable rate), or `percentage` (proportionate discount — the APDS RateDiscount `discountRate` semantics) applies; `description` is always present so agents can answer disputes in plain language. A program body whose benefit carries none or more than one of the three is refused with 422 `request-unprocessable` (Part 20 §20.1); the rule is stated here rather than as a schema `oneOf` so that existing request bodies keep validating. | 1..1 | Validations.ValidationBenefit |  | C |
+| ValidationProgram | rules.applicableRateTables | Applicable rate tables | Restrict to these APDS RateTables; absent = all tables at the place that accept validations. | 0..* | PkCommon.Reference |  | C |
+| ValidationProgram | billing.unitPrice | Unit price | What the merchant pays per redemption (merchantPays), or the base for `merchantShare` (split). Absent = billed at the actual amount reduced. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationProgram | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ValidationProgram | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ValidationRedemption | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationRedemption | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationRedemption | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ValidationRedemption | command | Command | The Part 6 Command that applied it, when the channel was `callCenter`/`api` via `applyValidation`. | 0..1 | PkCommon.Reference |  | C |
+| ValidationRedemption | amountReduced | Amount reduced | Actual reduction of the amount due. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationRedemption | reversal.closedStatement | Closed statement | When the redemption was already billed on a closed statement: that statement. It is not edited; the correction is a credit line on the next closed statement (Part 20 §20.4). | 0..1 | PkCommon.Reference |  | C |
+| ValidationRedemption | reversal.creditedOn | Credited on | The closed statement carrying the credit line for this reversal; absent until that period closes. | 0..1 | PkCommon.Reference |  | C |
+| ValidationRedemption | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ValidationRedemption | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ValidationStatement | program | Program | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationStatement | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ValidationStatement | totalReduced | Total reduced | Sum of `amountReduced` over applied redemptions. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationStatement | billableAmount | Billable amount | What the merchant owes for the period under the program's billing model, net of any `credit` lines (reversals of redemptions billed on an earlier closed statement, Part 20 §20.6). | 1..1 | Rates.AmountInCurrency |  | C |
+| ValidationStatement | lines.redemption | Redemption | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValidationStatement | lines.originalStatement | Original statement | For a `credit` line, the closed statement that billed the redemption. | 0..1 | PkCommon.Reference |  | C |
+| ValidationStatement | lines.amountReduced | Amount reduced | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationStatement | lines.billable | Billable | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ValidationStatement | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ValidationStatement | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.13.5 Attributes of the "Validations" package**
 
 *Table A.41 -- Attributes of the "Validations" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ValidationBenefit | description | Description | Free-text description. | 1..1 | String |  |
-| ValidationBenefit | duration | Duration | Comped parking time (ISO 8601), valued at the applicable rate. | 0..1 | PkCommon.Duration |  |
-| ValidationBenefit | percentage | Percentage | Proportionate discount on the amount due (APDS RateDiscount.discountRate semantics). | 0..1 | Decimal |  |
-| ValidationInstrument | code | Code | The instrument's code. † | 1..1 | String |  |
-| ValidationInstrument | instrumentStatus | Instrument status | Whether the instrument may still be redeemed. † | 1..1 | ValidationInstrument.instrumentStatus (enumeration) |  |
-| ValidationInstrument | validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationInstrument | validTo | Valid to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationIssuance | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| ValidationIssuance | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| ValidationIssuance | quantity | Quantity | The number of instruments in the batch. † | 1..1 | Integer |  |
-| ValidationIssuance | method | Method | The form of the instruments in the batch. † | 1..1 | ValidationIssuance.method (enumeration) |  |
-| ValidationIssuance | validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationIssuance | validTo | Valid to | Expiry of every instrument in the batch; defaults from the program's `rules.validityWindow`. | 0..1 | PkCommon.DateTime |  |
-| ValidationIssuance | issuedTo | Issued to | Opaque principal or merchant contact the stock was handed to. | 0..1 | String |  |
-| ValidationIssuance | codes | Codes | The instrument codes — present ONLY in the creation response. | 0..* | String | read-only |
-| ValidationIssuance | issuanceStatus | Issuance status | `void` after `POST …/issuances/{issuanceId}/void` (Part 20 §20.2 rule 5). | 1..1 | ValidationIssuance.issuanceStatus (enumeration) | read-only |
-| ValidationIssuance | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationIssuanceRequest | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
-| ValidationIssuanceRequest | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only |
-| ValidationIssuanceRequest | quantity | Quantity | The number of instruments to issue in the batch. † | 1..1 | Integer |  |
-| ValidationIssuanceRequest | method | Method | The form of the instruments to issue. † | 1..1 | ValidationIssuanceRequest.method (enumeration) |  |
-| ValidationIssuanceRequest | validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationIssuanceRequest | validTo | Valid to | Expiry of every instrument in the batch; defaults from the program's `rules.validityWindow`. | 0..1 | PkCommon.DateTime |  |
-| ValidationIssuanceRequest | issuedTo | Issued to | Opaque principal or merchant contact the stock was handed to. | 0..1 | String |  |
-| ValidationIssuanceRequest | codes | Codes | Server-generated instrument codes; ignored if sent (Part 20 §20.2). † | 0..* | String | read-only |
-| ValidationIssuanceRequest | issuanceStatus | Issuance status | Server-assigned batch status; ignored if sent (Part 20 §20.2). † | 0..1 | ValidationIssuanceRequest.issuanceStatus (enumeration) | read-only |
-| ValidationIssuanceRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationProgram | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| ValidationProgram | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| ValidationProgram | name | Name | Display name shown to agents and on receipts. | 0..1 | String |  |
-| ValidationProgram | validationType | Validation type | Implementer code list naming the validation product (matches `ValidationProvider.validationType`). | 0..1 | String |  |
-| ValidationProgram | programStatus | Program status | The program's lifecycle state (Part 20 §20.1). † | 1..1 | ValidationProgram.programStatus (enumeration) |  |
-| ValidationProgram | rules | Rules | The closed rule set every implementation evaluates at redemption (Part 20 §20.3). Anything beyond it rides in `extensions`. | 0..1 | Structure (members below) |  |
-| ValidationProgram | rules.maxPerTicket | Max per ticket | Redemptions of THIS program allowed on one ticket/session. | 0..1 | Integer |  |
-| ValidationProgram | rules.maxPerDay | Max per day | Redemptions of this program allowed per calendar day at the place. | 0..1 | Integer |  |
-| ValidationProgram | rules.validityWindow | Validity window | How long after issuance an instrument stays redeemable (ISO 8601). | 0..1 | PkCommon.Duration |  |
-| ValidationProgram | rules.stackable | Stackable | Whether this program may combine with other programs on the same ticket. Evaluated both ways (Part 20 §20.3 rule 3): a redemption is refused when the incoming program is not stackable and another program is already applied, or when any program already applied is not stackable. | 0..1 | Boolean |  |
-| ValidationProgram | billing | Billing | How the operator charges the merchant for redemptions. | 0..1 | Structure (members below) |  |
-| ValidationProgram | billing.model | Model | Vehicle model. | 1..1 | ValidationProgram.billing.model (enumeration) |  |
-| ValidationProgram | billing.merchantShare | Merchant share | Percentage of the amount reduced the merchant pays under `split`. | 0..1 | Decimal |  |
-| ValidationProgram | billing.billingCycle | Billing cycle | How often the merchant is billed for redemptions. † | 0..1 | ValidationProgram.billing.billingCycle (enumeration) |  |
-| ValidationProgram | issuanceMethods | Issuance methods | Instrument forms this program may issue. | 0..* | ValidationProgram.issuanceMethods (enumeration) |  |
-| ValidationProgram | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| ValidationProgram | statusHistory.state | State | The program status entered at this point in the lifecycle. † | 1..1 | String |  |
-| ValidationProgram | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationProgram | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| ValidationProgram | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ValidationRedemption | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| ValidationRedemption | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| ValidationRedemption | instrumentCode | Instrument code | The code redeemed, when the channel used one. | 0..1 | String |  |
-| ValidationRedemption | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| ValidationRedemption | appliedTime | Applied time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationRedemption | channel | Channel | The channel through which the validation was applied (Part 20 §20.3). † | 1..1 | ValidationRedemption.channel (enumeration) |  |
-| ValidationRedemption | appliedBy | Applied by | Opaque principal (device id, merchant user, agent id). | 0..1 | String |  |
-| ValidationRedemption | validationId | Validation id | The APDS Segment.validationId materialized on the session. | 0..1 | String | read-only |
-| ValidationRedemption | durationComped | Duration comped | ISO8601 format definition of an interval of time in format [PnnYnnMnnDTnnHnnMnnS]. | 0..1 | PkCommon.Duration |  |
-| ValidationRedemption | redemptionStatus | Redemption status | Whether the redemption stands or was reversed. † | 1..1 | ValidationRedemption.redemptionStatus (enumeration) | read-only |
-| ValidationRedemption | reversal | Reversal | How and when the redemption was reversed, and any statement it was billed or credited on (Part 20 §20.4). † | 0..1 | Structure (members below) | read-only |
-| ValidationRedemption | reversal.reason | Reason | Why the action was taken. | 0..1 | String |  |
-| ValidationRedemption | reversal.note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationRedemption | reversal.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationRedemption | reversal.actor | Actor | The person or system that performed the action. | 0..1 | String |  |
-| ValidationRedemption | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| ValidationRedemption | statusHistory.state | State | The redemption status entered at this point in the lifecycle. † | 1..1 | String |  |
-| ValidationRedemption | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationRedemption | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| ValidationRedemption | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ValidationRedemptionReversal | reason | Reason | Implementer code list. | 1..1 | String |  |
-| ValidationRedemptionReversal | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationStatement | id | Id | Present only on closed statements. | 0..1 | Uuid | read-only |
-| ValidationStatement | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only |
-| ValidationStatement | periodStart | Period start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationStatement | periodEnd | Period end | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationStatement | statementStatus | Statement status | Whether the statement is a computed preview or a closed, immutable record (Part 20 §20.6). † | 0..1 | ValidationStatement.statementStatus (enumeration) | read-only |
-| ValidationStatement | billingModel | Billing model | The program's billing model the statement was computed under. † | 0..1 | ValidationStatement.billingModel (enumeration) |  |
-| ValidationStatement | redemptionCount | Redemption count | Applied redemptions in the period (reversed ones excluded). | 1..1 | Integer |  |
-| ValidationStatement | reversedCount | Reversed count | The number of redemptions in the period that were reversed. † | 0..1 | Integer |  |
-| ValidationStatement | creditCount | Credit count | Number of `credit` lines — post-closure reversals credited in this period. | 0..1 | Integer |  |
-| ValidationStatement | lines | Lines | Per-redemption detail; MAY be omitted from list responses. | 0..* | Structure (members below) |  |
-| ValidationStatement | lines.lineKind | Line kind | `redemption` (default when absent) — a redemption applied in the period. `credit` — a redemption billed on an earlier closed statement and reversed since; `billable` is negative. | 0..1 | ValidationStatement.lines.lineKind (enumeration) |  |
-| ValidationStatement | lines.appliedTime | Applied time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationStatement | lines.ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| ValidationStatement | closedTime | Closed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationStatement | closedBy | Closed by | The principal that closed the statement. † | 0..1 | String |  |
-| ValidationStatement | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationStatementClose | periodStart | Period start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationStatementClose | periodEnd | Period end | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValidationStatementClose | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationVoid | reason | Reason | Implementer code list — lost, stolen, leaked, misprint, programEnded. | 1..1 | String |  |
-| ValidationVoid | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationVoidDetail | reason | Reason | Why the action was taken. | 0..1 | String |  |
-| ValidationVoidDetail | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValidationVoidDetail | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValidationVoidDetail | actor | Actor | The person or system that performed the action. | 0..1 | String |  |
-| ValidationVoidDetail | voidedCount | Voided count | On an issuance, how many un-redeemed instruments the void moved to `void` (redeemed ones are unaffected). | 0..1 | Integer |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ValidationBenefit | description | Description | Free-text description. | 1..1 | String |  | C |
+| ValidationBenefit | duration | Duration | Comped parking time (ISO 8601), valued at the applicable rate. | 0..1 | PkCommon.Duration |  | C |
+| ValidationBenefit | percentage | Percentage | Proportionate discount on the amount due (APDS RateDiscount.discountRate semantics). | 0..1 | Decimal |  | C |
+| ValidationInstrument | code | Code | The instrument's code. † | 1..1 | String |  | C |
+| ValidationInstrument | instrumentStatus | Instrument status | Whether the instrument may still be redeemed. † | 1..1 | ValidationInstrument.instrumentStatus (enumeration) |  | C |
+| ValidationInstrument | validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationInstrument | validTo | Valid to | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationIssuance | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| ValidationIssuance | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| ValidationIssuance | quantity | Quantity | The number of instruments in the batch. † | 1..1 | Integer |  | C |
+| ValidationIssuance | method | Method | The form of the instruments in the batch. † | 1..1 | ValidationIssuance.method (enumeration) |  | C |
+| ValidationIssuance | validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationIssuance | validTo | Valid to | Expiry of every instrument in the batch; defaults from the program's `rules.validityWindow`. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationIssuance | issuedTo | Issued to | Opaque principal or merchant contact the stock was handed to. | 0..1 | String |  | C |
+| ValidationIssuance | codes | Codes | The instrument codes — present ONLY in the creation response. | 0..* | String | read-only | C |
+| ValidationIssuance | issuanceStatus | Issuance status | `void` after `POST …/issuances/{issuanceId}/void` (Part 20 §20.2 rule 5). | 1..1 | ValidationIssuance.issuanceStatus (enumeration) | read-only | C |
+| ValidationIssuance | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationIssuanceRequest | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only | C |
+| ValidationIssuanceRequest | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only | C |
+| ValidationIssuanceRequest | quantity | Quantity | The number of instruments to issue in the batch. † | 1..1 | Integer |  | C |
+| ValidationIssuanceRequest | method | Method | The form of the instruments to issue. † | 1..1 | ValidationIssuanceRequest.method (enumeration) |  | C |
+| ValidationIssuanceRequest | validFrom | Valid from | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationIssuanceRequest | validTo | Valid to | Expiry of every instrument in the batch; defaults from the program's `rules.validityWindow`. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationIssuanceRequest | issuedTo | Issued to | Opaque principal or merchant contact the stock was handed to. | 0..1 | String |  | C |
+| ValidationIssuanceRequest | codes | Codes | Server-generated instrument codes; ignored if sent (Part 20 §20.2). † | 0..* | String | read-only | C |
+| ValidationIssuanceRequest | issuanceStatus | Issuance status | Server-assigned batch status; ignored if sent (Part 20 §20.2). † | 0..1 | ValidationIssuanceRequest.issuanceStatus (enumeration) | read-only | C |
+| ValidationIssuanceRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationProgram | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| ValidationProgram | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| ValidationProgram | name | Name | Display name shown to agents and on receipts. | 0..1 | String |  | C |
+| ValidationProgram | validationType | Validation type | Implementer code list naming the validation product (matches `ValidationProvider.validationType`). | 0..1 | String |  | C |
+| ValidationProgram | programStatus | Program status | The program's lifecycle state (Part 20 §20.1). † | 1..1 | ValidationProgram.programStatus (enumeration) |  | C |
+| ValidationProgram | rules | Rules | The closed rule set every implementation evaluates at redemption (Part 20 §20.3). Anything beyond it rides in `extensions`. | 0..1 | Structure (members below) |  | C |
+| ValidationProgram | rules.maxPerTicket | Max per ticket | Redemptions of THIS program allowed on one ticket/session. | 0..1 | Integer |  | C |
+| ValidationProgram | rules.maxPerDay | Max per day | Redemptions of this program allowed per calendar day at the place. | 0..1 | Integer |  | C |
+| ValidationProgram | rules.validityWindow | Validity window | How long after issuance an instrument stays redeemable (ISO 8601). | 0..1 | PkCommon.Duration |  | C |
+| ValidationProgram | rules.stackable | Stackable | Whether this program may combine with other programs on the same ticket. Evaluated both ways (Part 20 §20.3 rule 3): a redemption is refused when the incoming program is not stackable and another program is already applied, or when any program already applied is not stackable. | 0..1 | Boolean |  | C |
+| ValidationProgram | billing | Billing | How the operator charges the merchant for redemptions. | 0..1 | Structure (members below) |  | C |
+| ValidationProgram | billing.model | Model | Vehicle model. | 1..1 | ValidationProgram.billing.model (enumeration) |  | C |
+| ValidationProgram | billing.merchantShare | Merchant share | Percentage of the amount reduced the merchant pays under `split`. | 0..1 | Decimal |  | C |
+| ValidationProgram | billing.billingCycle | Billing cycle | How often the merchant is billed for redemptions. † | 0..1 | ValidationProgram.billing.billingCycle (enumeration) |  | C |
+| ValidationProgram | issuanceMethods | Issuance methods | Instrument forms this program may issue. | 0..* | ValidationProgram.issuanceMethods (enumeration) |  | C |
+| ValidationProgram | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| ValidationProgram | statusHistory.state | State | The program status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| ValidationProgram | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationProgram | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| ValidationProgram | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ValidationRedemption | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| ValidationRedemption | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| ValidationRedemption | instrumentCode | Instrument code | The code redeemed, when the channel used one. | 0..1 | String |  | C |
+| ValidationRedemption | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| ValidationRedemption | appliedTime | Applied time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationRedemption | channel | Channel | The channel through which the validation was applied (Part 20 §20.3). † | 1..1 | ValidationRedemption.channel (enumeration) |  | C |
+| ValidationRedemption | appliedBy | Applied by | Opaque principal (device id, merchant user, agent id). | 0..1 | String |  | C |
+| ValidationRedemption | validationId | Validation id | The APDS Segment.validationId materialized on the session. | 0..1 | String | read-only | C |
+| ValidationRedemption | durationComped | Duration comped | ISO8601 format definition of an interval of time in format [PnnYnnMnnDTnnHnnMnnS]. | 0..1 | PkCommon.Duration |  | C |
+| ValidationRedemption | redemptionStatus | Redemption status | Whether the redemption stands or was reversed. † | 1..1 | ValidationRedemption.redemptionStatus (enumeration) | read-only | C |
+| ValidationRedemption | reversal | Reversal | How and when the redemption was reversed, and any statement it was billed or credited on (Part 20 §20.4). † | 0..1 | Structure (members below) | read-only | C |
+| ValidationRedemption | reversal.reason | Reason | Why the action was taken. | 0..1 | String |  | C |
+| ValidationRedemption | reversal.note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationRedemption | reversal.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationRedemption | reversal.actor | Actor | The person or system that performed the action. | 0..1 | String |  | C |
+| ValidationRedemption | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| ValidationRedemption | statusHistory.state | State | The redemption status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| ValidationRedemption | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationRedemption | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| ValidationRedemption | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ValidationRedemptionReversal | reason | Reason | Implementer code list. | 1..1 | String |  | C |
+| ValidationRedemptionReversal | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationStatement | id | Id | Present only on closed statements. | 0..1 | Uuid | read-only | C |
+| ValidationStatement | version | Version | Version number of the record; increases by one on each change (Part 4). | 0..1 | Integer | read-only | C |
+| ValidationStatement | periodStart | Period start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationStatement | periodEnd | Period end | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationStatement | statementStatus | Statement status | Whether the statement is a computed preview or a closed, immutable record (Part 20 §20.6). † | 0..1 | ValidationStatement.statementStatus (enumeration) | read-only | C |
+| ValidationStatement | billingModel | Billing model | The program's billing model the statement was computed under. † | 0..1 | ValidationStatement.billingModel (enumeration) |  | C |
+| ValidationStatement | redemptionCount | Redemption count | Applied redemptions in the period (reversed ones excluded). | 1..1 | Integer |  | C |
+| ValidationStatement | reversedCount | Reversed count | The number of redemptions in the period that were reversed. † | 0..1 | Integer |  | C |
+| ValidationStatement | creditCount | Credit count | Number of `credit` lines — post-closure reversals credited in this period. | 0..1 | Integer |  | C |
+| ValidationStatement | lines | Lines | Per-redemption detail; MAY be omitted from list responses. | 0..* | Structure (members below) |  | C |
+| ValidationStatement | lines.lineKind | Line kind | `redemption` (default when absent) — a redemption applied in the period. `credit` — a redemption billed on an earlier closed statement and reversed since; `billable` is negative. | 0..1 | ValidationStatement.lines.lineKind (enumeration) |  | C |
+| ValidationStatement | lines.appliedTime | Applied time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationStatement | lines.ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| ValidationStatement | closedTime | Closed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationStatement | closedBy | Closed by | The principal that closed the statement. † | 0..1 | String |  | C |
+| ValidationStatement | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationStatementClose | periodStart | Period start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationStatementClose | periodEnd | Period end | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValidationStatementClose | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationVoid | reason | Reason | Implementer code list — lost, stolen, leaked, misprint, programEnded. | 1..1 | String |  | C |
+| ValidationVoid | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationVoidDetail | reason | Reason | Why the action was taken. | 0..1 | String |  | C |
+| ValidationVoidDetail | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValidationVoidDetail | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValidationVoidDetail | actor | Actor | The person or system that performed the action. | 0..1 | String |  | C |
+| ValidationVoidDetail | voidedCount | Voided count | On an issuance, how many un-redeemed instruments the void moved to `void` (redeemed ones are unaffected). | 0..1 | Integer |  | C |
 
 ### A.1.14 "Credentials" package
 
@@ -1861,14 +1872,14 @@ There are no specializations in the "Validations" package.
 
 *Table A.42 -- Classes of the "Credentials" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| AccessEvent | Access event | One access attempt at a lane, whether or not the presented credential matched a CredentialRecord — the item of `GET /v1/access-events` and the data of `apx.credentials.access.v1`. `credential` is REQUIRED whenever a record matched; it is absent only for `denialReason: unknownCredential`, where `presented` is REQUIRED instead (Part 21 §21.4). Every `CredentialAccessEvent` is a valid `AccessEvent`; this schema exists because `CredentialAccessEvent.credential` is required and relaxing it would break clients of the per-credential history. | class | Offered for later: AccessEvent (Tier 1), AccessOutcomeEnum (Tier 1) |
-| CredentialAccessEvent | Credential access event | One access attempt with a credential at a lane — granted or denied, and why. Fills the gap that APDS EventTypeEnum has no access events (published as `apx.credentials.access.v1`). | class | APX only |
-| CredentialRecord | Credential record | One access credential — keycard, fob, RFID tag or transponder, mobile credential, hangtag, or a plate used as the credential — with its holder, validity, physical media, and lifecycle. `credentialType` is the APDS read technology; `media.form` is the physical form. | class | Offered for later: CredentialAssigned (Tier 1), CredentialMedia (Tier 1), CredentialSuspension (Tier 1), CredentialStatusEnum (Tier 1), CredentialMediaFormEnum (Tier 1), DepositStatusEnum (Tier 1) |
-| CredentialReplaceRequest | Credential replace request | Request body issuing a successor credential. The new record inherits holder, account, assigned rights, places, and validity unless overridden; the old record becomes `replaced` and is removed from the APDS AssignedRights at the same instant the successor is materialized. | class | APX only |
-| CredentialTransition | Credential transition | Request body for activate / suspend / resume / report-lost / revoke. | class | APX only |
-| PresentedCredential | Presented credential | What the reader actually read at the lane. Carried on an access event when no CredentialRecord matched (`denialReason: unknownCredential`), and MAY be carried otherwise. Personal data under Part 21 §21.5: returned only under `apx.credentials:*` scopes. | class | Offered for later: PresentedCredential (Tier 1) |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| AccessEvent | Access event | One access attempt at a lane, whether or not the presented credential matched a CredentialRecord — the item of `GET /v1/access-events` and the data of `apx.credentials.access.v1`. `credential` is REQUIRED whenever a record matched; it is absent only for `denialReason: unknownCredential`, where `presented` is REQUIRED instead (Part 21 §21.4). Every `CredentialAccessEvent` is a valid `AccessEvent`; this schema exists because `CredentialAccessEvent.credential` is required and relaxing it would break clients of the per-credential history. | class | Offered for later: AccessEvent (Tier 1), AccessOutcomeEnum (Tier 1) | C |
+| CredentialAccessEvent | Credential access event | One access attempt with a credential at a lane — granted or denied, and why. Fills the gap that APDS EventTypeEnum has no access events (published as `apx.credentials.access.v1`). | class | APX only | C |
+| CredentialRecord | Credential record | One access credential — keycard, fob, RFID tag or transponder, mobile credential, hangtag, or a plate used as the credential — with its holder, validity, physical media, and lifecycle. `credentialType` is the APDS read technology; `media.form` is the physical form. | class | Offered for later: CredentialAssigned (Tier 1), CredentialMedia (Tier 1), CredentialSuspension (Tier 1), CredentialStatusEnum (Tier 1), CredentialMediaFormEnum (Tier 1), DepositStatusEnum (Tier 1) | C |
+| CredentialReplaceRequest | Credential replace request | Request body issuing a successor credential. The new record inherits holder, account, assigned rights, places, and validity unless overridden; the old record becomes `replaced` and is removed from the APDS AssignedRights at the same instant the successor is materialized. | class | APX only | C |
+| CredentialTransition | Credential transition | Request body for activate / suspend / resume / report-lost / revoke. | class | APX only | C |
+| PresentedCredential | Presented credential | What the reader actually read at the lane. Carried on an access event when no CredentialRecord matched (`denialReason: unknownCredential`), and MAY be carried otherwise. Personal data under Part 21 §21.5: returned only under `apx.credentials:*` scopes. | class | Offered for later: PresentedCredential (Tier 1) | C |
 
 **A.1.14.3 Specializations of the "Credentials" package**
 
@@ -1878,87 +1889,87 @@ There are no specializations in the "Credentials" package.
 
 *Table A.43 -- Associations of the "Credentials" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AccessEvent | credential | Credential | The matched CredentialRecord; absent only when nothing matched. | 0..1 | PkCommon.Reference |  |
-| AccessEvent | presented | Presented | What the reader actually read at the lane. Carried on an access event when no CredentialRecord matched (`denialReason: unknownCredential`), and MAY be carried otherwise. Personal data under Part 21 §21.5: returned only under `apx.credentials:*` scopes. | 0..1 | Credentials.PresentedCredential |  |
-| AccessEvent | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| AccessEvent | lane | Lane | The VehicularAccess where the attempt occurred. | 0..1 | PkCommon.Reference |  |
-| AccessEvent | device | Device | The reader (SupplementalEquipment). | 0..1 | PkCommon.Reference |  |
-| AccessEvent | session | Session | The APDS Session opened or closed by a granted access. | 0..1 | PkCommon.Reference |  |
-| AccessEvent | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| CredentialAccessEvent | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| CredentialAccessEvent | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| CredentialAccessEvent | lane | Lane | The VehicularAccess where the attempt occurred. | 0..1 | PkCommon.Reference |  |
-| CredentialAccessEvent | device | Device | The reader (SupplementalEquipment). | 0..1 | PkCommon.Reference |  |
-| CredentialAccessEvent | session | Session | The APDS Session opened or closed by a granted access. | 0..1 | PkCommon.Reference |  |
-| CredentialAccessEvent | presented | Presented | What the reader actually read at the lane. Carried on an access event when no CredentialRecord matched (`denialReason: unknownCredential`), and MAY be carried otherwise. Personal data under Part 21 §21.5: returned only under `apx.credentials:*` scopes. | 0..1 | Credentials.PresentedCredential |  |
-| CredentialAccessEvent | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| CredentialRecord | holder | Holder | The APDS RightHolder (or Contact) the credential is issued to. | 0..1 | PkCommon.Reference |  |
-| CredentialRecord | account | Account | The APX Account (Part 13) this credential belongs to, when the holder is a billable account. | 0..1 | PkCommon.Reference |  |
-| CredentialRecord | assignedRights | Assigned rights | The APDS AssignedRights this credential is materialized on (Part 21 §21.2). | 0..* | PkCommon.Reference |  |
-| CredentialRecord | places | Places | HierarchyElement subtree roots this credential is valid at. | 0..* | PkCommon.Reference |  |
-| CredentialRecord | media.deposit | Deposit | Deposit taken for the physical item. | 0..1 | Rates.AmountInCurrency |  |
-| CredentialRecord | replaces | Replaces | The CredentialRecord this one succeeded. | 0..1 | PkCommon.Reference |  |
-| CredentialRecord | replacedBy | Replaced by | The successor, when `replaced`. | 0..1 | PkCommon.Reference | read-only |
-| CredentialRecord | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| CredentialRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| CredentialReplaceRequest | media.deposit | Deposit | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AccessEvent | credential | Credential | The matched CredentialRecord; absent only when nothing matched. | 0..1 | PkCommon.Reference |  | C |
+| AccessEvent | presented | Presented | What the reader actually read at the lane. Carried on an access event when no CredentialRecord matched (`denialReason: unknownCredential`), and MAY be carried otherwise. Personal data under Part 21 §21.5: returned only under `apx.credentials:*` scopes. | 0..1 | Credentials.PresentedCredential |  | C |
+| AccessEvent | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| AccessEvent | lane | Lane | The VehicularAccess where the attempt occurred. | 0..1 | PkCommon.Reference |  | C |
+| AccessEvent | device | Device | The reader (SupplementalEquipment). | 0..1 | PkCommon.Reference |  | C |
+| AccessEvent | session | Session | The APDS Session opened or closed by a granted access. | 0..1 | PkCommon.Reference |  | C |
+| AccessEvent | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| CredentialAccessEvent | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| CredentialAccessEvent | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| CredentialAccessEvent | lane | Lane | The VehicularAccess where the attempt occurred. | 0..1 | PkCommon.Reference |  | C |
+| CredentialAccessEvent | device | Device | The reader (SupplementalEquipment). | 0..1 | PkCommon.Reference |  | C |
+| CredentialAccessEvent | session | Session | The APDS Session opened or closed by a granted access. | 0..1 | PkCommon.Reference |  | C |
+| CredentialAccessEvent | presented | Presented | What the reader actually read at the lane. Carried on an access event when no CredentialRecord matched (`denialReason: unknownCredential`), and MAY be carried otherwise. Personal data under Part 21 §21.5: returned only under `apx.credentials:*` scopes. | 0..1 | Credentials.PresentedCredential |  | C |
+| CredentialAccessEvent | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| CredentialRecord | holder | Holder | The APDS RightHolder (or Contact) the credential is issued to. | 0..1 | PkCommon.Reference |  | C |
+| CredentialRecord | account | Account | The APX Account (Part 13) this credential belongs to, when the holder is a billable account. | 0..1 | PkCommon.Reference |  | C |
+| CredentialRecord | assignedRights | Assigned rights | The APDS AssignedRights this credential is materialized on (Part 21 §21.2). | 0..* | PkCommon.Reference |  | C |
+| CredentialRecord | places | Places | HierarchyElement subtree roots this credential is valid at. | 0..* | PkCommon.Reference |  | C |
+| CredentialRecord | media.deposit | Deposit | Deposit taken for the physical item. | 0..1 | Rates.AmountInCurrency |  | C |
+| CredentialRecord | replaces | Replaces | The CredentialRecord this one succeeded. | 0..1 | PkCommon.Reference |  | C |
+| CredentialRecord | replacedBy | Replaced by | The successor, when `replaced`. | 0..1 | PkCommon.Reference | read-only | C |
+| CredentialRecord | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| CredentialRecord | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| CredentialReplaceRequest | media.deposit | Deposit | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
 
 **A.1.14.5 Attributes of the "Credentials" package**
 
 *Table A.44 -- Attributes of the "Credentials" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AccessEvent | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid |  |
-| AccessEvent | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| AccessEvent | direction | Direction | Whether the attempt was to enter or to leave. † | 1..1 | AccessEvent.direction (enumeration) |  |
-| AccessEvent | outcome | Outcome | Whether access was granted or refused. † | 1..1 | AccessEvent.outcome (enumeration) |  |
-| AccessEvent | denialReason | Denial reason | When denied — definedValue from `apx-access-denial-reasons` or an implementer code list (Part 11). | 0..1 | String (code list apx-access-denial-reasons) |  |
-| CredentialAccessEvent | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid |  |
-| CredentialAccessEvent | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| CredentialAccessEvent | direction | Direction | Whether the attempt was to enter or to leave. † | 1..1 | CredentialAccessEvent.direction (enumeration) |  |
-| CredentialAccessEvent | outcome | Outcome | Whether access was granted or refused. † | 1..1 | CredentialAccessEvent.outcome (enumeration) |  |
-| CredentialAccessEvent | denialReason | Denial reason | When denied — definedValue from `apx-access-denial-reasons` or an implementer code list (Part 11). The `credential*` values mirror the non-active lifecycle states. | 0..1 | String (code list apx-access-denial-reasons) |  |
-| CredentialRecord | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| CredentialRecord | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| CredentialRecord | credentialType | Credential type | The APDS read technology (rfid, bluetooth, electronicID, hangtag, licensePlate…). | 1..1 | Right.CredentialTypeEnum |  |
-| CredentialRecord | credentialIdentification | Credential identification | The value the lane reads — card number, tag id, plate. Unique per (credentialType) within the implementation among non-terminal records; a collision is 409 `credential-identification-in-use` whose `detail` MUST NOT identify the holding record, its holder, or its place (Part 21 §21.1 rule 2, §21.5). | 1..1 | String |  |
-| CredentialRecord | credentialAssignedType | Credential assigned type | APDS CredentialAssignedTypeEnum — what the credential identifies. | 0..1 | CredentialRecord.credentialAssignedType (enumeration) |  |
-| CredentialRecord | validity | Validity | When the credential may be used. `end`, when given, MUST be in the future at issue and after `start`; otherwise the issue is 422 `request-unprocessable` (Part 21 §21.1 rule 7). | 0..1 | Structure (members below) |  |
-| CredentialRecord | validity.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CredentialRecord | validity.end | End | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CredentialRecord | activateOnStart | Activate on start | When true, the server moves the record `issued → active` by itself at `validity.start` (or at issue, when `validity.start` is absent or already past), with actor `system`, and publishes `apx.credentials.status.v1` (Part 21 §21.1 rule 6). When false or absent the record stays `issued` until `activate` is called — the card handed over at the desk. | 0..1 | Boolean |  |
-| CredentialRecord | media | Media | The physical (or virtual) form the credential was issued on. | 0..1 | Structure (members below) |  |
-| CredentialRecord | media.form | Form | The physical or virtual form of the item the credential was issued on. † | 0..1 | CredentialRecord.media.form (enumeration) |  |
-| CredentialRecord | media.serialNumber | Serial number | Manufacturer or stock serial of the physical item (distinct from `credentialIdentification`). | 0..1 | String |  |
-| CredentialRecord | media.batch | Batch | Stock batch or print run. | 0..1 | String |  |
-| CredentialRecord | media.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CredentialRecord | media.depositStatus | Deposit status | What has happened to the deposit taken for the item. † | 0..1 | CredentialRecord.media.depositStatus (enumeration) |  |
-| CredentialRecord | credentialStatus | Credential status | The credential's lifecycle status (Part 21 §21.1). † | 1..1 | CredentialRecord.credentialStatus (enumeration) | read-only |
-| CredentialRecord | suspension | Suspension | Present while `suspended`. | 0..1 | Structure (members below) | read-only |
-| CredentialRecord | suspension.reason | Reason | Why the action was taken. | 0..1 | String |  |
-| CredentialRecord | suspension.until | Until | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| CredentialRecord | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| CredentialRecord | statusHistory.state | State | The credential status entered at this point in the lifecycle. † | 1..1 | String |  |
-| CredentialRecord | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| CredentialRecord | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| CredentialRecord | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| CredentialReplaceRequest | reason | Reason | Implementer code list (lost, stolen, damaged, upgrade, reissue). | 1..1 | String |  |
-| CredentialReplaceRequest | credentialType | Credential type | Successor read technology; defaults to the old record's. | 0..1 | Right.CredentialTypeEnum |  |
-| CredentialReplaceRequest | credentialIdentification | Credential identification | Successor identification; server-assigned when absent (pre-encoded stock). | 0..1 | String |  |
-| CredentialReplaceRequest | media | Media | Successor media; same shape as `CredentialRecord.media`. | 0..1 | Structure (members below) |  |
-| CredentialReplaceRequest | media.form | Form | The physical or virtual form of the successor's item. † | 0..1 | CredentialReplaceRequest.media.form (enumeration) |  |
-| CredentialReplaceRequest | media.serialNumber | Serial number | The serial number of the successor's physical item. † | 0..1 | String |  |
-| CredentialReplaceRequest | media.batch | Batch | The batch the successor's physical item belongs to. † | 0..1 | String |  |
-| CredentialReplaceRequest | oldDepositStatus | Old deposit status | What happens to the old record's deposit. | 0..1 | CredentialReplaceRequest.oldDepositStatus (enumeration) |  |
-| CredentialReplaceRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| CredentialTransition | reason | Reason | Implementer code list (nonPayment, holderRequest, securityIncident, stolen…). | 1..1 | String |  |
-| CredentialTransition | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| CredentialTransition | until | Until | For `suspend` — automatic resume time; absent = until resumed. MUST be in the future; a past `until` is 422 `request-unprocessable` (Part 21 §21.1 rule 7). | 0..1 | PkCommon.DateTime |  |
-| PresentedCredential | credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  |
-| PresentedCredential | credentialIdentification | Credential identification | The value read (card number, tag id, plate). | 1..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AccessEvent | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid |  | C |
+| AccessEvent | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| AccessEvent | direction | Direction | Whether the attempt was to enter or to leave. † | 1..1 | AccessEvent.direction (enumeration) |  | C |
+| AccessEvent | outcome | Outcome | Whether access was granted or refused. † | 1..1 | AccessEvent.outcome (enumeration) |  | C |
+| AccessEvent | denialReason | Denial reason | When denied — definedValue from `apx-access-denial-reasons` or an implementer code list (Part 11). | 0..1 | String (code list apx-access-denial-reasons) |  | C |
+| CredentialAccessEvent | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid |  | C |
+| CredentialAccessEvent | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| CredentialAccessEvent | direction | Direction | Whether the attempt was to enter or to leave. † | 1..1 | CredentialAccessEvent.direction (enumeration) |  | C |
+| CredentialAccessEvent | outcome | Outcome | Whether access was granted or refused. † | 1..1 | CredentialAccessEvent.outcome (enumeration) |  | C |
+| CredentialAccessEvent | denialReason | Denial reason | When denied — definedValue from `apx-access-denial-reasons` or an implementer code list (Part 11). The `credential*` values mirror the non-active lifecycle states. | 0..1 | String (code list apx-access-denial-reasons) |  | C |
+| CredentialRecord | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| CredentialRecord | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| CredentialRecord | credentialType | Credential type | The APDS read technology (rfid, bluetooth, electronicID, hangtag, licensePlate…). | 1..1 | Right.CredentialTypeEnum |  | C |
+| CredentialRecord | credentialIdentification | Credential identification | The value the lane reads — card number, tag id, plate. Unique per (credentialType) within the implementation among non-terminal records; a collision is 409 `credential-identification-in-use` whose `detail` MUST NOT identify the holding record, its holder, or its place (Part 21 §21.1 rule 2, §21.5). | 1..1 | String |  | C |
+| CredentialRecord | credentialAssignedType | Credential assigned type | APDS CredentialAssignedTypeEnum — what the credential identifies. | 0..1 | CredentialRecord.credentialAssignedType (enumeration) |  | C |
+| CredentialRecord | validity | Validity | When the credential may be used. `end`, when given, MUST be in the future at issue and after `start`; otherwise the issue is 422 `request-unprocessable` (Part 21 §21.1 rule 7). | 0..1 | Structure (members below) |  | C |
+| CredentialRecord | validity.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CredentialRecord | validity.end | End | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CredentialRecord | activateOnStart | Activate on start | When true, the server moves the record `issued → active` by itself at `validity.start` (or at issue, when `validity.start` is absent or already past), with actor `system`, and publishes `apx.credentials.status.v1` (Part 21 §21.1 rule 6). When false or absent the record stays `issued` until `activate` is called — the card handed over at the desk. | 0..1 | Boolean |  | C |
+| CredentialRecord | media | Media | The physical (or virtual) form the credential was issued on. | 0..1 | Structure (members below) |  | C |
+| CredentialRecord | media.form | Form | The physical or virtual form of the item the credential was issued on. † | 0..1 | CredentialRecord.media.form (enumeration) |  | C |
+| CredentialRecord | media.serialNumber | Serial number | Manufacturer or stock serial of the physical item (distinct from `credentialIdentification`). | 0..1 | String |  | C |
+| CredentialRecord | media.batch | Batch | Stock batch or print run. | 0..1 | String |  | C |
+| CredentialRecord | media.issuedTime | Issued time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CredentialRecord | media.depositStatus | Deposit status | What has happened to the deposit taken for the item. † | 0..1 | CredentialRecord.media.depositStatus (enumeration) |  | C |
+| CredentialRecord | credentialStatus | Credential status | The credential's lifecycle status (Part 21 §21.1). † | 1..1 | CredentialRecord.credentialStatus (enumeration) | read-only | C |
+| CredentialRecord | suspension | Suspension | Present while `suspended`. | 0..1 | Structure (members below) | read-only | C |
+| CredentialRecord | suspension.reason | Reason | Why the action was taken. | 0..1 | String |  | C |
+| CredentialRecord | suspension.until | Until | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| CredentialRecord | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| CredentialRecord | statusHistory.state | State | The credential status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| CredentialRecord | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| CredentialRecord | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| CredentialRecord | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| CredentialReplaceRequest | reason | Reason | Implementer code list (lost, stolen, damaged, upgrade, reissue). | 1..1 | String |  | C |
+| CredentialReplaceRequest | credentialType | Credential type | Successor read technology; defaults to the old record's. | 0..1 | Right.CredentialTypeEnum |  | C |
+| CredentialReplaceRequest | credentialIdentification | Credential identification | Successor identification; server-assigned when absent (pre-encoded stock). | 0..1 | String |  | C |
+| CredentialReplaceRequest | media | Media | Successor media; same shape as `CredentialRecord.media`. | 0..1 | Structure (members below) |  | C |
+| CredentialReplaceRequest | media.form | Form | The physical or virtual form of the successor's item. † | 0..1 | CredentialReplaceRequest.media.form (enumeration) |  | C |
+| CredentialReplaceRequest | media.serialNumber | Serial number | The serial number of the successor's physical item. † | 0..1 | String |  | C |
+| CredentialReplaceRequest | media.batch | Batch | The batch the successor's physical item belongs to. † | 0..1 | String |  | C |
+| CredentialReplaceRequest | oldDepositStatus | Old deposit status | What happens to the old record's deposit. | 0..1 | CredentialReplaceRequest.oldDepositStatus (enumeration) |  | C |
+| CredentialReplaceRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| CredentialTransition | reason | Reason | Implementer code list (nonPayment, holderRequest, securityIncident, stolen…). | 1..1 | String |  | C |
+| CredentialTransition | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| CredentialTransition | until | Until | For `suspend` — automatic resume time; absent = until resumed. MUST be in the future; a past `until` is 422 `request-unprocessable` (Part 21 §21.1 rule 7). | 0..1 | PkCommon.DateTime |  | C |
+| PresentedCredential | credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  | C |
+| PresentedCredential | credentialIdentification | Credential identification | The value read (card number, tag id, plate). | 1..1 | String |  | C |
 
 ### A.1.15 "Valet" package
 
@@ -1970,17 +1981,17 @@ There are no specializations in the "Credentials" package.
 
 *Table A.45 -- Classes of the "Valet" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| ConditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | class | Offered for later: ConditionReport (Tier 2), DamageItem (Tier 2), DamageSeverityEnum (Tier 2) |
-| ValetCancelRequest | Valet cancel request | Request body abandoning a drop-off before custody was taken; the ticket becomes `cancelled` (terminal). | class | APX only |
-| ValetCancelRetrievalRequest | Valet cancel retrieval request | Request body cancelling an open retrieval request; the vehicle returns to `parked`. | class | APX only |
-| ValetHandbackRequest | Valet handback request | Request body handing the vehicle to a verified customer, with the handback condition report. | class | APX only |
-| ValetParkRequest | Valet park request | Request body recording where the vehicle was parked and where its keys are. | class | APX only |
-| ValetPickupRequest | Valet pickup request | Request body recording that a runner has gone to fetch the car (`requested → retrieving`). | class | APX only |
-| ValetRetrievalRequest | Valet retrieval request | Request body asking for the car — from the customer (text, app, web, voice bot) or an attendant. | class | APX only |
-| ValetStageRequest | Valet stage request | Request body recording the vehicle at the staging lane, ready for handback. | class | APX only |
-| ValetTicket | Valet ticket | The custody record for one valeted vehicle: drop-off (with condition evidence), where it is parked and where the keys are, the retrieval request and its ETA, staging, and handback — with the immutable lifecycle audit. The APDS Session remains the stay and the money; this record is what the attendant board, the customer's phone, and a damage claim look at. | class | Offered for later: RightTypeEnum (Tier 2), ValetTicket (Tier 2), ValetStatusEnum (Tier 2), HandbackVerificationEnum (Tier 2) |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| ConditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | class | Offered for later: ConditionReport (Tier 2), DamageItem (Tier 2), DamageSeverityEnum (Tier 2) | C |
+| ValetCancelRequest | Valet cancel request | Request body abandoning a drop-off before custody was taken; the ticket becomes `cancelled` (terminal). | class | APX only | C |
+| ValetCancelRetrievalRequest | Valet cancel retrieval request | Request body cancelling an open retrieval request; the vehicle returns to `parked`. | class | APX only | C |
+| ValetHandbackRequest | Valet handback request | Request body handing the vehicle to a verified customer, with the handback condition report. | class | APX only | C |
+| ValetParkRequest | Valet park request | Request body recording where the vehicle was parked and where its keys are. | class | APX only | C |
+| ValetPickupRequest | Valet pickup request | Request body recording that a runner has gone to fetch the car (`requested → retrieving`). | class | APX only | C |
+| ValetRetrievalRequest | Valet retrieval request | Request body asking for the car — from the customer (text, app, web, voice bot) or an attendant. | class | APX only | C |
+| ValetStageRequest | Valet stage request | Request body recording the vehicle at the staging lane, ready for handback. | class | APX only | C |
+| ValetTicket | Valet ticket | The custody record for one valeted vehicle: drop-off (with condition evidence), where it is parked and where the keys are, the retrieval request and its ETA, staging, and handback — with the immutable lifecycle audit. The APDS Session remains the stay and the money; this record is what the attendant board, the customer's phone, and a damage claim look at. | class | Offered for later: RightTypeEnum (Tier 2), ValetTicket (Tier 2), ValetStatusEnum (Tier 2), HandbackVerificationEnum (Tier 2) | C |
 
 **A.1.15.3 Specializations of the "Valet" package**
 
@@ -1990,119 +2001,119 @@ There are no specializations in the "Valet" package.
 
 *Table A.46 -- Associations of the "Valet" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ValetHandbackRequest | conditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | 0..1 | Valet.ConditionReport |  |
-| ValetParkRequest | space | Space | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ValetStageRequest | stagingLane | Staging lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ValetTicket | place | Place | The HierarchyElement (the facility or valet stand). | 1..1 | PkCommon.Reference |  |
-| ValetTicket | session | Session | The APDS Session for the stay (opened at drop-off). | 0..1 | PkCommon.Reference |  |
-| ValetTicket | assignedRight | Assigned right | The APDS AssignedRight (the valet ticket as a right), when the operator issues one. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | customer.contact | Contact | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | customer.account | Account | The APX Account (Part 13), for members and hotel guests on file. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | dropOff.lane | Lane | The VehicularAccess or valet stand where custody was taken. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | dropOff.conditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | 0..1 | Valet.ConditionReport |  |
-| ValetTicket | storage.space | Space | The APDS Space, when the facility is space-mapped. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | retrieval.stagingLane | Staging lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | handback.conditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | 0..1 | Valet.ConditionReport |  |
-| ValetTicket | charging.session | Session | The Part 23 ChargingSession the valet opened. | 0..1 | PkCommon.Reference |  |
-| ValetTicket | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ValetTicket | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ValetHandbackRequest | conditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | 0..1 | Valet.ConditionReport |  | C |
+| ValetParkRequest | space | Space | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ValetStageRequest | stagingLane | Staging lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ValetTicket | place | Place | The HierarchyElement (the facility or valet stand). | 1..1 | PkCommon.Reference |  | C |
+| ValetTicket | session | Session | The APDS Session for the stay (opened at drop-off). | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | assignedRight | Assigned right | The APDS AssignedRight (the valet ticket as a right), when the operator issues one. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | customer.contact | Contact | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | customer.account | Account | The APX Account (Part 13), for members and hotel guests on file. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | dropOff.lane | Lane | The VehicularAccess or valet stand where custody was taken. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | dropOff.conditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | 0..1 | Valet.ConditionReport |  | C |
+| ValetTicket | storage.space | Space | The APDS Space, when the facility is space-mapped. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | retrieval.stagingLane | Staging lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | handback.conditionReport | Condition report | The vehicle's condition as recorded by an attendant (or a scanning device) at drop-off or handback: free-text notes, per-area damage entries, and access-controlled image links (Part 9 §9.6). The drop-off report is the evidence a damage claim is answered with. | 0..1 | Valet.ConditionReport |  | C |
+| ValetTicket | charging.session | Session | The Part 23 ChargingSession the valet opened. | 0..1 | PkCommon.Reference |  | C |
+| ValetTicket | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ValetTicket | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.15.5 Attributes of the "Valet" package**
 
 *Table A.47 -- Attributes of the "Valet" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ConditionReport | notes | Notes | Free-text observations. | 0..1 | String |  |
-| ConditionReport | damage | Damage | Structured damage entries, one per finding. | 0..* | Structure (members below) |  |
-| ConditionReport | damage.area | Area | Implementer code list — frontBumper, rearBumper, driverDoor, passengerDoor, hood, roof, trunk, wheelFL/FR/RL/RR, windshield, interior… | 1..1 | String |  |
-| ConditionReport | damage.description | Description | Free-text description. | 0..1 | String |  |
-| ConditionReport | damage.severity | Severity | How serious the damage finding is. † | 0..1 | ConditionReport.damage.severity (enumeration) |  |
-| ConditionReport | damage.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| ConditionReport | damage.recordedTime | Recorded time | Set by the server on an entry appended after drop-off (`POST …/condition`, Part 22 §22.2 rule 3); absent on the original entries, which share the report's `recordedTime`. | 0..1 | PkCommon.DateTime |  |
-| ConditionReport | damage.recordedBy | Recorded by | Opaque principal that recorded an appended entry. | 0..1 | String |  |
-| ConditionReport | imageLinks | Image links | Walk-around photos or scan captures, as access-controlled links. | 0..* | PkCommon.Url |  |
-| ConditionReport | recordedTime | Recorded time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ConditionReport | recordedBy | Recorded by | Opaque principal (attendant id, scanning device id). | 0..1 | String |  |
-| ConditionReport | customerAcknowledged | Customer acknowledged | Whether the customer acknowledged the report (signature, tap, spoken confirmation). | 0..1 | Boolean |  |
-| ValetCancelRequest | reason | Reason | Implementer code list (customerLeft, selfParked, duplicateTicket, refused…). | 1..1 | String |  |
-| ValetCancelRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValetCancelRetrievalRequest | reason | Reason | Why the action was taken. | 1..1 | String |  |
-| ValetCancelRetrievalRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValetHandbackRequest | verificationMethod | Verification method | How the person collecting the vehicle was verified. † | 1..1 | ValetHandbackRequest.verificationMethod (enumeration) |  |
-| ValetHandbackRequest | verificationValue | Verification value | What was presented (ticket number, one-time code…); never stored beyond the check. | 0..1 | String |  |
-| ValetHandbackRequest | handedTo | Handed to | A description of the person the vehicle was handed to, as verified. † | 0..1 | String |  |
-| ValetHandbackRequest | mileage | Mileage | Odometer reading. | 0..1 | Integer |  |
-| ValetHandbackRequest | notes | Notes | Free-text notes. | 0..1 | String |  |
-| ValetParkRequest | zone | Zone | The zone, row or level where the vehicle was parked, for facilities that are not space-mapped. † | 0..1 | String |  |
-| ValetParkRequest | keyLocation | Key location | Where the vehicle's keys are kept. † | 0..1 | String |  |
-| ValetParkRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValetPickupRequest | retrievingBy | Retrieving by | Opaque principal of the runner; absent = the calling principal. | 0..1 | String |  |
-| ValetPickupRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValetRetrievalRequest | channel | Channel | Where the retrieval request came from (Part 22 §22.3). † | 1..1 | ValetRetrievalRequest.channel (enumeration) |  |
-| ValetRetrievalRequest | requestedFor | Requested for | Scheduled pickup; absent = as soon as possible. | 0..1 | PkCommon.DateTime |  |
-| ValetRetrievalRequest | interaction | Interaction | Opaque interaction id (Part 17 §17.6) when raised through a support channel or bot. | 0..1 | String |  |
-| ValetRetrievalRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValetStageRequest | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ValetTicket | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| ValetTicket | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| ValetTicket | ticketNumber | Ticket number | The number printed on the claim ticket / shown in the app. | 0..1 | String |  |
-| ValetTicket | vehicle | Vehicle | The vehicle in custody: its plate or other credential read at drop-off, jurisdiction, make, model, colour and description. † | 0..1 | Structure (members below) |  |
-| ValetTicket | vehicle.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  |
-| ValetTicket | vehicle.credentialIdentification | Credential identification | The plate (or other credential) read at drop-off. | 0..1 | String |  |
-| ValetTicket | vehicle.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | String |  |
-| ValetTicket | vehicle.make | Make | Vehicle make. | 0..1 | String |  |
-| ValetTicket | vehicle.model | Model | Vehicle model. | 0..1 | String |  |
-| ValetTicket | vehicle.colour | Colour | The colour of the vehicle. † | 0..1 | String |  |
-| ValetTicket | vehicle.description | Description | Free-text description. | 0..1 | String |  |
-| ValetTicket | customer | Customer | Who the car belongs to — minimized (Part 9 §9.6); enough to verify at handback and reach them for ETA. | 0..1 | Structure (members below) |  |
-| ValetTicket | customer.displayName | Display name | The customer's display name, minimized (Part 9 §9.6). † | 0..1 | String |  |
-| ValetTicket | customer.contactChannel | Contact channel | How to reach the customer about retrieval; the handle is opaque/masked — no telephony in the contract. | 0..1 | Structure (members below) |  |
-| ValetTicket | customer.contactChannel.type | Type | The kind of channel the customer is reached on about retrieval. † | 0..1 | ValetTicket.customer.contactChannel.type (enumeration) |  |
-| ValetTicket | customer.contactChannel.handle | Handle | Opaque or masked handle (push token id, masked number). | 0..1 | String |  |
-| ValetTicket | dropOff | Drop off | When, where and by whom custody was taken, with mileage, fuel level, key tag, items left and the condition report (Part 22 §22.1). † | 1..1 | Structure (members below) |  |
-| ValetTicket | dropOff.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValetTicket | dropOff.attendant | Attendant | Opaque principal. | 0..1 | String |  |
-| ValetTicket | dropOff.mileage | Mileage | Odometer reading. | 0..1 | Integer |  |
-| ValetTicket | dropOff.fuelLevelPercent | Fuel level percent | The fuel level at drop-off, as a percentage of a full tank. † | 0..1 | Decimal |  |
-| ValetTicket | dropOff.keyTag | Key tag | The key hook / tag identifier. | 0..1 | String |  |
-| ValetTicket | dropOff.itemsLeft | Items left | Declared items left in the vehicle. | 0..1 | String |  |
-| ValetTicket | storage | Storage | Where the vehicle and its keys are. | 0..1 | Structure (members below) |  |
-| ValetTicket | storage.zone | Zone | Zone/row/level text for facilities that are not space-mapped. | 0..1 | String |  |
-| ValetTicket | storage.keyLocation | Key location | Where the vehicle's keys are kept. † | 0..1 | String |  |
-| ValetTicket | storage.parkedTime | Parked time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | storage.parkedBy | Parked by | The attendant who parked the vehicle. † | 0..1 | String |  |
-| ValetTicket | retrieval | Retrieval | The current (or last) retrieval request. | 0..1 | Structure (members below) |  |
-| ValetTicket | retrieval.requestedTime | Requested time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | retrieval.requestedFor | Requested for | A scheduled pickup time; absent = as soon as possible. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | retrieval.channel | Channel | Where the retrieval request came from (Part 22 §22.3). † | 0..1 | ValetTicket.retrieval.channel (enumeration) |  |
-| ValetTicket | retrieval.requestedBy | Requested by | Opaque principal (customer handle, attendant, bot id). | 0..1 | String |  |
-| ValetTicket | retrieval.interaction | Interaction | Opaque interaction id (Part 17 §17.6 convention) linking to the support interaction that raised it, if any. | 0..1 | String |  |
-| ValetTicket | retrieval.etaMinutes | Eta minutes | Whole minutes from now until `promisedTime`, never negative — `max(0, floor(promisedTime − now))` — recomputed on every read and event (Part 22 §22.3 rule 1). For a scheduled pickup it counts down to `requestedFor`. | 0..1 | Integer |  |
-| ValetTicket | retrieval.promisedTime | Promised time | When the car is promised at the staging lane — `requestedFor` when scheduled, else `requestedTime` plus the operator's estimate. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | retrieval.retrievingBy | Retrieving by | Opaque principal of the runner fetching the car (set by `pickup`). | 0..1 | String |  |
-| ValetTicket | retrieval.stagedTime | Staged time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | retrieval.cancelledTime | Cancelled time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | retrieval.cancelReason | Cancel reason | Why the retrieval request was cancelled, such as `re-parked` (Part 22 §22.1). † | 0..1 | String |  |
-| ValetTicket | handback | Handback | When and to whom the vehicle was handed back, how the claimant was verified, and the handback condition report (Part 22 §22.4). † | 0..1 | Structure (members below) | read-only |
-| ValetTicket | handback.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ValetTicket | handback.handedTo | Handed to | Opaque description of the recipient as verified. | 0..1 | String |  |
-| ValetTicket | handback.verificationMethod | Verification method | How the person collecting the vehicle was verified. † | 0..1 | ValetTicket.handback.verificationMethod (enumeration) |  |
-| ValetTicket | handback.attendant | Attendant | The attendant who handed the vehicle back. † | 0..1 | String |  |
-| ValetTicket | handback.mileage | Mileage | Odometer reading. | 0..1 | Integer |  |
-| ValetTicket | handback.notes | Notes | Free-text notes. | 0..1 | String |  |
-| ValetTicket | charging | Charging | Part 23 §23.8 — the guest asked the valet to charge the car. Additive and optional; the charge itself is a Part 23 ChargingSession referenced here once the valet plugs in. | 0..1 | Structure (members below) |  |
-| ValetTicket | charging.requested | Requested | The customer asked for the vehicle to be charged during the stay. | 0..1 | Boolean |  |
-| ValetTicket | charging.targetStateOfChargePercent | Target state of charge percent | The state of charge the customer asked the vehicle to be charged to, as a percentage (Part 23 §23.8). † | 0..1 | Decimal |  |
-| ValetTicket | charging.instructions | Instructions | Free text from the customer (charge port side, adapter in trunk…). | 0..1 | String |  |
-| ValetTicket | valetStatus | Valet status | The stage of the vehicle in valet custody (Part 22 §22.1). † | 1..1 | ValetTicket.valetStatus (enumeration) | read-only |
-| ValetTicket | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| ValetTicket | statusHistory.state | State | The valet status entered at this point in the lifecycle. † | 1..1 | String |  |
-| ValetTicket | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ValetTicket | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| ValetTicket | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ConditionReport | notes | Notes | Free-text observations. | 0..1 | String |  | C |
+| ConditionReport | damage | Damage | Structured damage entries, one per finding. | 0..* | Structure (members below) |  | C |
+| ConditionReport | damage.area | Area | Implementer code list — frontBumper, rearBumper, driverDoor, passengerDoor, hood, roof, trunk, wheelFL/FR/RL/RR, windshield, interior… | 1..1 | String |  | C |
+| ConditionReport | damage.description | Description | Free-text description. | 0..1 | String |  | C |
+| ConditionReport | damage.severity | Severity | How serious the damage finding is. † | 0..1 | ConditionReport.damage.severity (enumeration) |  | C |
+| ConditionReport | damage.imageLink | Image link | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| ConditionReport | damage.recordedTime | Recorded time | Set by the server on an entry appended after drop-off (`POST …/condition`, Part 22 §22.2 rule 3); absent on the original entries, which share the report's `recordedTime`. | 0..1 | PkCommon.DateTime |  | C |
+| ConditionReport | damage.recordedBy | Recorded by | Opaque principal that recorded an appended entry. | 0..1 | String |  | C |
+| ConditionReport | imageLinks | Image links | Walk-around photos or scan captures, as access-controlled links. | 0..* | PkCommon.Url |  | C |
+| ConditionReport | recordedTime | Recorded time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ConditionReport | recordedBy | Recorded by | Opaque principal (attendant id, scanning device id). | 0..1 | String |  | C |
+| ConditionReport | customerAcknowledged | Customer acknowledged | Whether the customer acknowledged the report (signature, tap, spoken confirmation). | 0..1 | Boolean |  | C |
+| ValetCancelRequest | reason | Reason | Implementer code list (customerLeft, selfParked, duplicateTicket, refused…). | 1..1 | String |  | C |
+| ValetCancelRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValetCancelRetrievalRequest | reason | Reason | Why the action was taken. | 1..1 | String |  | C |
+| ValetCancelRetrievalRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValetHandbackRequest | verificationMethod | Verification method | How the person collecting the vehicle was verified. † | 1..1 | ValetHandbackRequest.verificationMethod (enumeration) |  | C |
+| ValetHandbackRequest | verificationValue | Verification value | What was presented (ticket number, one-time code…); never stored beyond the check. | 0..1 | String |  | C |
+| ValetHandbackRequest | handedTo | Handed to | A description of the person the vehicle was handed to, as verified. † | 0..1 | String |  | C |
+| ValetHandbackRequest | mileage | Mileage | Odometer reading. | 0..1 | Integer |  | C |
+| ValetHandbackRequest | notes | Notes | Free-text notes. | 0..1 | String |  | C |
+| ValetParkRequest | zone | Zone | The zone, row or level where the vehicle was parked, for facilities that are not space-mapped. † | 0..1 | String |  | C |
+| ValetParkRequest | keyLocation | Key location | Where the vehicle's keys are kept. † | 0..1 | String |  | C |
+| ValetParkRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValetPickupRequest | retrievingBy | Retrieving by | Opaque principal of the runner; absent = the calling principal. | 0..1 | String |  | C |
+| ValetPickupRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValetRetrievalRequest | channel | Channel | Where the retrieval request came from (Part 22 §22.3). † | 1..1 | ValetRetrievalRequest.channel (enumeration) |  | C |
+| ValetRetrievalRequest | requestedFor | Requested for | Scheduled pickup; absent = as soon as possible. | 0..1 | PkCommon.DateTime |  | C |
+| ValetRetrievalRequest | interaction | Interaction | Opaque interaction id (Part 17 §17.6) when raised through a support channel or bot. | 0..1 | String |  | C |
+| ValetRetrievalRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValetStageRequest | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ValetTicket | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| ValetTicket | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| ValetTicket | ticketNumber | Ticket number | The number printed on the claim ticket / shown in the app. | 0..1 | String |  | C |
+| ValetTicket | vehicle | Vehicle | The vehicle in custody: its plate or other credential read at drop-off, jurisdiction, make, model, colour and description. † | 0..1 | Structure (members below) |  | C |
+| ValetTicket | vehicle.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  | C |
+| ValetTicket | vehicle.credentialIdentification | Credential identification | The plate (or other credential) read at drop-off. | 0..1 | String |  | C |
+| ValetTicket | vehicle.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | String |  | C |
+| ValetTicket | vehicle.make | Make | Vehicle make. | 0..1 | String |  | C |
+| ValetTicket | vehicle.model | Model | Vehicle model. | 0..1 | String |  | C |
+| ValetTicket | vehicle.colour | Colour | The colour of the vehicle. † | 0..1 | String |  | C |
+| ValetTicket | vehicle.description | Description | Free-text description. | 0..1 | String |  | C |
+| ValetTicket | customer | Customer | Who the car belongs to — minimized (Part 9 §9.6); enough to verify at handback and reach them for ETA. | 0..1 | Structure (members below) |  | C |
+| ValetTicket | customer.displayName | Display name | The customer's display name, minimized (Part 9 §9.6). † | 0..1 | String |  | C |
+| ValetTicket | customer.contactChannel | Contact channel | How to reach the customer about retrieval; the handle is opaque/masked — no telephony in the contract. | 0..1 | Structure (members below) |  | C |
+| ValetTicket | customer.contactChannel.type | Type | The kind of channel the customer is reached on about retrieval. † | 0..1 | ValetTicket.customer.contactChannel.type (enumeration) |  | C |
+| ValetTicket | customer.contactChannel.handle | Handle | Opaque or masked handle (push token id, masked number). | 0..1 | String |  | C |
+| ValetTicket | dropOff | Drop off | When, where and by whom custody was taken, with mileage, fuel level, key tag, items left and the condition report (Part 22 §22.1). † | 1..1 | Structure (members below) |  | C |
+| ValetTicket | dropOff.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValetTicket | dropOff.attendant | Attendant | Opaque principal. | 0..1 | String |  | C |
+| ValetTicket | dropOff.mileage | Mileage | Odometer reading. | 0..1 | Integer |  | C |
+| ValetTicket | dropOff.fuelLevelPercent | Fuel level percent | The fuel level at drop-off, as a percentage of a full tank. † | 0..1 | Decimal |  | C |
+| ValetTicket | dropOff.keyTag | Key tag | The key hook / tag identifier. | 0..1 | String |  | C |
+| ValetTicket | dropOff.itemsLeft | Items left | Declared items left in the vehicle. | 0..1 | String |  | C |
+| ValetTicket | storage | Storage | Where the vehicle and its keys are. | 0..1 | Structure (members below) |  | C |
+| ValetTicket | storage.zone | Zone | Zone/row/level text for facilities that are not space-mapped. | 0..1 | String |  | C |
+| ValetTicket | storage.keyLocation | Key location | Where the vehicle's keys are kept. † | 0..1 | String |  | C |
+| ValetTicket | storage.parkedTime | Parked time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | storage.parkedBy | Parked by | The attendant who parked the vehicle. † | 0..1 | String |  | C |
+| ValetTicket | retrieval | Retrieval | The current (or last) retrieval request. | 0..1 | Structure (members below) |  | C |
+| ValetTicket | retrieval.requestedTime | Requested time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | retrieval.requestedFor | Requested for | A scheduled pickup time; absent = as soon as possible. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | retrieval.channel | Channel | Where the retrieval request came from (Part 22 §22.3). † | 0..1 | ValetTicket.retrieval.channel (enumeration) |  | C |
+| ValetTicket | retrieval.requestedBy | Requested by | Opaque principal (customer handle, attendant, bot id). | 0..1 | String |  | C |
+| ValetTicket | retrieval.interaction | Interaction | Opaque interaction id (Part 17 §17.6 convention) linking to the support interaction that raised it, if any. | 0..1 | String |  | C |
+| ValetTicket | retrieval.etaMinutes | Eta minutes | Whole minutes from now until `promisedTime`, never negative — `max(0, floor(promisedTime − now))` — recomputed on every read and event (Part 22 §22.3 rule 1). For a scheduled pickup it counts down to `requestedFor`. | 0..1 | Integer |  | C |
+| ValetTicket | retrieval.promisedTime | Promised time | When the car is promised at the staging lane — `requestedFor` when scheduled, else `requestedTime` plus the operator's estimate. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | retrieval.retrievingBy | Retrieving by | Opaque principal of the runner fetching the car (set by `pickup`). | 0..1 | String |  | C |
+| ValetTicket | retrieval.stagedTime | Staged time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | retrieval.cancelledTime | Cancelled time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | retrieval.cancelReason | Cancel reason | Why the retrieval request was cancelled, such as `re-parked` (Part 22 §22.1). † | 0..1 | String |  | C |
+| ValetTicket | handback | Handback | When and to whom the vehicle was handed back, how the claimant was verified, and the handback condition report (Part 22 §22.4). † | 0..1 | Structure (members below) | read-only | C |
+| ValetTicket | handback.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ValetTicket | handback.handedTo | Handed to | Opaque description of the recipient as verified. | 0..1 | String |  | C |
+| ValetTicket | handback.verificationMethod | Verification method | How the person collecting the vehicle was verified. † | 0..1 | ValetTicket.handback.verificationMethod (enumeration) |  | C |
+| ValetTicket | handback.attendant | Attendant | The attendant who handed the vehicle back. † | 0..1 | String |  | C |
+| ValetTicket | handback.mileage | Mileage | Odometer reading. | 0..1 | Integer |  | C |
+| ValetTicket | handback.notes | Notes | Free-text notes. | 0..1 | String |  | C |
+| ValetTicket | charging | Charging | Part 23 §23.8 — the guest asked the valet to charge the car. Additive and optional; the charge itself is a Part 23 ChargingSession referenced here once the valet plugs in. | 0..1 | Structure (members below) |  | C |
+| ValetTicket | charging.requested | Requested | The customer asked for the vehicle to be charged during the stay. | 0..1 | Boolean |  | C |
+| ValetTicket | charging.targetStateOfChargePercent | Target state of charge percent | The state of charge the customer asked the vehicle to be charged to, as a percentage (Part 23 §23.8). † | 0..1 | Decimal |  | C |
+| ValetTicket | charging.instructions | Instructions | Free text from the customer (charge port side, adapter in trunk…). | 0..1 | String |  | C |
+| ValetTicket | valetStatus | Valet status | The stage of the vehicle in valet custody (Part 22 §22.1). † | 1..1 | ValetTicket.valetStatus (enumeration) | read-only | C |
+| ValetTicket | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| ValetTicket | statusHistory.state | State | The valet status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| ValetTicket | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ValetTicket | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| ValetTicket | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
 
 ### A.1.16 "PlateLists" package
 
@@ -2114,11 +2125,11 @@ There are no specializations in the "Valet" package.
 
 *Table A.48 -- Classes of the "PlateLists" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| PlateList | Plate list | A list of credentials with a category and per-place behaviour (Part 24). Entries are kept separately (`PlateListEntry`); the list carries the policy. | class | Offered for later: PlateList (Tier 2) |
-| PlateListEntry | Plate list entry | One credential on a list (Part 24 §24.2). The plate value appears only under `apx.platelists:read`/`:manage`; a consumer that only screens may hold the `apds-ext:apx:credential-digest@1.0` decoration instead (Part 9 §9.6 rule 6). | class | Offered for later: PlateListEntry (Tier 2) |
-| PlateListPlaceFlags | Plate list place flags | What the list does at one place (Part 24 §24.1). | class | Offered for later: PlateListPlaceFlags (Tier 2) |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| PlateList | Plate list | A list of credentials with a category and per-place behaviour (Part 24). Entries are kept separately (`PlateListEntry`); the list carries the policy. | class | Offered for later: PlateList (Tier 2) | C |
+| PlateListEntry | Plate list entry | One credential on a list (Part 24 §24.2). The plate value appears only under `apx.platelists:read`/`:manage`; a consumer that only screens may hold the `apds-ext:apx:credential-digest@1.0` decoration instead (Part 9 §9.6 rule 6). | class | Offered for later: PlateListEntry (Tier 2) | C |
+| PlateListPlaceFlags | Plate list place flags | What the list does at one place (Part 24 §24.1). | class | Offered for later: PlateListPlaceFlags (Tier 2) | C |
 
 **A.1.16.3 Specializations of the "PlateLists" package**
 
@@ -2128,49 +2139,49 @@ There are no specializations in the "PlateLists" package.
 
 *Table A.49 -- Associations of the "PlateLists" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| PlateList | owner | Owner | The Organisation that maintains the list (a city, an operator). | 0..1 | PkCommon.Reference |  |
-| PlateList | places | Places | Where the list applies, with per-place flags; a list with no `places` applies nowhere. | 0..* | PlateLists.PlateListPlaceFlags |  |
-| PlateList | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| PlateList | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| PlateListEntry | list | List | The PlateList this entry belongs to. | 0..1 | PkCommon.Reference | read-only |
-| PlateListEntry | details.amountOwed | Amount owed | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| PlateListEntry | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| PlateListEntry | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| PlateListPlaceFlags | place | Place | The HierarchyElement subtree the flags apply to. | 1..1 | PkCommon.Reference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PlateList | owner | Owner | The Organisation that maintains the list (a city, an operator). | 0..1 | PkCommon.Reference |  | C |
+| PlateList | places | Places | Where the list applies, with per-place flags; a list with no `places` applies nowhere. | 0..* | PlateLists.PlateListPlaceFlags |  | C |
+| PlateList | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| PlateList | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| PlateListEntry | list | List | The PlateList this entry belongs to. | 0..1 | PkCommon.Reference | read-only | C |
+| PlateListEntry | details.amountOwed | Amount owed | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| PlateListEntry | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| PlateListEntry | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| PlateListPlaceFlags | place | Place | The HierarchyElement subtree the flags apply to. | 1..1 | PkCommon.Reference |  | C |
 
 **A.1.16.5 Attributes of the "PlateLists" package**
 
 *Table A.50 -- Attributes of the "PlateLists" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| PlateList | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| PlateList | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| PlateList | name | Name | Name in natural language. | 1..1 | String |  |
-| PlateList | category | Category | definedValue from `apx-plate-list-categories` (Part 11) — `allow`, `watch`, `scofflaw`, `enforcementVehicle` — or an implementer category. | 1..1 | String (code list apx-plate-list-categories) |  |
-| PlateList | status | Status | Whether the list applies, is suspended or is retired (Part 24 §24.1). † | 1..1 | PlateList.status (enumeration) |  |
-| PlateList | description | Description | Free-text description. | 0..1 | String |  |
-| PlateList | entryCount | Entry count | The number of entries on the list. † | 0..1 | Integer | read-only |
-| PlateListEntry | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| PlateListEntry | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| PlateListEntry | credential | Credential | The credential on the list: its type, value and issuing jurisdiction (Part 24 §24.2). † | 1..1 | Structure (members below) |  |
-| PlateListEntry | credential.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  |
-| PlateListEntry | credential.credentialIdentification | Credential identification | The plate or credential value. | 1..1 | String |  |
-| PlateListEntry | credential.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province, country code). | 0..1 | String |  |
-| PlateListEntry | validity | Validity | When the entry is in force; absent bounds are open. | 0..1 | Structure (members below) |  |
-| PlateListEntry | validity.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| PlateListEntry | validity.end | End | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| PlateListEntry | details | Details | Why the credential is on the list, as the list owner records it. | 0..1 | Structure (members below) |  |
-| PlateListEntry | details.noticeCount | Notice count | The number of unresolved notices the list owner records against the credential. † | 0..1 | Integer |  |
-| PlateListEntry | details.reference | Reference | The owner's case or file reference, opaque. | 0..1 | String |  |
-| PlateListEntry | details.note | Note | Free-text note from the actor. | 0..1 | String |  |
-| PlateListEntry | vehicle | Vehicle | A description that helps an officer confirm the match; never a registry. | 0..1 | Structure (members below) |  |
-| PlateListEntry | vehicle.description | Description | Free-text description. | 0..1 | String |  |
-| PlateListPlaceFlags | enforced | Enforced | A match counts for compliance (`allow`) or enforcement (`scofflaw`, `watch`) at this place. | 0..1 | Boolean |  |
-| PlateListPlaceFlags | alertOnArrival | Alert on arrival | A match raises the Part 7 arrival alert of the list's category. | 0..1 | Boolean |  |
-| PlateListPlaceFlags | refuseService | Refuse service | A match refuses service at the lane (the refused-service sign, Part 6 `displayMessage`). | 0..1 | Boolean |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PlateList | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| PlateList | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| PlateList | name | Name | Name in natural language. | 1..1 | String |  | C |
+| PlateList | category | Category | definedValue from `apx-plate-list-categories` (Part 11) — `allow`, `watch`, `scofflaw`, `enforcementVehicle` — or an implementer category. | 1..1 | String (code list apx-plate-list-categories) |  | C |
+| PlateList | status | Status | Whether the list applies, is suspended or is retired (Part 24 §24.1). † | 1..1 | PlateList.status (enumeration) |  | C |
+| PlateList | description | Description | Free-text description. | 0..1 | String |  | C |
+| PlateList | entryCount | Entry count | The number of entries on the list. † | 0..1 | Integer | read-only | C |
+| PlateListEntry | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| PlateListEntry | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| PlateListEntry | credential | Credential | The credential on the list: its type, value and issuing jurisdiction (Part 24 §24.2). † | 1..1 | Structure (members below) |  | C |
+| PlateListEntry | credential.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 1..1 | Right.CredentialTypeEnum |  | C |
+| PlateListEntry | credential.credentialIdentification | Credential identification | The plate or credential value. | 1..1 | String |  | C |
+| PlateListEntry | credential.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province, country code). | 0..1 | String |  | C |
+| PlateListEntry | validity | Validity | When the entry is in force; absent bounds are open. | 0..1 | Structure (members below) |  | C |
+| PlateListEntry | validity.start | Start | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| PlateListEntry | validity.end | End | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| PlateListEntry | details | Details | Why the credential is on the list, as the list owner records it. | 0..1 | Structure (members below) |  | C |
+| PlateListEntry | details.noticeCount | Notice count | The number of unresolved notices the list owner records against the credential. † | 0..1 | Integer |  | C |
+| PlateListEntry | details.reference | Reference | The owner's case or file reference, opaque. | 0..1 | String |  | C |
+| PlateListEntry | details.note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| PlateListEntry | vehicle | Vehicle | A description that helps an officer confirm the match; never a registry. | 0..1 | Structure (members below) |  | C |
+| PlateListEntry | vehicle.description | Description | Free-text description. | 0..1 | String |  | C |
+| PlateListPlaceFlags | enforced | Enforced | A match counts for compliance (`allow`) or enforcement (`scofflaw`, `watch`) at this place. | 0..1 | Boolean |  | C |
+| PlateListPlaceFlags | alertOnArrival | Alert on arrival | A match raises the Part 7 arrival alert of the list's category. | 0..1 | Boolean |  | C |
+| PlateListPlaceFlags | refuseService | Refuse service | A match refuses service at the lane (the refused-service sign, Part 6 `displayMessage`). | 0..1 | Boolean |  | C |
 
 ### A.1.17 "Resolution" package
 
@@ -2182,18 +2193,18 @@ There are no specializations in the "PlateLists" package.
 
 *Table A.51 -- Classes of the "Resolution" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| AllowedAction | Allowed action | One policy decision about one action, evaluated for THIS context, THIS credential, and THIS moment (Part 17 §17.3). The server — never the consuming agent, human or AI — decides permissibility. Approval requirements are policy-dependent, which is why they live here at runtime and not in a registry. | class | APX only |
-| ApprovalDecision | Approval decision | The decision on an ApprovalRequest (Part 17 §17.3a), also the body of `POST /v1/approvals/{id}/decide`. | class | APX only |
-| ApprovalRequest | Approval request | Asking someone with authority to approve an action before it runs (Part 17 §17.3a). An agent whose AllowedAction said `requiresApproval` creates one, addressed to a `role` (an escalation role of the place, Part 26 §26.5, or the AllowedAction's `approvalRole`); the approver decides through `POST /v1/approvals/{id}/decide`; the resulting `Approval` evidence on the write cites the request. Every change is published as `apx.approvals.changed.v1`. | class | APX only |
-| OverrideRecord | Override record | A recent manual override relevant to this context (courtesy exits, gate opens, passback resets…). Summarizes a Part 6 Command. | class | APX only |
-| PassbackStatus | Passback status | Anti-passback state overlay for one APDS Credential. | class | APX only |
-| PlateCandidate | Plate candidate | One candidate plate read for correction workflows (Part 17 §17.5) — a projection over APDS Observations, imagery as access-controlled links (Part 9 §9.6). | class | APX only |
-| ResolutionContext | Resolution context | The aggregated customer-service context (Part 17): everything the server could resolve about one interaction, plus the policy-decided allowed actions. Every section beyond the required core is OPTIONAL — implementations include what they know and omit what they don't (graceful degradation), and MUST NOT include sections the caller's scopes/grants could not read directly. | class | APX only |
-| ResolutionIssue | Resolution issue | The machine-classified issue this context describes. `code` is a definedValue from the apx-issue-types registry (open, per Part 11); `display` is the human-readable summary shown to agents. | class | APX only |
-| ResolutionResolveRequest | Resolution resolve request | Whatever PARKING-DOMAIN identifiers are currently known — the server resolves every relationship it can (Part 17 §17.2). At least one IDENTIFYING member is required — `device`, `place`, `lane`, `session`, `holder`, `credential`, `plate`, `ticketNumber`, `reservationCode`, `guestReference`, `commsPoint`, `callerId`, `dialedNumber`, or `commsDeviceId`; all are optional individually. `interactionId`, `correlationId`, `channel`, and `reservationIssuer` are metadata and do not count: a body without an identifying member is 400 `invalid-request` (Part 17 §17.1). Unknown members are ignored (tolerant reader) and never used for resolution. (`minProperties: 1` is the only part of this rule the schema states; the full rule is enforced by the server.) | class | APX only |
-| SupportInteraction | Support interaction | One customer-service interaction (human or AI agent), recorded so future resolution contexts can surface "they called twice yesterday". | class | Offered for later: SupportInteraction (Tier 3), SupportAgentTypeEnum (Tier 3) |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| AllowedAction | Allowed action | One policy decision about one action, evaluated for THIS context, THIS credential, and THIS moment (Part 17 §17.3). The server — never the consuming agent, human or AI — decides permissibility. Approval requirements are policy-dependent, which is why they live here at runtime and not in a registry. | class | APX only | C |
+| ApprovalDecision | Approval decision | The decision on an ApprovalRequest (Part 17 §17.3a), also the body of `POST /v1/approvals/{id}/decide`. | class | APX only | C |
+| ApprovalRequest | Approval request | Asking someone with authority to approve an action before it runs (Part 17 §17.3a). An agent whose AllowedAction said `requiresApproval` creates one, addressed to a `role` (an escalation role of the place, Part 26 §26.5, or the AllowedAction's `approvalRole`); the approver decides through `POST /v1/approvals/{id}/decide`; the resulting `Approval` evidence on the write cites the request. Every change is published as `apx.approvals.changed.v1`. | class | APX only | C |
+| OverrideRecord | Override record | A recent manual override relevant to this context (courtesy exits, gate opens, passback resets…). Summarizes a Part 6 Command. | class | APX only | C |
+| PassbackStatus | Passback status | Anti-passback state overlay for one APDS Credential. | class | APX only | C |
+| PlateCandidate | Plate candidate | One candidate plate read for correction workflows (Part 17 §17.5) — a projection over APDS Observations, imagery as access-controlled links (Part 9 §9.6). | class | APX only | C |
+| ResolutionContext | Resolution context | The aggregated customer-service context (Part 17): everything the server could resolve about one interaction, plus the policy-decided allowed actions. Every section beyond the required core is OPTIONAL — implementations include what they know and omit what they don't (graceful degradation), and MUST NOT include sections the caller's scopes/grants could not read directly. | class | APX only | C |
+| ResolutionIssue | Resolution issue | The machine-classified issue this context describes. `code` is a definedValue from the apx-issue-types registry (open, per Part 11); `display` is the human-readable summary shown to agents. | class | APX only | C |
+| ResolutionResolveRequest | Resolution resolve request | Whatever PARKING-DOMAIN identifiers are currently known — the server resolves every relationship it can (Part 17 §17.2). At least one IDENTIFYING member is required — `device`, `place`, `lane`, `session`, `holder`, `credential`, `plate`, `ticketNumber`, `reservationCode`, `guestReference`, `commsPoint`, `callerId`, `dialedNumber`, or `commsDeviceId`; all are optional individually. `interactionId`, `correlationId`, `channel`, and `reservationIssuer` are metadata and do not count: a body without an identifying member is 400 `invalid-request` (Part 17 §17.1). Unknown members are ignored (tolerant reader) and never used for resolution. (`minProperties: 1` is the only part of this rule the schema states; the full rule is enforced by the server.) | class | APX only | C |
+| SupportInteraction | Support interaction | One customer-service interaction (human or AI agent), recorded so future resolution contexts can surface "they called twice yesterday". | class | Offered for later: SupportInteraction (Tier 3), SupportAgentTypeEnum (Tier 3) | C |
 
 **A.1.17.3 Specializations of the "Resolution" package**
 
@@ -2207,167 +2218,167 @@ There are no specializations in the "PlateLists" package.
 
 *Table A.53 -- Associations of the "Resolution" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AllowedAction | target | Target | The Reference the action should be executed against. | 0..1 | PkCommon.Reference |  |
-| AllowedAction | execution.subject | Subject | For type=ui — the entity to open the surface on; defaults to the action's `target`. | 0..1 | PkCommon.Reference |  |
-| ApprovalRequest | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| ApprovalRequest | target | Target | What the action is to be executed against. | 0..1 | PkCommon.Reference |  |
-| ApprovalRequest | decision | Decision | The decision on an ApprovalRequest (Part 17 §17.3a), also the body of `POST /v1/approvals/{id}/decide`. | 0..1 | Resolution.ApprovalDecision | read-only |
-| OverrideRecord | command | Command | Reference to the full Command (audit trail). | 0..1 | PkCommon.Reference |  |
-| OverrideRecord | requestedBy | Requested by | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| OverrideRecord | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| PassbackStatus | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| PassbackStatus | lastAccess.place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| PassbackStatus | lastAccess.lane | Lane | The VehicularAccess where the access occurred. | 0..1 | PkCommon.Reference |  |
-| PassbackStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| PlateCandidate | detail | Detail | Per-attribute confidences, alternate reads, and passage geometry (Part 13 §13.3a), when the read carried them. | 0..1 | Lpr.LprReadDetail |  |
-| PlateCandidate | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| PlateCandidate | observation | Observation | The underlying APDS Observation. | 0..1 | PkCommon.Reference |  |
-| PlateCandidate | extensions | Extensions | The underlying Observation's `extensions`, minus the `apds-ext:apx:lpr-read@1.0` block (which is `detail`) — Part 13 §13.3a. | 0..1 | Common.Extensions |  |
-| ResolutionContext | issue | Issue | The machine-classified issue this context describes. `code` is a definedValue from the apx-issue-types registry (open, per Part 11); `display` is the human-readable summary shown to agents. | 0..1 | Resolution.ResolutionIssue |  |
-| ResolutionContext | place | Place | The facility this interaction is anchored to. | 1..1 | PkCommon.Reference |  |
-| ResolutionContext | lane | Lane | The VehicularAccess (lane) if resolved. | 0..1 | PkCommon.Reference |  |
-| ResolutionContext | laneStatus | Lane status | The live lane inquiry result (Part 6 §6.2). | 0..1 | Control.LaneStatus |  |
-| ResolutionContext | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionContext | holder | Holder | The RightHolder (parker) if identified. | 0..1 | PkCommon.Reference |  |
-| ResolutionContext | account | Account | A billable parking account (monthly parker, fleet…), anchored on an APDS RightHolder. | 0..1 | Accounts.Account |  |
-| ResolutionContext | assignedRight | Assigned right | The permit/reservation AssignedRight if resolved. | 0..1 | PkCommon.Reference |  |
-| ResolutionContext | reservation | Reservation | Compact view of one past/current reservation, for customer-history lookups. Also the `data` of `apx.reservation.noshow.v1` (Part 14 §14.1 step 6). | 0..1 | Reservations.ReservationSummary |  |
-| ResolutionContext | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionContext | passback | Passback | Anti-passback state overlay for one APDS Credential. | 0..1 | Resolution.PassbackStatus |  |
-| ResolutionContext | payments | Payments | Recent relevant payments (most recent first). | 0..* | Accounts.PaymentRecord |  |
-| ResolutionContext | devices | Devices | Live status of the lane's devices — surfaces equipment faults before the agent asks the customer to retry. | 0..* | Control.DeviceStatus |  |
-| ResolutionContext | recentOverrides | Recent overrides | A recent manual override relevant to this context (courtesy exits, gate opens, passback resets…). Summarizes a Part 6 Command. | 0..* | Resolution.OverrideRecord |  |
-| ResolutionContext | supportHistory | Support history | Recent SupportInteractions for the same subjects. | 0..* | Resolution.SupportInteraction |  |
-| ResolutionContext | allowedActions | Allowed actions | The policy layer's decisions — see AllowedAction. May be empty. | 0..* | Resolution.AllowedAction |  |
-| ResolutionContext | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ResolutionContext | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ResolutionResolveRequest | device | Device | A SupplementalEquipment the interaction is anchored to (only meaningful if inventoried in the Place hierarchy). | 0..1 | PkCommon.Reference |  |
-| ResolutionResolveRequest | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionResolveRequest | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionResolveRequest | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionResolveRequest | holder | Holder | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionResolveRequest | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ResolutionResolveRequest | commsPoint | Comms point | The Part 26 CommsPoint the contact came from, when the call platform already knows it. | 0..1 | PkCommon.Reference |  |
-| SupportInteraction | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  |
-| SupportInteraction | issue | Issue | The machine-classified issue this context describes. `code` is a definedValue from the apx-issue-types registry (open, per Part 11); `display` is the human-readable summary shown to agents. | 0..1 | Resolution.ResolutionIssue |  |
-| SupportInteraction | subjects.session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| SupportInteraction | subjects.holder | Holder | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| SupportInteraction | subjects.account | Account | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| SupportInteraction | subjects.credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| SupportInteraction | subjects.reservation | Reservation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| SupportInteraction | actions | Actions | References to actions executed during the interaction (Commands, PaymentLinks, domain mutations). | 0..* | PkCommon.Reference |  |
-| SupportInteraction | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| SupportInteraction | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AllowedAction | target | Target | The Reference the action should be executed against. | 0..1 | PkCommon.Reference |  | C |
+| AllowedAction | execution.subject | Subject | For type=ui — the entity to open the surface on; defaults to the action's `target`. | 0..1 | PkCommon.Reference |  | C |
+| ApprovalRequest | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| ApprovalRequest | target | Target | What the action is to be executed against. | 0..1 | PkCommon.Reference |  | C |
+| ApprovalRequest | decision | Decision | The decision on an ApprovalRequest (Part 17 §17.3a), also the body of `POST /v1/approvals/{id}/decide`. | 0..1 | Resolution.ApprovalDecision | read-only | C |
+| OverrideRecord | command | Command | Reference to the full Command (audit trail). | 0..1 | PkCommon.Reference |  | C |
+| OverrideRecord | requestedBy | Requested by | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| OverrideRecord | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| PassbackStatus | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| PassbackStatus | lastAccess.place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| PassbackStatus | lastAccess.lane | Lane | The VehicularAccess where the access occurred. | 0..1 | PkCommon.Reference |  | C |
+| PassbackStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| PlateCandidate | detail | Detail | Per-attribute confidences, alternate reads, and passage geometry (Part 13 §13.3a), when the read carried them. | 0..1 | Lpr.LprReadDetail |  | C |
+| PlateCandidate | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| PlateCandidate | observation | Observation | The underlying APDS Observation. | 0..1 | PkCommon.Reference |  | C |
+| PlateCandidate | extensions | Extensions | The underlying Observation's `extensions`, minus the `apds-ext:apx:lpr-read@1.0` block (which is `detail`) — Part 13 §13.3a. | 0..1 | Common.Extensions |  | C |
+| ResolutionContext | issue | Issue | The machine-classified issue this context describes. `code` is a definedValue from the apx-issue-types registry (open, per Part 11); `display` is the human-readable summary shown to agents. | 0..1 | Resolution.ResolutionIssue |  | C |
+| ResolutionContext | place | Place | The facility this interaction is anchored to. | 1..1 | PkCommon.Reference |  | C |
+| ResolutionContext | lane | Lane | The VehicularAccess (lane) if resolved. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionContext | laneStatus | Lane status | The live lane inquiry result (Part 6 §6.2). | 0..1 | Control.LaneStatus |  | C |
+| ResolutionContext | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionContext | holder | Holder | The RightHolder (parker) if identified. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionContext | account | Account | A billable parking account (monthly parker, fleet…), anchored on an APDS RightHolder. | 0..1 | Accounts.Account |  | C |
+| ResolutionContext | assignedRight | Assigned right | The permit/reservation AssignedRight if resolved. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionContext | reservation | Reservation | Compact view of one past/current reservation, for customer-history lookups. Also the `data` of `apx.reservation.noshow.v1` (Part 14 §14.1 step 6). | 0..1 | Reservations.ReservationSummary |  | C |
+| ResolutionContext | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionContext | passback | Passback | Anti-passback state overlay for one APDS Credential. | 0..1 | Resolution.PassbackStatus |  | C |
+| ResolutionContext | payments | Payments | Recent relevant payments (most recent first). | 0..* | Accounts.PaymentRecord |  | C |
+| ResolutionContext | devices | Devices | Live status of the lane's devices — surfaces equipment faults before the agent asks the customer to retry. | 0..* | Control.DeviceStatus |  | C |
+| ResolutionContext | recentOverrides | Recent overrides | A recent manual override relevant to this context (courtesy exits, gate opens, passback resets…). Summarizes a Part 6 Command. | 0..* | Resolution.OverrideRecord |  | C |
+| ResolutionContext | supportHistory | Support history | Recent SupportInteractions for the same subjects. | 0..* | Resolution.SupportInteraction |  | C |
+| ResolutionContext | allowedActions | Allowed actions | The policy layer's decisions — see AllowedAction. May be empty. | 0..* | Resolution.AllowedAction |  | C |
+| ResolutionContext | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ResolutionContext | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ResolutionResolveRequest | device | Device | A SupplementalEquipment the interaction is anchored to (only meaningful if inventoried in the Place hierarchy). | 0..1 | PkCommon.Reference |  | C |
+| ResolutionResolveRequest | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionResolveRequest | lane | Lane | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionResolveRequest | session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionResolveRequest | holder | Holder | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionResolveRequest | credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ResolutionResolveRequest | commsPoint | Comms point | The Part 26 CommsPoint the contact came from, when the call platform already knows it. | 0..1 | PkCommon.Reference |  | C |
+| SupportInteraction | place | Place | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 1..1 | PkCommon.Reference |  | C |
+| SupportInteraction | issue | Issue | The machine-classified issue this context describes. `code` is a definedValue from the apx-issue-types registry (open, per Part 11); `display` is the human-readable summary shown to agents. | 0..1 | Resolution.ResolutionIssue |  | C |
+| SupportInteraction | subjects.session | Session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| SupportInteraction | subjects.holder | Holder | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| SupportInteraction | subjects.account | Account | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| SupportInteraction | subjects.credential | Credential | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| SupportInteraction | subjects.reservation | Reservation | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| SupportInteraction | actions | Actions | References to actions executed during the interaction (Commands, PaymentLinks, domain mutations). | 0..* | PkCommon.Reference |  | C |
+| SupportInteraction | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| SupportInteraction | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.17.5 Attributes of the "Resolution" package**
 
 *Table A.54 -- Attributes of the "Resolution" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| AllowedAction | action | Action | Logical action identifier: the apx-command-types value for control actions, or the effective-spec operationId for domain actions. | 1..1 | String |  |
-| AllowedAction | display | Display | Agent-facing label. | 0..1 | String |  |
-| AllowedAction | allowed | Allowed | Whether policy permits the action now. † | 1..1 | Boolean |  |
-| AllowedAction | requiresApproval | Requires approval | When true, the executing request MUST carry approval evidence (Part 17 §17.3). | 0..1 | Boolean |  |
-| AllowedAction | approvalRole | Approval role | Role that can approve (implementer/operator code list). | 0..1 | String |  |
-| AllowedAction | execution | Execution | How to execute (RECOMMENDED). Exactly one of command/operationId/ surface per type. `ui` says the action is done in the vendor's own screen (Part 25): the agent launches `surface` on `subject` and the implementation reports what was done as the module's native resource or a UiActionRecord carrying the launch's correlation id. The value set grows additively: a client MUST skip an action whose `type` it does not recognise rather than fail (Part 17 §17.3). | 0..1 | Structure (members below) |  |
-| AllowedAction | execution.type | Type | Whether the action runs as a Part 6 control command or as a domain API operation. † | 1..1 | AllowedAction.execution.type (enumeration) |  |
-| AllowedAction | execution.command | Command | For type=control — the apx-command-types value for POST /v1/commands. | 0..1 | String |  |
-| AllowedAction | execution.operationId | Operation id | For type=domain — the operationId of the executing operation in the effective OpenAPI description. | 0..1 | String |  |
-| AllowedAction | execution.surface | Surface | For type=ui — the apx-ui-surfaces value to launch (Part 25 §25.5). | 0..1 | String |  |
-| AllowedAction | reason | Reason | Why the action is denied or gated. REQUIRED when allowed=false or requiresApproval=true. | 0..1 | Structure (members below) |  |
-| AllowedAction | reason.code | Code | Machine-readable policy reason code (operator code list). | 1..1 | String |  |
-| AllowedAction | reason.display | Display | The agent-facing explanation of why the action is denied or gated. † | 0..1 | String |  |
-| AllowedAction | reason.policy | Policy | Identifier of the matched operator policy (opaque to APX). | 0..1 | String |  |
-| ApprovalDecision | outcome | Outcome | Whether the role approved or denied the action. † | 1..1 | ApprovalDecision.outcome (enumeration) |  |
-| ApprovalDecision | decidedBy | Decided by | The approving principal, in the role the request named. | 1..1 | String |  |
-| ApprovalDecision | decidedAt | Decided at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime | read-only |
-| ApprovalDecision | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ApprovalRequest | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
-| ApprovalRequest | version | Version | Server-managed; bodies carry it only for a versioned replace (Part 4 §4.2a). | 0..1 | Integer | read-only |
-| ApprovalRequest | action | Action | The apx-command-types value or effective-spec operationId to be approved (the AllowedAction.action). | 1..1 | String |  |
-| ApprovalRequest | requestedBy | Requested by | The agent asking. | 1..1 | String |  |
-| ApprovalRequest | agentType | Agent type | Whether a person or an AI agent asked for the approval. † | 0..1 | ApprovalRequest.agentType (enumeration) |  |
-| ApprovalRequest | role | Role | The role asked to decide (apx-escalation-roles value or the AllowedAction's approvalRole). | 1..1 | String |  |
-| ApprovalRequest | interactionId | Interaction id | The calling application's opaque interaction identifier (Part 17 §17.7). † | 0..1 | String |  |
-| ApprovalRequest | correlationId | Correlation id | The interaction's correlation id (Part 17 §17.7). | 1..1 | Uuid |  |
-| ApprovalRequest | reason | Reason | Why the agent is asking, in one line. | 0..1 | String |  |
-| ApprovalRequest | status | Status | Where the request stands: pending, approved, denied or expired (Part 17 §17.3a). † | 1..1 | ApprovalRequest.status (enumeration) | read-only |
-| ApprovalRequest | expiresAt | Expires at | When a pending request lapses to `expired`. Settable on create; the server MAY default it by policy. | 0..1 | PkCommon.DateTime |  |
-| OverrideRecord | commandType | Command type | definedValue from apx-command-types. | 1..1 | String |  |
-| OverrideRecord | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| OverrideRecord | agent | Agent | The human or AI principal who initiated the override, copied from the summarized Command's `agent`. | 0..1 | String |  |
-| OverrideRecord | agentType | Agent type | Copied from the summarized Command's `agentType`. | 0..1 | OverrideRecord.agentType (enumeration) |  |
-| OverrideRecord | reason | Reason | The override's recorded reason, copied from the summarized Command's `reason`. | 0..1 | String |  |
-| PassbackStatus | state | State | Whether the credential is in a passback violation. † | 1..1 | PassbackStatus.state (enumeration) |  |
-| PassbackStatus | expectedPresence | Expected presence | Where the credential is expected to be, inside or outside the facility. † | 0..1 | PassbackStatus.expectedPresence (enumeration) |  |
-| PassbackStatus | recordedPresence | Recorded presence | Where the anti-passback record places the credential, inside or outside the facility. † | 0..1 | PassbackStatus.recordedPresence (enumeration) |  |
-| PassbackStatus | lastAccess | Last access | The most recent access event for this credential. | 0..1 | Structure (members below) |  |
-| PassbackStatus | lastAccess.direction | Direction | Whether the last access was an entry or an exit. † | 1..1 | PassbackStatus.lastAccess.direction (enumeration) |  |
-| PassbackStatus | lastAccess.occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| PlateCandidate | plate | Plate | Vehicle license plate text as read or entered. | 1..1 | String |  |
-| PlateCandidate | country | Country | Plate issuing country (APDS VehicleAncillaryIdentification.country vocabulary). | 0..1 | String |  |
-| PlateCandidate | stateProvince | State province | Plate issuing state/province (APDS VehicleAncillaryIdentification.stateProvince vocabulary). | 0..1 | String |  |
-| PlateCandidate | confidence | Confidence | Projection of APDS Confidence.overallConfidence (0–1) for the read. | 1..1 | Decimal |  |
-| PlateCandidate | observationDateTime | Observation date time | When the read was captured (aligned with LprRead.observationDateTime; APDS ObservationElement.observationStartTime). | 1..1 | PkCommon.DateTime |  |
-| PlateCandidate | plateImage | Plate image | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| PlateCandidate | vehicleImage | Vehicle image | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| PlateCandidate | purgedImagery | Purged imagery | True when imagery for this read existed and was purged under the retention schedule (Part 13 §13.3b); `plateImage`/`vehicleImage` are then absent. | 0..1 | Boolean | read-only |
-| ResolutionContext | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| ResolutionContext | version | Version | Increments each time the context is recomputed. | 1..1 | Integer | read-only |
-| ResolutionContext | computedAt | Computed at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ResolutionContext | status | Status | partial = at least one source has not answered yet; re-read to refresh. | 1..1 | ResolutionContext.status (enumeration) |  |
-| ResolutionContext | pendingSources | Pending sources | Names of sources still resolving when status=partial (implementer-defined identifiers). | 0..* | String |  |
-| ResolutionContext | interactionId | Interaction id | Echo of the caller's opaque interaction identifier. | 0..1 | String |  |
-| ResolutionContext | correlationId | Correlation id | Identifier that links related requests and records. | 0..1 | Uuid |  |
-| ResolutionContext | placeDisplay | Place display | The display name of the facility. † | 0..1 | String |  |
-| ResolutionContext | vehicle | Vehicle | The vehicle as best resolved (usually via LPR). Plate vocabulary follows APDS VehicleAncillaryIdentification (country/stateProvince). | 0..1 | Structure (members below) |  |
-| ResolutionContext | vehicle.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  |
-| ResolutionContext | vehicle.country | Country | The plate's issuing country, as in APDS VehicleAncillaryIdentification. † | 0..1 | String |  |
-| ResolutionContext | vehicle.stateProvince | State province | State or province that issued the plate. | 0..1 | String |  |
-| ResolutionContext | vehicle.confidence | Confidence | Projection of APDS Confidence.overallConfidence (0–1). | 0..1 | Decimal |  |
-| ResolutionContext | vehicle.plateImage | Plate image | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  |
-| ResolutionContext | holderDisplay | Holder display | Display name only — contact details require the account read (PII minimization). | 0..1 | String |  |
-| ResolutionContext | accessDecision | Access decision | The most recent access decision at the lane. | 0..1 | Structure (members below) |  |
-| ResolutionContext | accessDecision.status | Status | The outcome of the most recent access decision at the lane. † | 0..1 | ResolutionContext.accessDecision.status (enumeration) |  |
-| ResolutionContext | accessDecision.reasonCode | Reason code | Operator code-list value. | 0..1 | String |  |
-| ResolutionContext | accessDecision.reasonDisplay | Reason display | A human-readable explanation of the access decision. † | 0..1 | String |  |
-| ResolutionContext | accessDecision.occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ResolutionContext | recommendedAction | Recommended action | The server's suggested next step (advisory, never binding). MUST be one of allowedActions. | 0..1 | Structure (members below) |  |
-| ResolutionContext | recommendedAction.action | Action | The AllowedAction.action value being recommended. | 1..1 | String |  |
-| ResolutionContext | recommendedAction.reason | Reason | Why the action was taken. | 0..1 | String |  |
-| ResolutionIssue | code | Code | definedValue from apx-issue-types. | 1..1 | String |  |
-| ResolutionIssue | display | Display | The human-readable summary of the issue shown to agents. † | 0..1 | String |  |
-| ResolutionResolveRequest | interactionId | Interaction id | OPAQUE identifier of the calling application's customer interaction (a call, chat, SMS session…). APX never interprets it — it only echoes it for correlation (Part 17 §17.7). Not an identifier for resolution. | 0..1 | String |  |
-| ResolutionResolveRequest | correlationId | Correlation id | Caller-minted correlation id; echoed on the context and reusable on Commands. | 0..1 | Uuid |  |
-| ResolutionResolveRequest | channel | Channel | How the interaction arrived, for context/history display (voice \| intercom \| chat \| web \| other). | 0..1 | String |  |
-| ResolutionResolveRequest | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  |
-| ResolutionResolveRequest | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  |
-| ResolutionResolveRequest | reservationCode | Reservation code | A reservation code the customer presented. † | 0..1 | String |  |
-| ResolutionResolveRequest | reservationIssuer | Reservation issuer | Who sold the reservation, when the code alone is ambiguous across sellers (Part 17 §17.2, ReservationSummary.issuer). Metadata, not an identifier. | 0..1 | String |  |
-| ResolutionResolveRequest | guestReference | Guest reference | A guest without a plate or ticket — a hotel room, a company, a tenant's employee, an event (Part 17 §17.2). The server resolves it through the place's guest arrangements. | 0..1 | Structure (members below) |  |
-| ResolutionResolveRequest | guestReference.kind | Kind | What kind of reference the guest gave (Part 17 §17.1). † | 1..1 | ResolutionResolveRequest.guestReference.kind (enumeration) |  |
-| ResolutionResolveRequest | guestReference.value | Value | The reference as the guest gave it, such as the room number or the company name. † | 1..1 | String |  |
-| ResolutionResolveRequest | callerId | Caller id | E.164. The number the contact came from; matched against `CommsPoint.callerId` (Part 26 §26.4). A parker's own mobile number resolves to nothing and is not stored. | 0..1 | String |  |
-| ResolutionResolveRequest | dialedNumber | Dialed number | E.164. The number the contact called; matched against `CommsPoint.phoneNumber`. A posted number shared by many lanes resolves to the place only. | 0..1 | String |  |
-| ResolutionResolveRequest | commsDeviceId | Comms device id | The call platform's device id; matched against `CommsPoint.commsDeviceId`. | 0..1 | String |  |
-| SupportInteraction | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| SupportInteraction | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| SupportInteraction | channel | Channel | voice \| chat \| email \| sms \| other (implementer code list). | 1..1 | String |  |
-| SupportInteraction | agentType | Agent type | Whether a person or an AI agent handled the interaction. † | 1..1 | SupportInteraction.agentType (enumeration) |  |
-| SupportInteraction | agent | Agent | Agent identifier (human or system principal). | 0..1 | String |  |
-| SupportInteraction | startedAt | Started at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| SupportInteraction | endedAt | Ended at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| SupportInteraction | summary | Summary | Short outcome summary. NOT a transcript — PII minimization (Part 9 §9.6). | 0..1 | String |  |
-| SupportInteraction | subjects | Subjects | What/who the interaction was about (all optional). | 0..1 | Structure (members below) |  |
-| SupportInteraction | subjects.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  |
-| SupportInteraction | interactionId | Interaction id | The calling application's opaque interaction identifier. | 0..1 | String |  |
-| SupportInteraction | resolution | Resolution | How the interaction ended. | 0..1 | Structure (members below) |  |
-| SupportInteraction | resolution.code | Code | A definedValue of apx-interaction-outcomes (Part 11) or an implementer code (Part 17 §17.5). | 0..1 | String |  |
-| SupportInteraction | resolution.display | Display | A human-readable description of how the interaction ended. † | 0..1 | String |  |
-| SupportInteraction | correlationId | Correlation id | Correlation chain id (Part 17 §17.7). | 0..1 | Uuid |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AllowedAction | action | Action | Logical action identifier: the apx-command-types value for control actions, or the effective-spec operationId for domain actions. | 1..1 | String (code list apx-command-types) |  | C |
+| AllowedAction | display | Display | Agent-facing label. | 0..1 | String |  | C |
+| AllowedAction | allowed | Allowed | Whether policy permits the action now. † | 1..1 | Boolean |  | C |
+| AllowedAction | requiresApproval | Requires approval | When true, the executing request MUST carry approval evidence (Part 17 §17.3). | 0..1 | Boolean |  | C |
+| AllowedAction | approvalRole | Approval role | Role that can approve (implementer/operator code list). | 0..1 | String |  | C |
+| AllowedAction | execution | Execution | How to execute (RECOMMENDED). Exactly one of command/operationId/ surface per type. `ui` says the action is done in the vendor's own screen (Part 25): the agent launches `surface` on `subject` and the implementation reports what was done as the module's native resource or a UiActionRecord carrying the launch's correlation id. The value set grows additively: a client MUST skip an action whose `type` it does not recognise rather than fail (Part 17 §17.3). | 0..1 | Structure (members below) |  | C |
+| AllowedAction | execution.type | Type | Whether the action runs as a Part 6 control command or as a domain API operation. † | 1..1 | AllowedAction.execution.type (enumeration) |  | C |
+| AllowedAction | execution.command | Command | For type=control — the apx-command-types value for POST /v1/commands. | 0..1 | String (code list apx-command-types) |  | C |
+| AllowedAction | execution.operationId | Operation id | For type=domain — the operationId of the executing operation in the effective OpenAPI description. | 0..1 | String |  | C |
+| AllowedAction | execution.surface | Surface | For type=ui — the apx-ui-surfaces value to launch (Part 25 §25.5). | 0..1 | String (code list apx-ui-surfaces) |  | C |
+| AllowedAction | reason | Reason | Why the action is denied or gated. REQUIRED when allowed=false or requiresApproval=true. | 0..1 | Structure (members below) |  | C |
+| AllowedAction | reason.code | Code | Machine-readable policy reason code (operator code list). | 1..1 | String |  | C |
+| AllowedAction | reason.display | Display | The agent-facing explanation of why the action is denied or gated. † | 0..1 | String |  | C |
+| AllowedAction | reason.policy | Policy | Identifier of the matched operator policy (opaque to APX). | 0..1 | String |  | C |
+| ApprovalDecision | outcome | Outcome | Whether the role approved or denied the action. † | 1..1 | ApprovalDecision.outcome (enumeration) |  | C |
+| ApprovalDecision | decidedBy | Decided by | The approving principal, in the role the request named. | 1..1 | String |  | C |
+| ApprovalDecision | decidedAt | Decided at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime | read-only | C |
+| ApprovalDecision | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ApprovalRequest | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only | C |
+| ApprovalRequest | version | Version | Server-managed; bodies carry it only for a versioned replace (Part 4 §4.2a). | 0..1 | Integer | read-only | C |
+| ApprovalRequest | action | Action | The apx-command-types value or effective-spec operationId to be approved (the AllowedAction.action). | 1..1 | String (code list apx-command-types) |  | C |
+| ApprovalRequest | requestedBy | Requested by | The agent asking. | 1..1 | String |  | C |
+| ApprovalRequest | agentType | Agent type | Whether a person or an AI agent asked for the approval. † | 0..1 | ApprovalRequest.agentType (enumeration) |  | C |
+| ApprovalRequest | role | Role | The role asked to decide (apx-escalation-roles value or the AllowedAction's approvalRole). | 1..1 | String (code list apx-escalation-roles) |  | C |
+| ApprovalRequest | interactionId | Interaction id | The calling application's opaque interaction identifier (Part 17 §17.7). † | 0..1 | String |  | C |
+| ApprovalRequest | correlationId | Correlation id | The interaction's correlation id (Part 17 §17.7). | 1..1 | Uuid |  | C |
+| ApprovalRequest | reason | Reason | Why the agent is asking, in one line. | 0..1 | String |  | C |
+| ApprovalRequest | status | Status | Where the request stands: pending, approved, denied or expired (Part 17 §17.3a). † | 1..1 | ApprovalRequest.status (enumeration) | read-only | C |
+| ApprovalRequest | expiresAt | Expires at | When a pending request lapses to `expired`. Settable on create; the server MAY default it by policy. | 0..1 | PkCommon.DateTime |  | C |
+| OverrideRecord | commandType | Command type | definedValue from apx-command-types. | 1..1 | String (code list apx-command-types) |  | C |
+| OverrideRecord | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| OverrideRecord | agent | Agent | The human or AI principal who initiated the override, copied from the summarized Command's `agent`. | 0..1 | String |  | C |
+| OverrideRecord | agentType | Agent type | Copied from the summarized Command's `agentType`. | 0..1 | OverrideRecord.agentType (enumeration) |  | C |
+| OverrideRecord | reason | Reason | The override's recorded reason, copied from the summarized Command's `reason`. | 0..1 | String |  | C |
+| PassbackStatus | state | State | Whether the credential is in a passback violation. † | 1..1 | PassbackStatus.state (enumeration) |  | C |
+| PassbackStatus | expectedPresence | Expected presence | Where the credential is expected to be, inside or outside the facility. † | 0..1 | PassbackStatus.expectedPresence (enumeration) |  | C |
+| PassbackStatus | recordedPresence | Recorded presence | Where the anti-passback record places the credential, inside or outside the facility. † | 0..1 | PassbackStatus.recordedPresence (enumeration) |  | C |
+| PassbackStatus | lastAccess | Last access | The most recent access event for this credential. | 0..1 | Structure (members below) |  | C |
+| PassbackStatus | lastAccess.direction | Direction | Whether the last access was an entry or an exit. † | 1..1 | PassbackStatus.lastAccess.direction (enumeration) |  | C |
+| PassbackStatus | lastAccess.occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| PlateCandidate | plate | Plate | Vehicle license plate text as read or entered. | 1..1 | String |  | C |
+| PlateCandidate | country | Country | Plate issuing country (APDS VehicleAncillaryIdentification.country vocabulary). | 0..1 | String |  | C |
+| PlateCandidate | stateProvince | State province | Plate issuing state/province (APDS VehicleAncillaryIdentification.stateProvince vocabulary). | 0..1 | String |  | C |
+| PlateCandidate | confidence | Confidence | Projection of APDS Confidence.overallConfidence (0–1) for the read. | 1..1 | Decimal |  | C |
+| PlateCandidate | observationDateTime | Observation date time | When the read was captured (aligned with LprRead.observationDateTime; APDS ObservationElement.observationStartTime). | 1..1 | PkCommon.DateTime |  | C |
+| PlateCandidate | plateImage | Plate image | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| PlateCandidate | vehicleImage | Vehicle image | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| PlateCandidate | purgedImagery | Purged imagery | True when imagery for this read existed and was purged under the retention schedule (Part 13 §13.3b); `plateImage`/`vehicleImage` are then absent. | 0..1 | Boolean | read-only | C |
+| ResolutionContext | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| ResolutionContext | version | Version | Increments each time the context is recomputed. | 1..1 | Integer | read-only | C |
+| ResolutionContext | computedAt | Computed at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ResolutionContext | status | Status | partial = at least one source has not answered yet; re-read to refresh. | 1..1 | ResolutionContext.status (enumeration) |  | C |
+| ResolutionContext | pendingSources | Pending sources | Names of sources still resolving when status=partial (implementer-defined identifiers). | 0..* | String |  | C |
+| ResolutionContext | interactionId | Interaction id | Echo of the caller's opaque interaction identifier. | 0..1 | String |  | C |
+| ResolutionContext | correlationId | Correlation id | Identifier that links related requests and records. | 0..1 | Uuid |  | C |
+| ResolutionContext | placeDisplay | Place display | The display name of the facility. † | 0..1 | String |  | C |
+| ResolutionContext | vehicle | Vehicle | The vehicle as best resolved (usually via LPR). Plate vocabulary follows APDS VehicleAncillaryIdentification (country/stateProvince). | 0..1 | Structure (members below) |  | C |
+| ResolutionContext | vehicle.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  | C |
+| ResolutionContext | vehicle.country | Country | The plate's issuing country, as in APDS VehicleAncillaryIdentification. † | 0..1 | String |  | C |
+| ResolutionContext | vehicle.stateProvince | State province | State or province that issued the plate. | 0..1 | String |  | C |
+| ResolutionContext | vehicle.confidence | Confidence | Projection of APDS Confidence.overallConfidence (0–1). | 0..1 | Decimal |  | C |
+| ResolutionContext | vehicle.plateImage | Plate image | Represents a Url for an internet accessible resource. | 0..1 | PkCommon.Url |  | C |
+| ResolutionContext | holderDisplay | Holder display | Display name only — contact details require the account read (PII minimization). | 0..1 | String |  | C |
+| ResolutionContext | accessDecision | Access decision | The most recent access decision at the lane. | 0..1 | Structure (members below) |  | C |
+| ResolutionContext | accessDecision.status | Status | The outcome of the most recent access decision at the lane. † | 0..1 | ResolutionContext.accessDecision.status (enumeration) |  | C |
+| ResolutionContext | accessDecision.reasonCode | Reason code | Operator code-list value. | 0..1 | String |  | C |
+| ResolutionContext | accessDecision.reasonDisplay | Reason display | A human-readable explanation of the access decision. † | 0..1 | String |  | C |
+| ResolutionContext | accessDecision.occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ResolutionContext | recommendedAction | Recommended action | The server's suggested next step (advisory, never binding). MUST be one of allowedActions. | 0..1 | Structure (members below) |  | C |
+| ResolutionContext | recommendedAction.action | Action | The AllowedAction.action value being recommended. | 1..1 | String |  | C |
+| ResolutionContext | recommendedAction.reason | Reason | Why the action was taken. | 0..1 | String |  | C |
+| ResolutionIssue | code | Code | definedValue from apx-issue-types. | 1..1 | String (code list apx-issue-types) |  | C |
+| ResolutionIssue | display | Display | The human-readable summary of the issue shown to agents. † | 0..1 | String |  | C |
+| ResolutionResolveRequest | interactionId | Interaction id | OPAQUE identifier of the calling application's customer interaction (a call, chat, SMS session…). APX never interprets it — it only echoes it for correlation (Part 17 §17.7). Not an identifier for resolution. | 0..1 | String |  | C |
+| ResolutionResolveRequest | correlationId | Correlation id | Caller-minted correlation id; echoed on the context and reusable on Commands. | 0..1 | Uuid |  | C |
+| ResolutionResolveRequest | channel | Channel | How the interaction arrived, for context/history display (voice \| intercom \| chat \| web \| other). | 0..1 | String |  | C |
+| ResolutionResolveRequest | plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  | C |
+| ResolutionResolveRequest | ticketNumber | Ticket number | Number printed on, or encoded in, the parking ticket. | 0..1 | String |  | C |
+| ResolutionResolveRequest | reservationCode | Reservation code | A reservation code the customer presented. † | 0..1 | String |  | C |
+| ResolutionResolveRequest | reservationIssuer | Reservation issuer | Who sold the reservation, when the code alone is ambiguous across sellers (Part 17 §17.2, ReservationSummary.issuer). Metadata, not an identifier. | 0..1 | String |  | C |
+| ResolutionResolveRequest | guestReference | Guest reference | A guest without a plate or ticket — a hotel room, a company, a tenant's employee, an event (Part 17 §17.2). The server resolves it through the place's guest arrangements. | 0..1 | Structure (members below) |  | C |
+| ResolutionResolveRequest | guestReference.kind | Kind | What kind of reference the guest gave (Part 17 §17.1). † | 1..1 | ResolutionResolveRequest.guestReference.kind (enumeration) |  | C |
+| ResolutionResolveRequest | guestReference.value | Value | The reference as the guest gave it, such as the room number or the company name. † | 1..1 | String |  | C |
+| ResolutionResolveRequest | callerId | Caller id | E.164. The number the contact came from; matched against `CommsPoint.callerId` (Part 26 §26.4). A parker's own mobile number resolves to nothing and is not stored. | 0..1 | String |  | C |
+| ResolutionResolveRequest | dialedNumber | Dialed number | E.164. The number the contact called; matched against `CommsPoint.phoneNumber`. A posted number shared by many lanes resolves to the place only. | 0..1 | String |  | C |
+| ResolutionResolveRequest | commsDeviceId | Comms device id | The call platform's device id; matched against `CommsPoint.commsDeviceId`. | 0..1 | String |  | C |
+| SupportInteraction | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| SupportInteraction | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| SupportInteraction | channel | Channel | voice \| chat \| email \| sms \| other (implementer code list). | 1..1 | String |  | C |
+| SupportInteraction | agentType | Agent type | Whether a person or an AI agent handled the interaction. † | 1..1 | SupportInteraction.agentType (enumeration) |  | C |
+| SupportInteraction | agent | Agent | Agent identifier (human or system principal). | 0..1 | String |  | C |
+| SupportInteraction | startedAt | Started at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| SupportInteraction | endedAt | Ended at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| SupportInteraction | summary | Summary | Short outcome summary. NOT a transcript — PII minimization (Part 9 §9.6). | 0..1 | String |  | C |
+| SupportInteraction | subjects | Subjects | What/who the interaction was about (all optional). | 0..1 | Structure (members below) |  | C |
+| SupportInteraction | subjects.plate | Plate | Vehicle license plate text as read or entered. | 0..1 | String |  | C |
+| SupportInteraction | interactionId | Interaction id | The calling application's opaque interaction identifier. | 0..1 | String |  | C |
+| SupportInteraction | resolution | Resolution | How the interaction ended. | 0..1 | Structure (members below) |  | C |
+| SupportInteraction | resolution.code | Code | A definedValue of apx-interaction-outcomes (Part 11) or an implementer code (Part 17 §17.5). | 0..1 | String (code list apx-interaction-outcomes) |  | C |
+| SupportInteraction | resolution.display | Display | A human-readable description of how the interaction ended. † | 0..1 | String |  | C |
+| SupportInteraction | correlationId | Correlation id | Correlation chain id (Part 17 §17.7). | 0..1 | Uuid |  | C |
 
 ### A.1.18 "UiLaunch" package
 
@@ -2379,13 +2390,13 @@ There are no specializations in the "PlateLists" package.
 
 *Table A.55 -- Classes of the "UiLaunch" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| UiActionRecord | Ui action record | What an agent did in a launched screen when the implementation could not express it as the module's own resource or Command (Part 25 §25.4). The native resource is always preferred: a lost ticket issued in the vendor's screen MUST appear as a `lostTicket` Command carrying the launch's `correlationId`. Only an action with no APX operation on this implementation is recorded here, with the `fields` the host asked for in `returnFields`, and `unavailable[]` for the ones it could not supply. Published as `apx.ui.action.recorded.v1`. | class | APX only |
-| UiLaunch | Ui launch | One opening of a surface for one agent (Part 25 §25.3). Created by the handshake (`POST /v1/ui/launches`) or minted by the implementation when a signed token is presented. `url` is single-use and expires at `expiresAt`; the record itself stays readable for audit and carries the `actions[]` the screen reported. | class | APX only |
-| UiLaunchRequest | Ui launch request | What the host sends to open a surface for one agent (Part 25 §25.2). The same members are the claims of a signed launch token (UiLaunchToken). `correlationId` ties everything the agent does in the screen back to the host's record; `returnFields` lists the APX paths the host wants back when the implementation has to answer with a UiActionRecord instead of a native resource. | class | APX only |
-| UiLaunchToken | Ui launch token | INFORMATIVE. The claims of a signed launch token (JWS, ES256 or RS256) in the `signedToken` launch mode (Part 25 §25.3). `aud` is the implementation, `exp` is at most 60 s after `iat`, `jti` is unique and single-use. The remaining claims are the UiLaunchRequest members. The token travels by form POST or in the URL fragment, never in the query string, and the implementation checks it against the host's keys registered at onboarding (Part 25 §25.6). | class | APX only |
-| UiSurface | Ui surface | One screen an implementation offers for launch (Part 25 §25.1). Listed in the discovery document's `uiSurfaces[]`, so a host learns which screens exist, how each may be shown, which launch modes it accepts, and which actions it reports back. The `surface` name is a definedValue of `apx-ui-surfaces` (`<module>.<view>`, Part 11); its registry entry names the subject class the surface opens. | class | APX only |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| UiActionRecord | Ui action record | What an agent did in a launched screen when the implementation could not express it as the module's own resource or Command (Part 25 §25.4). The native resource is always preferred: a lost ticket issued in the vendor's screen MUST appear as a `lostTicket` Command carrying the launch's `correlationId`. Only an action with no APX operation on this implementation is recorded here, with the `fields` the host asked for in `returnFields`, and `unavailable[]` for the ones it could not supply. Published as `apx.ui.action.recorded.v1`. | class | APX only | C |
+| UiLaunch | Ui launch | One opening of a surface for one agent (Part 25 §25.3). Created by the handshake (`POST /v1/ui/launches`) or minted by the implementation when a signed token is presented. `url` is single-use and expires at `expiresAt`; the record itself stays readable for audit and carries the `actions[]` the screen reported. | class | APX only | C |
+| UiLaunchRequest | Ui launch request | What the host sends to open a surface for one agent (Part 25 §25.2). The same members are the claims of a signed launch token (UiLaunchToken). `correlationId` ties everything the agent does in the screen back to the host's record; `returnFields` lists the APX paths the host wants back when the implementation has to answer with a UiActionRecord instead of a native resource. | class | APX only | C |
+| UiLaunchToken | Ui launch token | INFORMATIVE. The claims of a signed launch token (JWS, ES256 or RS256) in the `signedToken` launch mode (Part 25 §25.3). `aud` is the implementation, `exp` is at most 60 s after `iat`, `jti` is unique and single-use. The remaining claims are the UiLaunchRequest members. The token travels by form POST or in the URL fragment, never in the query string, and the implementation checks it against the host's keys registered at onboarding (Part 25 §25.6). | class | APX only | C |
+| UiSurface | Ui surface | One screen an implementation offers for launch (Part 25 §25.1). Listed in the discovery document's `uiSurfaces[]`, so a host learns which screens exist, how each may be shown, which launch modes it accepts, and which actions it reports back. The `surface` name is a definedValue of `apx-ui-surfaces` (`<module>.<view>`, Part 11); its registry entry names the subject class the surface opens. | class | APX only | C |
 
 **A.1.18.3 Specializations of the "UiLaunch" package**
 
@@ -2401,59 +2412,59 @@ There are no specializations in the "PlateLists" package.
 
 *Table A.57 -- Associations of the "UiLaunch" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| UiActionRecord | launch | Launch | The UiLaunch this record belongs to. | 0..1 | PkCommon.Reference | read-only |
-| UiActionRecord | result | Result | The native resource or Command the action produced, when one exists (then `fields` MAY be omitted). | 0..1 | PkCommon.Reference |  |
-| UiLaunch | actions | Actions | Every UiActionRecord reported for this launch, oldest first (Part 25 §25.4). | 0..* | UiLaunch.UiActionRecord | read-only |
-| UiLaunchRequest | subject | Subject | The entity the surface opens on (its class per the surface's registry entry). Required unless the surface is general. | 0..1 | PkCommon.Reference |  |
-| UiLaunchRequest | place | Place | The facility the launch concerns; MUST lie inside the caller's grant. | 1..1 | PkCommon.Reference |  |
-| UiLaunchRequest | lane | Lane | The VehicularAccess, when the launch concerns one lane. | 0..1 | PkCommon.Reference |  |
-| UiSurface | places | Places | The HierarchyElement subtrees where the surface is offered. Absent means everywhere the credential is granted. | 0..* | PkCommon.Reference |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| UiActionRecord | launch | Launch | The UiLaunch this record belongs to. | 0..1 | PkCommon.Reference | read-only | C |
+| UiActionRecord | result | Result | The native resource or Command the action produced, when one exists (then `fields` MAY be omitted). | 0..1 | PkCommon.Reference |  | C |
+| UiLaunch | actions | Actions | Every UiActionRecord reported for this launch, oldest first (Part 25 §25.4). | 0..* | UiLaunch.UiActionRecord | read-only | C |
+| UiLaunchRequest | subject | Subject | The entity the surface opens on (its class per the surface's registry entry). Required unless the surface is general. | 0..1 | PkCommon.Reference |  | C |
+| UiLaunchRequest | place | Place | The facility the launch concerns; MUST lie inside the caller's grant. | 1..1 | PkCommon.Reference |  | C |
+| UiLaunchRequest | lane | Lane | The VehicularAccess, when the launch concerns one lane. | 0..1 | PkCommon.Reference |  | C |
+| UiSurface | places | Places | The HierarchyElement subtrees where the surface is offered. Absent means everywhere the credential is granted. | 0..* | PkCommon.Reference |  | C |
 
 **A.1.18.5 Attributes of the "UiLaunch" package**
 
 *Table A.58 -- Attributes of the "UiLaunch" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| UiActionRecord | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
-| UiActionRecord | action | Action | The apx-command-types value or effective-spec operationId the action corresponds to, or `other` when none does (Part 25 §25.4). | 1..1 | String |  |
-| UiActionRecord | outcome | Outcome | Whether the action completed, failed or was not taken (Part 25 §25.4). † | 1..1 | UiActionRecord.outcome (enumeration) |  |
-| UiActionRecord | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| UiActionRecord | agent | Agent | The agent who acted; defaults to the launch's `agent`. | 0..1 | String |  |
-| UiActionRecord | summary | Summary | One line a host can show in the call record. Carries no personal data beyond what the host already holds. | 1..1 | String |  |
-| UiActionRecord | fields | Fields | The values the host asked for, keyed by the `returnFields` path. | 0..1 | Map of Any |  |
-| UiActionRecord | unavailable | Unavailable | Requested paths the implementation could not fill, and why. | 0..* | Structure (members below) |  |
-| UiActionRecord | unavailable.field | Field | The return field, as a JSON pointer, that the implementation could not supply. † | 1..1 | String |  |
-| UiActionRecord | unavailable.reason | Reason | Why the action was taken. | 1..1 | UiActionRecord.unavailable.reason (enumeration) |  |
-| UiActionRecord | correlationId | Correlation id | The launch's correlation id, echoed. | 0..1 | Uuid |  |
-| UiLaunch | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only |
-| UiLaunch | version | Version | Server-managed; bodies carry it only for a versioned replace (Part 4 §4.2a). | 0..1 | Integer | read-only |
-| UiLaunch | url | Url | The single-use HTTPS address the host opens for the agent. Present only on the create response and the first read within `expiresAt`; never carries personal data or secrets in its query string (Part 25 §25.6). | 0..1 | Url | read-only |
-| UiLaunch | expiresAt | Expires at | When `url` (or the signed token) stops working. At most 60 s after issue. | 1..1 | PkCommon.DateTime |  |
-| UiLaunch | status | Status | `issued` → `opened` on first use of the url or token (single use) → `closed` when the screen reports it is done, or `expired` when `expiresAt` passes unused. An opened launch not closed within the implementation's limit (RECOMMENDED 1 h) also becomes `expired` (Part 25 §25.3). | 1..1 | UiLaunch.status (enumeration) |  |
-| UiLaunch | openedAt | Opened at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| UiLaunch | closedAt | Closed at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| UiLaunchRequest | surface | Surface | definedValue from apx-ui-surfaces. | 1..1 | String |  |
-| UiLaunchRequest | agent | Agent | The staff member the screen is opened for; the implementation logs them in as this agent. | 1..1 | String |  |
-| UiLaunchRequest | agentType | Agent type | Whether a person or an AI agent will use the surface (Part 25 §25.2). † | 1..1 | UiLaunchRequest.agentType (enumeration) |  |
-| UiLaunchRequest | interactionId | Interaction id | The host's opaque interaction identifier (Part 17 §17.7), echoed on every record the launch produces. | 0..1 | String |  |
-| UiLaunchRequest | correlationId | Correlation id | Host-minted correlation id, carried by every native resource, Command, or UiActionRecord that results from the screen (Part 25 §25.4). | 1..1 | Uuid |  |
-| UiLaunchRequest | displayMode | Display mode | How the host will show the surface; must be one the surface lists. † | 1..1 | UiLaunchRequest.displayMode (enumeration) |  |
-| UiLaunchRequest | returnFields | Return fields | JSON-pointer paths, relative to the module resource the surface's actions produce, that the host wants back in `UiActionRecord.fields` (`/amount`, `/session/id`). A value the implementation cannot supply is listed in `unavailable[]` with a reason. | 0..* | String |  |
-| UiLaunchRequest | expiresIn | Expires in | Seconds the launch `url` stays usable. Never more than 60 (Part 25 §25.6). | 0..1 | Integer |  |
-| UiLaunchToken | iss | Iss | The host's issuer identifier, as registered. | 1..1 | String |  |
-| UiLaunchToken | aud | Aud | The implementation the token is for. | 1..1 | String |  |
-| UiLaunchToken | exp | Exp | Expiry, seconds since the epoch; at most `iat` + 60. | 1..1 | Integer |  |
-| UiLaunchToken | iat | Iat | Issued at, seconds since the epoch. | 1..1 | Integer |  |
-| UiLaunchToken | jti | Jti | Unique token id; the implementation refuses a replay. | 1..1 | String |  |
-| UiSurface | surface | Surface | definedValue from apx-ui-surfaces. | 1..1 | String |  |
-| UiSurface | subjectClass | Subject class | The APDS or APX class a launch of this surface opens (`VehicularAccess`, `Session`, `Violation`…). Absent for a general surface such as `place.console` or `module.home`. | 0..1 | String |  |
-| UiSurface | displayModes | Display modes | How the host may show the surface. `embed` needs the host's origin registered with the implementation (Part 25 §25.6); `popup` is the fallback every surface MUST support. | 1..* | UiSurface.displayModes (enumeration) |  |
-| UiSurface | launchModes | Launch modes | `handshake` — the host calls `POST /v1/ui/launches` and opens the returned single-use `url`. `signedToken` — the host signs a UiLaunchToken and sends it to `launchUrl` (Part 25 §25.3). | 1..* | UiSurface.launchModes (enumeration) |  |
-| UiSurface | launchUrl | Launch url | Where a signed launch token is sent (signedToken mode only). HTTPS only. | 0..1 | Url |  |
-| UiSurface | actions | Actions | What the surface can report back (Part 25 §25.4): apx-command-types values and effective-spec operationIds. A host uses it to decide which `returnFields` to ask for. | 0..* | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| UiActionRecord | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only | C |
+| UiActionRecord | action | Action | The apx-command-types value or effective-spec operationId the action corresponds to, or `other` when none does (Part 25 §25.4). | 1..1 | String (code list apx-command-types) |  | C |
+| UiActionRecord | outcome | Outcome | Whether the action completed, failed or was not taken (Part 25 §25.4). † | 1..1 | UiActionRecord.outcome (enumeration) |  | C |
+| UiActionRecord | occurredAt | Occurred at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| UiActionRecord | agent | Agent | The agent who acted; defaults to the launch's `agent`. | 0..1 | String |  | C |
+| UiActionRecord | summary | Summary | One line a host can show in the call record. Carries no personal data beyond what the host already holds. | 1..1 | String |  | C |
+| UiActionRecord | fields | Fields | The values the host asked for, keyed by the `returnFields` path. | 0..1 | Map of Any |  | C |
+| UiActionRecord | unavailable | Unavailable | Requested paths the implementation could not fill, and why. | 0..* | Structure (members below) |  | C |
+| UiActionRecord | unavailable.field | Field | The return field, as a JSON pointer, that the implementation could not supply. † | 1..1 | String |  | C |
+| UiActionRecord | unavailable.reason | Reason | Why the action was taken. | 1..1 | UiActionRecord.unavailable.reason (enumeration) |  | C |
+| UiActionRecord | correlationId | Correlation id | The launch's correlation id, echoed. | 0..1 | Uuid |  | C |
+| UiLaunch | id | Id | Unique identifier of the record (Part 4). | 0..1 | Uuid | read-only | C |
+| UiLaunch | version | Version | Server-managed; bodies carry it only for a versioned replace (Part 4 §4.2a). | 0..1 | Integer | read-only | C |
+| UiLaunch | url | Url | The single-use HTTPS address the host opens for the agent. Present only on the create response and the first read within `expiresAt`; never carries personal data or secrets in its query string (Part 25 §25.6). | 0..1 | Url | read-only | C |
+| UiLaunch | expiresAt | Expires at | When `url` (or the signed token) stops working. At most 60 s after issue. | 1..1 | PkCommon.DateTime |  | C |
+| UiLaunch | status | Status | `issued` → `opened` on first use of the url or token (single use) → `closed` when the screen reports it is done, or `expired` when `expiresAt` passes unused. An opened launch not closed within the implementation's limit (RECOMMENDED 1 h) also becomes `expired` (Part 25 §25.3). | 1..1 | UiLaunch.status (enumeration) |  | C |
+| UiLaunch | openedAt | Opened at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| UiLaunch | closedAt | Closed at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| UiLaunchRequest | surface | Surface | definedValue from apx-ui-surfaces. | 1..1 | String (code list apx-ui-surfaces) |  | C |
+| UiLaunchRequest | agent | Agent | The staff member the screen is opened for; the implementation logs them in as this agent. | 1..1 | String |  | C |
+| UiLaunchRequest | agentType | Agent type | Whether a person or an AI agent will use the surface (Part 25 §25.2). † | 1..1 | UiLaunchRequest.agentType (enumeration) |  | C |
+| UiLaunchRequest | interactionId | Interaction id | The host's opaque interaction identifier (Part 17 §17.7), echoed on every record the launch produces. | 0..1 | String |  | C |
+| UiLaunchRequest | correlationId | Correlation id | Host-minted correlation id, carried by every native resource, Command, or UiActionRecord that results from the screen (Part 25 §25.4). | 1..1 | Uuid |  | C |
+| UiLaunchRequest | displayMode | Display mode | How the host will show the surface; must be one the surface lists. † | 1..1 | UiLaunchRequest.displayMode (enumeration) |  | C |
+| UiLaunchRequest | returnFields | Return fields | JSON-pointer paths, relative to the module resource the surface's actions produce, that the host wants back in `UiActionRecord.fields` (`/amount`, `/session/id`). A value the implementation cannot supply is listed in `unavailable[]` with a reason. | 0..* | String |  | C |
+| UiLaunchRequest | expiresIn | Expires in | Seconds the launch `url` stays usable. Never more than 60 (Part 25 §25.6). | 0..1 | Integer |  | C |
+| UiLaunchToken | iss | Iss | The host's issuer identifier, as registered. | 1..1 | String |  | C |
+| UiLaunchToken | aud | Aud | The implementation the token is for. | 1..1 | String |  | C |
+| UiLaunchToken | exp | Exp | Expiry, seconds since the epoch; at most `iat` + 60. | 1..1 | Integer |  | C |
+| UiLaunchToken | iat | Iat | Issued at, seconds since the epoch. | 1..1 | Integer |  | C |
+| UiLaunchToken | jti | Jti | Unique token id; the implementation refuses a replay. | 1..1 | String |  | C |
+| UiSurface | surface | Surface | definedValue from apx-ui-surfaces. | 1..1 | String (code list apx-ui-surfaces) |  | C |
+| UiSurface | subjectClass | Subject class | The APDS or APX class a launch of this surface opens (`VehicularAccess`, `Session`, `Violation`…). Absent for a general surface such as `place.console` or `module.home`. | 0..1 | String |  | C |
+| UiSurface | displayModes | Display modes | How the host may show the surface. `embed` needs the host's origin registered with the implementation (Part 25 §25.6); `popup` is the fallback every surface MUST support. | 1..* | UiSurface.displayModes (enumeration) |  | C |
+| UiSurface | launchModes | Launch modes | `handshake` — the host calls `POST /v1/ui/launches` and opens the returned single-use `url`. `signedToken` — the host signs a UiLaunchToken and sends it to `launchUrl` (Part 25 §25.3). | 1..* | UiSurface.launchModes (enumeration) |  | C |
+| UiSurface | launchUrl | Launch url | Where a signed launch token is sent (signedToken mode only). HTTPS only. | 0..1 | Url |  | C |
+| UiSurface | actions | Actions | What the surface can report back (Part 25 §25.4): apx-command-types values and effective-spec operationIds. A host uses it to decide which `returnFields` to ask for. | 0..* | String (code list apx-command-types) |  | C |
 
 ### A.1.19 "Charging" package
 
@@ -2465,13 +2476,13 @@ There are no specializations in the "PlateLists" package.
 
 *Table A.59 -- Classes of the "Charging" package*
 
-| Class name | Designation | Definition | Kind | APDS status |
-| --- | --- | --- | --- | --- |
-| ChargingBayPresence | Charging bay presence | Part 23 — what the bay in front of a charging point physically contains, as observed by an overhead camera, a ground sensor, the charger's own connector state, or an attendant — fused by the server (Part 23 §23.3). Distinguishes the cases the charger alone cannot: a vehicle parked in the bay but not plugged in (an ICE vehicle, or an EV not charging), and a bay blocked by something that is not a vehicle. Also the request body a camera analytics system POSTs to `…/points/{id}/bay`. | class | Offered for later: ChargingBayPresence (Tier 3), BayPresenceEnum (Tier 3), BayPresenceSourceEnum (Tier 3) |
-| ChargingEvent | Charging event | Part 23 — one physical-timeline event the charging-network bridge reports for a session — the APX counterpart of an OCPP 2.0.1 TransactionEvent. The server applies the lifecycle transition (Part 23 §23.2) and appends `statusHistory`. `meterValue` events update `energy` without a state change. Idempotent by `Idempotency-Key` (bridges retry). | class | APX only |
-| ChargingPaymentAttachment | Charging payment attachment | Part 23 — request body attaching the settling payment to an `unplugged` `directPayment` session, or recording the network's charge detail record for a `chargingNetwork` one. | class | APX only |
-| ChargingPointStatus | Charging point status | Part 23 — live state overlay keyed by Reference to an APDS ElectricChargingEquipment — the dynamic counterpart of the static ElectricChargingPoint (APDS `refillPointIndex` exists precisely "to link static and dynamic publications"). Never duplicates the static descriptive fields (connector types, power ratings live in APDS). Carries availability per point and per connector, the current session, a reservation, and what the bay camera sees. Same pattern as Part 6 DeviceStatus. Also the request body the charging-network bridge PUTs to `…/points/{id}/status`. | class | Offered for later: ChargingPointStatus (Tier 3), ConnectorStatus (Tier 3) |
-| ChargingSession | Charging session | Part 23 — one charge of one vehicle at one charging point, as the parking system sees it: who was authorized and how, the timeline from plug-in to unplug, energy delivered, the idle period after charging completed, cost, and how it settles — while the APDS Session remains the parking stay and is only referenced. The charging network's own identifiers (OCPP transaction, OCPI session/CDR) ride along opaquely so the two records can be reconciled without APX redefining either protocol. | class | Offered for later: ChargingSession (Tier 3), ChargingCost (Tier 3), ChargingIdleTerms (Tier 3), ChargingSessionStatusEnum (Tier 3), ChargingStopReasonEnum (Tier 3), ChargingSettlementModeEnum (Tier 3) |
+| Class name | Designation | Definition | Kind | APDS status | Level |
+| --- | --- | --- | --- | --- | --- |
+| ChargingBayPresence | Charging bay presence | Part 23 — what the bay in front of a charging point physically contains, as observed by an overhead camera, a ground sensor, the charger's own connector state, or an attendant — fused by the server (Part 23 §23.3). Distinguishes the cases the charger alone cannot: a vehicle parked in the bay but not plugged in (an ICE vehicle, or an EV not charging), and a bay blocked by something that is not a vehicle. Also the request body a camera analytics system POSTs to `…/points/{id}/bay`. | class | Offered for later: ChargingBayPresence (Tier 3), BayPresenceEnum (Tier 3), BayPresenceSourceEnum (Tier 3) | C |
+| ChargingEvent | Charging event | Part 23 — one physical-timeline event the charging-network bridge reports for a session — the APX counterpart of an OCPP 2.0.1 TransactionEvent. The server applies the lifecycle transition (Part 23 §23.2) and appends `statusHistory`. `meterValue` events update `energy` without a state change. Idempotent by `Idempotency-Key` (bridges retry). | class | APX only | C |
+| ChargingPaymentAttachment | Charging payment attachment | Part 23 — request body attaching the settling payment to an `unplugged` `directPayment` session, or recording the network's charge detail record for a `chargingNetwork` one. | class | APX only | C |
+| ChargingPointStatus | Charging point status | Part 23 — live state overlay keyed by Reference to an APDS ElectricChargingEquipment — the dynamic counterpart of the static ElectricChargingPoint (APDS `refillPointIndex` exists precisely "to link static and dynamic publications"). Never duplicates the static descriptive fields (connector types, power ratings live in APDS). Carries availability per point and per connector, the current session, a reservation, and what the bay camera sees. Same pattern as Part 6 DeviceStatus. Also the request body the charging-network bridge PUTs to `…/points/{id}/status`. | class | Offered for later: ChargingPointStatus (Tier 3), ConnectorStatus (Tier 3) | C |
+| ChargingSession | Charging session | Part 23 — one charge of one vehicle at one charging point, as the parking system sees it: who was authorized and how, the timeline from plug-in to unplug, energy delivered, the idle period after charging completed, cost, and how it settles — while the APDS Session remains the parking stay and is only referenced. The charging network's own identifiers (OCPP transaction, OCPI session/CDR) ride along opaquely so the two records can be reconciled without APX redefining either protocol. | class | Offered for later: ChargingSession (Tier 3), ChargingCost (Tier 3), ChargingIdleTerms (Tier 3), ChargingSessionStatusEnum (Tier 3), ChargingStopReasonEnum (Tier 3), ChargingSettlementModeEnum (Tier 3) | C |
 
 **A.1.19.3 Specializations of the "Charging" package**
 
@@ -2481,135 +2492,135 @@ There are no specializations in the "Charging" package.
 
 *Table A.60 -- Associations of the "Charging" package*
 
-| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ChargingBayPresence | observation | Observation | The APDS Observation carrying the camera/sensor evidence (Part 13 §13.3 conventions). | 0..1 | PkCommon.Reference |  |
-| ChargingPaymentAttachment | payment | Payment | The settling APDS Payment / APX PaymentRecord. | 0..1 | PkCommon.Reference |  |
-| ChargingPointStatus | chargingPoint | Charging point | The APDS ElectricChargingEquipment (HierarchyElement). | 1..1 | PkCommon.Reference |  |
-| ChargingPointStatus | place | Place | The containing Place (event binding and place filters). | 0..1 | PkCommon.Reference |  |
-| ChargingPointStatus | space | Space | The APDS Space (bay) this point serves, when the facility is space-mapped. | 0..1 | PkCommon.Reference |  |
-| ChargingPointStatus | connectors.currentSession | Current session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  |
-| ChargingPointStatus | currentSession | Current session | The ChargingSession in progress at this point, if any. | 0..1 | PkCommon.Reference |  |
-| ChargingPointStatus | reservedFor | Reserved for | The APDS AssignedRight (Part 14 reservation) holding this point, if any. | 0..1 | PkCommon.Reference |  |
-| ChargingPointStatus | bay | Bay | Part 23 — what the bay in front of a charging point physically contains, as observed by an overhead camera, a ground sensor, the charger's own connector state, or an attendant — fused by the server (Part 23 §23.3). Distinguishes the cases the charger alone cannot: a vehicle parked in the bay but not plugged in (an ICE vehicle, or an EV not charging), and a bay blocked by something that is not a vehicle. Also the request body a camera analytics system POSTs to `…/points/{id}/bay`. | 0..1 | Charging.ChargingBayPresence |  |
-| ChargingPointStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
-| ChargingSession | place | Place | The Place (facility) — event binding and grant check. | 1..1 | PkCommon.Reference |  |
-| ChargingSession | chargingPoint | Charging point | The APDS ElectricChargingEquipment. | 1..1 | PkCommon.Reference |  |
-| ChargingSession | space | Space | The APDS Space (bay), when space-mapped. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | parkingSession | Parking session | The APDS Session for the parking stay this charge happened inside. REQUIRED when `settlement.mode` is `parkingSession`. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | assignedRight | Assigned right | The APDS AssignedRight used — a charging reservation (Part 14) or the permit that entitles charging. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | valetTicket | Valet ticket | The Part 22 ValetTicket when the valet plugged the car in. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | authorization.credential | Credential | The Part 21 CredentialRecord (or APDS CredentialAssigned) presented. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | authorization.account | Account | The Part 13 Account charged, when settlement is on account. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | idlePolicy.idleRate | Idle rate | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ChargingSession | cost.energy | Energy | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ChargingSession | cost.time | Time | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ChargingSession | cost.idle | Idle | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ChargingSession | cost.fees | Fees | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ChargingSession | cost.total | Total | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  |
-| ChargingSession | settlement.payment | Payment | The settling APDS Payment / APX PaymentRecord (`directPayment`). | 0..1 | PkCommon.Reference |  |
-| ChargingSession | network.operator | Operator | The charge point operator — a Reference to the operator's contact/organisation record, as Part 20 references a merchant. | 0..1 | PkCommon.Reference |  |
-| ChargingSession | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  |
-| ChargingSession | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  |
+| Class name | Association end | Designation | Definition | Multiplicity | Target | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ChargingBayPresence | observation | Observation | The APDS Observation carrying the camera/sensor evidence (Part 13 §13.3 conventions). | 0..1 | PkCommon.Reference |  | C |
+| ChargingPaymentAttachment | payment | Payment | The settling APDS Payment / APX PaymentRecord. | 0..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | chargingPoint | Charging point | The APDS ElectricChargingEquipment (HierarchyElement). | 1..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | place | Place | The containing Place (event binding and place filters). | 0..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | space | Space | The APDS Space (bay) this point serves, when the facility is space-mapped. | 0..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | connectors.currentSession | Current session | Represents a reference to an identifiable object where the identifier is unique. It is composed of an unique identifier and a string identifying the class of the referenced object. If multiple versions exists for the object, the latest version is considered. | 0..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | currentSession | Current session | The ChargingSession in progress at this point, if any. | 0..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | reservedFor | Reserved for | The APDS AssignedRight (Part 14 reservation) holding this point, if any. | 0..1 | PkCommon.Reference |  | C |
+| ChargingPointStatus | bay | Bay | Part 23 — what the bay in front of a charging point physically contains, as observed by an overhead camera, a ground sensor, the charger's own connector state, or an attendant — fused by the server (Part 23 §23.3). Distinguishes the cases the charger alone cannot: a vehicle parked in the bay but not plugged in (an ICE vehicle, or an EV not charging), and a bay blocked by something that is not a vehicle. Also the request body a camera analytics system POSTs to `…/points/{id}/bay`. | 0..1 | Charging.ChargingBayPresence |  | C |
+| ChargingPointStatus | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
+| ChargingSession | place | Place | The Place (facility) — event binding and grant check. | 1..1 | PkCommon.Reference |  | C |
+| ChargingSession | chargingPoint | Charging point | The APDS ElectricChargingEquipment. | 1..1 | PkCommon.Reference |  | C |
+| ChargingSession | space | Space | The APDS Space (bay), when space-mapped. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | parkingSession | Parking session | The APDS Session for the parking stay this charge happened inside. REQUIRED when `settlement.mode` is `parkingSession`. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | assignedRight | Assigned right | The APDS AssignedRight used — a charging reservation (Part 14) or the permit that entitles charging. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | valetTicket | Valet ticket | The Part 22 ValetTicket when the valet plugged the car in. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | authorization.credential | Credential | The Part 21 CredentialRecord (or APDS CredentialAssigned) presented. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | authorization.account | Account | The Part 13 Account charged, when settlement is on account. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | idlePolicy.idleRate | Idle rate | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ChargingSession | cost.energy | Energy | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ChargingSession | cost.time | Time | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ChargingSession | cost.idle | Idle | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ChargingSession | cost.fees | Fees | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ChargingSession | cost.total | Total | A class supporting the definition of a unit of currency in a defined currency. | 0..1 | Rates.AmountInCurrency |  | C |
+| ChargingSession | settlement.payment | Payment | The settling APDS Payment / APX PaymentRecord (`directPayment`). | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | network.operator | Operator | The charge point operator — a Reference to the operator's contact/organisation record, as Part 20 references a merchant. | 0..1 | PkCommon.Reference |  | C |
+| ChargingSession | recordInfo | Record info | Provenance metadata for an APX resource, aligned to the APDS Information Model's RecordType (creationTime/creator/lastUpdate). All timestamps are RFC 3339 (APDS DateTime). | 0..1 | Common.RecordInfo |  | C |
+| ChargingSession | extensions | Extensions | Implementer extensions, keyed by a namespaced name (Part 10). | 0..1 | Common.Extensions |  | C |
 
 **A.1.19.5 Attributes of the "Charging" package**
 
 *Table A.61 -- Attributes of the "Charging" package*
 
-| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| ChargingBayPresence | presence | Presence | `empty` — nothing in the bay; `vehiclePluggedIn` — a vehicle is present and the charger reports a connected cable; `vehicleNotPluggedIn` — a vehicle is present and no cable is connected (ICE-ing, or an EV not charging); `blocked` — the bay is obstructed by something other than a parked vehicle (cones, debris, a vehicle straddling); `unknown`. | 1..1 | ChargingBayPresence.presence (enumeration) |  |
-| ChargingBayPresence | source | Source | The evidence source this presence state was derived from (the strongest one, when fused). | 0..1 | ChargingBayPresence.source (enumeration) |  |
-| ChargingBayPresence | observedTime | Observed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingBayPresence | sinceTime | Since time | When the current presence state began — the dwell clock for not-plugged-in and idle handling. | 0..1 | PkCommon.DateTime |  |
-| ChargingBayPresence | vehicle | Vehicle | The vehicle seen in the bay, minimized (Part 9 §9.6). Omitted on the customer scope. | 0..1 | Structure (members below) |  |
-| ChargingBayPresence | vehicle.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  |
-| ChargingBayPresence | vehicle.credentialIdentification | Credential identification | The plate read, when the camera has LPR. | 0..1 | String |  |
-| ChargingBayPresence | vehicle.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | String |  |
-| ChargingBayPresence | vehicle.evCapable | Ev capable | Whether the vehicle appears able to charge (make/model or badge recognition) — `false` is the ICE-in-EV-bay signal; `null` when unknown. | 0..1 | Boolean | nullable |
-| ChargingBayPresence | confidence | Confidence | The analytics system's confidence in `presence`. | 0..1 | Decimal |  |
-| ChargingBayPresence | imageLink | Image link | Access-controlled evidence image (Part 9 §9.6), never inline. | 0..1 | PkCommon.Url |  |
-| ChargingBayPresence | detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ChargingEvent | eventType | Event type | The kind of physical-timeline event reported (Part 23 §23.2). † | 1..1 | ChargingEvent.eventType (enumeration) |  |
-| ChargingEvent | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ChargingEvent | connectorIndex | Connector index | The 1-based position in the point's static APDS `connectors[]` of the connector the event concerns. † | 0..1 | Integer |  |
-| ChargingEvent | meterWh | Meter wh | Cumulative meter reading at `time`. | 0..1 | Decimal |  |
-| ChargingEvent | powerKw | Power kw | The power being delivered at the time of the event, in kilowatts. † | 0..1 | Decimal |  |
-| ChargingEvent | stateOfChargePercent | State of charge percent | The vehicle's state of charge at the time of the event, as a percentage, when the vehicle reports it. † | 0..1 | Decimal |  |
-| ChargingEvent | suspendedBy | Suspended by | With `suspended`. | 0..1 | ChargingEvent.suspendedBy (enumeration) |  |
-| ChargingEvent | stopReason | Stop reason | With `chargingEnded`. | 0..1 | ChargingEvent.stopReason (enumeration) |  |
-| ChargingEvent | faultCode | Fault code | With `fault` — the charger's error code, opaque. | 0..1 | String |  |
-| ChargingEvent | externalEventId | External event id | The bridge's own id for this event (OCPP seqNo, message id) for reconciliation. | 0..1 | String |  |
-| ChargingEvent | detail | Detail | Further detail, in free text. | 0..1 | String |  |
-| ChargingPaymentAttachment | externalReference | External reference | The charging network's CDR id. | 0..1 | String |  |
-| ChargingPaymentAttachment | note | Note | Free-text note from the actor. | 0..1 | String |  |
-| ChargingPointStatus | refillPointIndex | Refill point index | The APDS RefillPoint index of the static publication this status describes. | 0..1 | Integer |  |
-| ChargingPointStatus | evseId | Evse id | The EVSE identifier as the charging network knows it (ISO 15118 / eMI3 form) — opaque bridge to OCPP/OCPI. | 0..1 | String |  |
-| ChargingPointStatus | availability | Availability | Point-level availability (the busiest connector wins): `available`; `occupied` — a cable is connected but no energy is flowing (plugged in, suspended, complete, or idle); `charging`; `reserved` (Part 14 AssignedRight in force); `blocked` — the bay is occupied or obstructed without a connected cable (from `bay.presence`); `inoperative` (planned: maintenance, closed hours); `outOfOrder` (fault); `unknown`. Aligned with the OCPI EVSE status vocabulary. | 1..1 | ChargingPointStatus.availability (enumeration) |  |
-| ChargingPointStatus | connectors | Connectors | Per-connector availability; `connectorIndex` is the 1-based position in the static APDS `connectors[]`. | 0..* | Structure (members below) |  |
-| ChargingPointStatus | connectors.connectorIndex | Connector index | The 1-based position of the connector in the static APDS `connectors[]` (Part 23 §23.1). † | 1..1 | Integer |  |
-| ChargingPointStatus | connectors.connectorType | Connector type | Echo of the static APDS connector type, for consumers that do not hold the hierarchy. | 0..1 | EnergyInfrastructure.ConnectorTypeEnum |  |
-| ChargingPointStatus | connectors.availability | Availability | The availability of the connector (Part 23 §23.1). † | 1..1 | ChargingPointStatus.connectors.availability (enumeration) |  |
-| ChargingPointStatus | connectors.currentPowerKw | Current power kw | The power currently delivered through the connector, in kilowatts. † | 0..1 | Decimal |  |
-| ChargingPointStatus | lastCommunication | Last communication | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingPointStatus | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only |
-| ChargingSession | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only |
-| ChargingSession | connectorIndex | Connector index | 1-based position in the point's static APDS `connectors[]`. | 0..1 | Integer |  |
-| ChargingSession | evseId | Evse id | Opaque EVSE identifier (ISO 15118 / eMI3 form). | 0..1 | String |  |
-| ChargingSession | vehicle | Vehicle | Minimized (Part 9 §9.6); plate values only under `apx.charging:read`/`:manage`. | 0..1 | Structure (members below) |  |
-| ChargingSession | vehicle.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  |
-| ChargingSession | vehicle.credentialIdentification | Credential identification | The vehicle's plate or other credential value, returned only under `apx.charging:read` or `:manage` (Part 9 §9.6). † | 0..1 | String |  |
-| ChargingSession | vehicle.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | String |  |
-| ChargingSession | vehicle.make | Make | Vehicle make. | 0..1 | String |  |
-| ChargingSession | vehicle.model | Model | Vehicle model. | 0..1 | String |  |
-| ChargingSession | authorization | Authorization | How the charge was authorized and who is on the hook for it. | 0..1 | Structure (members below) |  |
-| ChargingSession | authorization.method | Method | The APDS authentication/identification method (`rfid`, `apps`, `overTheAir` for ISO 15118 Plug & Charge, `creditCard`, `unlimitedAccess` for free-vend inside a controlled garage…). | 0..1 | EnergyInfrastructure.AuthenticationAndIdentificationEnum |  |
-| ChargingSession | authorization.methodDetail | Method detail | Free text for methods the APDS list does not name (e.g. plate linked by LPR at entry). | 0..1 | String |  |
-| ChargingSession | authorization.contractId | Contract id | The e-mobility contract id (EMAID) or roaming token, masked/opaque — never a raw payment credential. | 0..1 | String |  |
-| ChargingSession | authorization.authorizedTime | Authorized time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | authorization.authorizedBy | Authorized by | Opaque principal (bridge id, attendant, customer). | 0..1 | String |  |
-| ChargingSession | chargingStatus | Charging status | Mapping to OCPP 2.0.1 `chargingState`: `pluggedIn` = EVConnected; `charging` = Charging; `suspended` = SuspendedEV \| SuspendedEVSE (see `suspendedBy`); `complete` and `idle` = EVConnected after energy delivery ended; `unplugged` = Idle (no EV). | 1..1 | ChargingSession.chargingStatus (enumeration) | read-only |
-| ChargingSession | suspendedBy | Suspended by | While `suspended`: whether the vehicle or the charger paused delivery. | 0..1 | ChargingSession.suspendedBy (enumeration) |  |
-| ChargingSession | timeline | Timeline | The time of each step of the charge, from authorization to closure. † | 0..1 | Structure (members below) | read-only |
-| ChargingSession | timeline.authorizedTime | Authorized time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | timeline.pluggedInTime | Plugged in time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | timeline.chargingStartedTime | Charging started time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | timeline.chargingEndedTime | Charging ended time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | timeline.idleStartedTime | Idle started time | When the grace period elapsed and idle began (server-set). | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | timeline.unpluggedTime | Unplugged time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | timeline.closedTime | Closed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | energy | Energy | Energy in kilowatt-hours (APDS DeliveryUnitEnum `kWh`); meter readings in watt-hours as chargers report them. | 0..1 | Structure (members below) |  |
-| ChargingSession | energy.meterStartWh | Meter start wh | The charger's cumulative meter reading at the start of the charge, in watt-hours. † | 0..1 | Decimal |  |
-| ChargingSession | energy.meterStopWh | Meter stop wh | The charger's cumulative meter reading when energy delivery ended, in watt-hours (Part 23 §23.4). † | 0..1 | Decimal |  |
-| ChargingSession | energy.deliveredKwh | Delivered kwh | Energy delivered so far (final after `chargingEndedTime`). | 0..1 | Decimal |  |
-| ChargingSession | energy.currentPowerKw | Current power kw | The power currently being delivered, in kilowatts. † | 0..1 | Decimal |  |
-| ChargingSession | energy.peakPowerKw | Peak power kw | The highest power delivered during the charge, in kilowatts. † | 0..1 | Decimal |  |
-| ChargingSession | energy.stateOfChargePercent | State of charge percent | Vehicle state of charge when the vehicle reports it (ISO 15118). | 0..1 | Decimal |  |
-| ChargingSession | energy.targetStateOfChargePercent | Target state of charge percent | The customer's or valet's requested target; delivery ends when reached where the charger supports it. | 0..1 | Decimal |  |
-| ChargingSession | energy.lastMeterTime | Last meter time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | stopReason | Stop reason | Why energy delivery ended (OCPP 2.0.1 stopped-reason subset plus `targetReached`). | 0..1 | ChargingSession.stopReason (enumeration) |  |
-| ChargingSession | idlePolicy | Idle policy | The idle rule applied to THIS session, snapshotted at authorization so the customer read can say "10 minutes grace, then $0.40/min" and so a later policy change never re-prices a past session. | 0..1 | Structure (members below) |  |
-| ChargingSession | idlePolicy.graceMinutes | Grace minutes | Minutes after `complete` before `idle` begins. | 0..1 | Integer |  |
-| ChargingSession | idlePolicy.idleRatePer | Idle rate per | The unit of time the idle rate is charged per. † | 0..1 | ChargingSession.idlePolicy.idleRatePer (enumeration) |  |
-| ChargingSession | idlePolicy.maxIdleMinutes | Max idle minutes | After this much idle the session is eligible for enforcement (Part 19) — `apx.charging.idle.started.v1` consumers act on it. | 0..1 | Integer |  |
-| ChargingSession | idlePolicy.appliesToSettlement | Applies to settlement | Whether idle charges are billed by this operator (true) or by the charging network (false). | 0..1 | Boolean |  |
-| ChargingSession | cost | Cost | Cost as the parking system knows it; absent components are unknown, not zero. Money is APDS AmountInCurrency. | 0..1 | Structure (members below) |  |
-| ChargingSession | cost.tariffReference | Tariff reference | Opaque id of the charging network's tariff in force. | 0..1 | String |  |
-| ChargingSession | cost.pricedAt | Priced at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | settlement | Settlement | How the cost is collected (Part 23 §23.5). | 0..1 | Structure (members below) |  |
-| ChargingSession | settlement.mode | Mode | `parkingSession` — the cost becomes a line on the APDS Session and is paid with the parking (one bill at exit); `directPayment` — settled by a Part 13 payment referenced in `payment`; `chargingNetwork` — billed by the charging network or roaming partner; the parking side records energy and idle but not money. | 0..1 | ChargingSession.settlement.mode (enumeration) |  |
-| ChargingSession | settlement.settledTime | Settled time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  |
-| ChargingSession | settlement.externalReference | External reference | The charging network's charge detail record id (OCPI CDR) once issued — opaque. | 0..1 | String |  |
-| ChargingSession | network | Network | The charging network behind the point, and its identifiers for this charge — opaque bridge fields, never interpreted by APX. | 0..1 | Structure (members below) |  |
-| ChargingSession | network.partyId | Party id | Roaming party id (country code + party id form). | 0..1 | String |  |
-| ChargingSession | network.ocppTransactionId | Ocpp transaction id | The OCPP transaction identifier the charging network uses for this charge, carried opaquely. † | 0..1 | String |  |
-| ChargingSession | network.ocpiSessionId | Ocpi session id | The OCPI session identifier the charging network uses for this charge, carried opaquely. † | 0..1 | String |  |
-| ChargingSession | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  |
-| ChargingSession | statusHistory.state | State | The charging status entered at this point in the lifecycle. † | 1..1 | String |  |
-| ChargingSession | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  |
-| ChargingSession | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  |
-| ChargingSession | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  |
+| Class name | Attribute name | Designation | Definition | Multiplicity | Type | Notes | Level |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ChargingBayPresence | presence | Presence | `empty` — nothing in the bay; `vehiclePluggedIn` — a vehicle is present and the charger reports a connected cable; `vehicleNotPluggedIn` — a vehicle is present and no cable is connected (ICE-ing, or an EV not charging); `blocked` — the bay is obstructed by something other than a parked vehicle (cones, debris, a vehicle straddling); `unknown`. | 1..1 | ChargingBayPresence.presence (enumeration) |  | C |
+| ChargingBayPresence | source | Source | The evidence source this presence state was derived from (the strongest one, when fused). | 0..1 | ChargingBayPresence.source (enumeration) |  | C |
+| ChargingBayPresence | observedTime | Observed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingBayPresence | sinceTime | Since time | When the current presence state began — the dwell clock for not-plugged-in and idle handling. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingBayPresence | vehicle | Vehicle | The vehicle seen in the bay, minimized (Part 9 §9.6). Omitted on the customer scope. | 0..1 | Structure (members below) |  | C |
+| ChargingBayPresence | vehicle.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  | C |
+| ChargingBayPresence | vehicle.credentialIdentification | Credential identification | The plate read, when the camera has LPR. | 0..1 | String |  | C |
+| ChargingBayPresence | vehicle.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | String |  | C |
+| ChargingBayPresence | vehicle.evCapable | Ev capable | Whether the vehicle appears able to charge (make/model or badge recognition) — `false` is the ICE-in-EV-bay signal; `null` when unknown. | 0..1 | Boolean | nullable | C |
+| ChargingBayPresence | confidence | Confidence | The analytics system's confidence in `presence`. | 0..1 | Decimal |  | C |
+| ChargingBayPresence | imageLink | Image link | Access-controlled evidence image (Part 9 §9.6), never inline. | 0..1 | PkCommon.Url |  | C |
+| ChargingBayPresence | detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ChargingEvent | eventType | Event type | The kind of physical-timeline event reported (Part 23 §23.2). † | 1..1 | ChargingEvent.eventType (enumeration) |  | C |
+| ChargingEvent | time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ChargingEvent | connectorIndex | Connector index | The 1-based position in the point's static APDS `connectors[]` of the connector the event concerns. † | 0..1 | Integer |  | C |
+| ChargingEvent | meterWh | Meter wh | Cumulative meter reading at `time`. | 0..1 | Decimal |  | C |
+| ChargingEvent | powerKw | Power kw | The power being delivered at the time of the event, in kilowatts. † | 0..1 | Decimal |  | C |
+| ChargingEvent | stateOfChargePercent | State of charge percent | The vehicle's state of charge at the time of the event, as a percentage, when the vehicle reports it. † | 0..1 | Decimal |  | C |
+| ChargingEvent | suspendedBy | Suspended by | With `suspended`. | 0..1 | ChargingEvent.suspendedBy (enumeration) |  | C |
+| ChargingEvent | stopReason | Stop reason | With `chargingEnded`. | 0..1 | ChargingEvent.stopReason (enumeration) |  | C |
+| ChargingEvent | faultCode | Fault code | With `fault` — the charger's error code, opaque. | 0..1 | String |  | C |
+| ChargingEvent | externalEventId | External event id | The bridge's own id for this event (OCPP seqNo, message id) for reconciliation. | 0..1 | String |  | C |
+| ChargingEvent | detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
+| ChargingPaymentAttachment | externalReference | External reference | The charging network's CDR id. | 0..1 | String |  | C |
+| ChargingPaymentAttachment | note | Note | Free-text note from the actor. | 0..1 | String |  | C |
+| ChargingPointStatus | refillPointIndex | Refill point index | The APDS RefillPoint index of the static publication this status describes. | 0..1 | Integer |  | C |
+| ChargingPointStatus | evseId | Evse id | The EVSE identifier as the charging network knows it (ISO 15118 / eMI3 form) — opaque bridge to OCPP/OCPI. | 0..1 | String |  | C |
+| ChargingPointStatus | availability | Availability | Point-level availability (the busiest connector wins): `available`; `occupied` — a cable is connected but no energy is flowing (plugged in, suspended, complete, or idle); `charging`; `reserved` (Part 14 AssignedRight in force); `blocked` — the bay is occupied or obstructed without a connected cable (from `bay.presence`); `inoperative` (planned: maintenance, closed hours); `outOfOrder` (fault); `unknown`. Aligned with the OCPI EVSE status vocabulary. | 1..1 | ChargingPointStatus.availability (enumeration) |  | C |
+| ChargingPointStatus | connectors | Connectors | Per-connector availability; `connectorIndex` is the 1-based position in the static APDS `connectors[]`. | 0..* | Structure (members below) |  | C |
+| ChargingPointStatus | connectors.connectorIndex | Connector index | The 1-based position of the connector in the static APDS `connectors[]` (Part 23 §23.1). † | 1..1 | Integer |  | C |
+| ChargingPointStatus | connectors.connectorType | Connector type | Echo of the static APDS connector type, for consumers that do not hold the hierarchy. | 0..1 | EnergyInfrastructure.ConnectorTypeEnum |  | C |
+| ChargingPointStatus | connectors.availability | Availability | The availability of the connector (Part 23 §23.1). † | 1..1 | ChargingPointStatus.connectors.availability (enumeration) |  | C |
+| ChargingPointStatus | connectors.currentPowerKw | Current power kw | The power currently delivered through the connector, in kilowatts. † | 0..1 | Decimal |  | C |
+| ChargingPointStatus | lastCommunication | Last communication | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingPointStatus | stateChangedTime | State changed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | id | Id | Unique identifier of the record (Part 4). | 1..1 | Uuid | read-only | C |
+| ChargingSession | version | Version | Version number of the record; increases by one on each change (Part 4). | 1..1 | Integer | read-only | C |
+| ChargingSession | connectorIndex | Connector index | 1-based position in the point's static APDS `connectors[]`. | 0..1 | Integer |  | C |
+| ChargingSession | evseId | Evse id | Opaque EVSE identifier (ISO 15118 / eMI3 form). | 0..1 | String |  | C |
+| ChargingSession | vehicle | Vehicle | Minimized (Part 9 §9.6); plate values only under `apx.charging:read`/`:manage`. | 0..1 | Structure (members below) |  | C |
+| ChargingSession | vehicle.credentialType | Credential type | * barcode : barcode or QR digital print pattern, held on any physical media. * bluetooth : specific bluetooth or BLE identification chip used to associate a BLE receiver to a specific user. Used for both one time and permit uses. * eticket : digital equivalent of a paper ticket, often presentable via smartphone or similar device for control. * hangtag : visible, often removable, credential indicator, with visible markings * licensePlate : fixed plate, in a defined format, used to identify a specific vehicle- Normally a permanent fixture. * permit : issued credential, often in the form of an adhesive label, often placed on the windscreen, credential indicator, with visible markings * qrCode : quick Reference (QR) code * rfid : specific RF identification associated to an RFID-related account. Used for permit uses. * ticket : typically issued paper with printed details, often with magnetic strips; typically single use disposable. * electronicID : an identifier transmitted by electronic means * ticketcoupon : a visible printed or written paper-based ticket or coupon carrying an identifiable credential. * vehicleplate : a fixed identifier (registration plate) visible and fixed to a vehicle. | 0..1 | Right.CredentialTypeEnum |  | C |
+| ChargingSession | vehicle.credentialIdentification | Credential identification | The vehicle's plate or other credential value, returned only under `apx.charging:read` or `:manage` (Part 9 §9.6). † | 0..1 | String |  | C |
+| ChargingSession | vehicle.jurisdiction | Jurisdiction | Issuing jurisdiction of the plate (state, province or country). | 0..1 | String |  | C |
+| ChargingSession | vehicle.make | Make | Vehicle make. | 0..1 | String |  | C |
+| ChargingSession | vehicle.model | Model | Vehicle model. | 0..1 | String |  | C |
+| ChargingSession | authorization | Authorization | How the charge was authorized and who is on the hook for it. | 0..1 | Structure (members below) |  | C |
+| ChargingSession | authorization.method | Method | The APDS authentication/identification method (`rfid`, `apps`, `overTheAir` for ISO 15118 Plug & Charge, `creditCard`, `unlimitedAccess` for free-vend inside a controlled garage…). | 0..1 | EnergyInfrastructure.AuthenticationAndIdentificationEnum |  | C |
+| ChargingSession | authorization.methodDetail | Method detail | Free text for methods the APDS list does not name (e.g. plate linked by LPR at entry). | 0..1 | String |  | C |
+| ChargingSession | authorization.contractId | Contract id | The e-mobility contract id (EMAID) or roaming token, masked/opaque — never a raw payment credential. | 0..1 | String |  | C |
+| ChargingSession | authorization.authorizedTime | Authorized time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | authorization.authorizedBy | Authorized by | Opaque principal (bridge id, attendant, customer). | 0..1 | String |  | C |
+| ChargingSession | chargingStatus | Charging status | Mapping to OCPP 2.0.1 `chargingState`: `pluggedIn` = EVConnected; `charging` = Charging; `suspended` = SuspendedEV \| SuspendedEVSE (see `suspendedBy`); `complete` and `idle` = EVConnected after energy delivery ended; `unplugged` = Idle (no EV). | 1..1 | ChargingSession.chargingStatus (enumeration) | read-only | C |
+| ChargingSession | suspendedBy | Suspended by | While `suspended`: whether the vehicle or the charger paused delivery. | 0..1 | ChargingSession.suspendedBy (enumeration) |  | C |
+| ChargingSession | timeline | Timeline | The time of each step of the charge, from authorization to closure. † | 0..1 | Structure (members below) | read-only | C |
+| ChargingSession | timeline.authorizedTime | Authorized time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | timeline.pluggedInTime | Plugged in time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | timeline.chargingStartedTime | Charging started time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | timeline.chargingEndedTime | Charging ended time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | timeline.idleStartedTime | Idle started time | When the grace period elapsed and idle began (server-set). | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | timeline.unpluggedTime | Unplugged time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | timeline.closedTime | Closed time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | energy | Energy | Energy in kilowatt-hours (APDS DeliveryUnitEnum `kWh`); meter readings in watt-hours as chargers report them. | 0..1 | Structure (members below) |  | C |
+| ChargingSession | energy.meterStartWh | Meter start wh | The charger's cumulative meter reading at the start of the charge, in watt-hours. † | 0..1 | Decimal |  | C |
+| ChargingSession | energy.meterStopWh | Meter stop wh | The charger's cumulative meter reading when energy delivery ended, in watt-hours (Part 23 §23.4). † | 0..1 | Decimal |  | C |
+| ChargingSession | energy.deliveredKwh | Delivered kwh | Energy delivered so far (final after `chargingEndedTime`). | 0..1 | Decimal |  | C |
+| ChargingSession | energy.currentPowerKw | Current power kw | The power currently being delivered, in kilowatts. † | 0..1 | Decimal |  | C |
+| ChargingSession | energy.peakPowerKw | Peak power kw | The highest power delivered during the charge, in kilowatts. † | 0..1 | Decimal |  | C |
+| ChargingSession | energy.stateOfChargePercent | State of charge percent | Vehicle state of charge when the vehicle reports it (ISO 15118). | 0..1 | Decimal |  | C |
+| ChargingSession | energy.targetStateOfChargePercent | Target state of charge percent | The customer's or valet's requested target; delivery ends when reached where the charger supports it. | 0..1 | Decimal |  | C |
+| ChargingSession | energy.lastMeterTime | Last meter time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | stopReason | Stop reason | Why energy delivery ended (OCPP 2.0.1 stopped-reason subset plus `targetReached`). | 0..1 | ChargingSession.stopReason (enumeration) |  | C |
+| ChargingSession | idlePolicy | Idle policy | The idle rule applied to THIS session, snapshotted at authorization so the customer read can say "10 minutes grace, then $0.40/min" and so a later policy change never re-prices a past session. | 0..1 | Structure (members below) |  | C |
+| ChargingSession | idlePolicy.graceMinutes | Grace minutes | Minutes after `complete` before `idle` begins. | 0..1 | Integer |  | C |
+| ChargingSession | idlePolicy.idleRatePer | Idle rate per | The unit of time the idle rate is charged per. † | 0..1 | ChargingSession.idlePolicy.idleRatePer (enumeration) |  | C |
+| ChargingSession | idlePolicy.maxIdleMinutes | Max idle minutes | After this much idle the session is eligible for enforcement (Part 19) — `apx.charging.idle.started.v1` consumers act on it. | 0..1 | Integer |  | C |
+| ChargingSession | idlePolicy.appliesToSettlement | Applies to settlement | Whether idle charges are billed by this operator (true) or by the charging network (false). | 0..1 | Boolean |  | C |
+| ChargingSession | cost | Cost | Cost as the parking system knows it; absent components are unknown, not zero. Money is APDS AmountInCurrency. | 0..1 | Structure (members below) |  | C |
+| ChargingSession | cost.tariffReference | Tariff reference | Opaque id of the charging network's tariff in force. | 0..1 | String |  | C |
+| ChargingSession | cost.pricedAt | Priced at | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | settlement | Settlement | How the cost is collected (Part 23 §23.5). | 0..1 | Structure (members below) |  | C |
+| ChargingSession | settlement.mode | Mode | `parkingSession` — the cost becomes a line on the APDS Session and is paid with the parking (one bill at exit); `directPayment` — settled by a Part 13 payment referenced in `payment`; `chargingNetwork` — billed by the charging network or roaming partner; the parking side records energy and idle but not money. | 0..1 | ChargingSession.settlement.mode (enumeration) |  | C |
+| ChargingSession | settlement.settledTime | Settled time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 0..1 | PkCommon.DateTime |  | C |
+| ChargingSession | settlement.externalReference | External reference | The charging network's charge detail record id (OCPI CDR) once issued — opaque. | 0..1 | String |  | C |
+| ChargingSession | network | Network | The charging network behind the point, and its identifiers for this charge — opaque bridge fields, never interpreted by APX. | 0..1 | Structure (members below) |  | C |
+| ChargingSession | network.partyId | Party id | Roaming party id (country code + party id form). | 0..1 | String |  | C |
+| ChargingSession | network.ocppTransactionId | Ocpp transaction id | The OCPP transaction identifier the charging network uses for this charge, carried opaquely. † | 0..1 | String |  | C |
+| ChargingSession | network.ocpiSessionId | Ocpi session id | The OCPI session identifier the charging network uses for this charge, carried opaquely. † | 0..1 | String |  | C |
+| ChargingSession | statusHistory | Status history | Immutable, append-only lifecycle audit (Part 4 §4.2). | 0..* | Structure (members below) |  | C |
+| ChargingSession | statusHistory.state | State | The charging status entered at this point in the lifecycle. † | 1..1 | String |  | C |
+| ChargingSession | statusHistory.time | Time | ISO-8601 format definition of a date and time - format YYYY-MM-DDTHH:MM:SSZ. | 1..1 | PkCommon.DateTime |  | C |
+| ChargingSession | statusHistory.actor | Actor | The person or system that performed the action. | 1..1 | String |  | C |
+| ChargingSession | statusHistory.detail | Detail | Further detail, in free text. | 0..1 | String |  | C |
 
 ## A.2 Data dictionary of datatypes for "APX"
 
@@ -2638,7 +2649,9 @@ APX uses the APDS 4.1 datatypes where a member carries APDS content. The types b
 
 Values of direction on AccessEvent.
 
-Defined inline on `AccessEvent`; the API names it by its owner and attribute.
+Defined inline on `AccessEvent`; the API names it by its owner and attribute. The UML model names it `AccessEventDirectionEnum`.
+
+Extension level: C.
 
 *Table A.63 -- Values contained in the enumeration "AccessEvent.direction"*
 
@@ -2651,7 +2664,9 @@ Defined inline on `AccessEvent`; the API names it by its owner and attribute.
 
 Values of outcome on AccessEvent.
 
-Defined inline on `AccessEvent`; the API names it by its owner and attribute.
+Defined inline on `AccessEvent`; the API names it by its owner and attribute. The UML model names it `AccessEventOutcomeEnum`.
+
+Extension level: C.
 
 *Table A.64 -- Values contained in the enumeration "AccessEvent.outcome"*
 
@@ -2664,7 +2679,9 @@ Defined inline on `AccessEvent`; the API names it by its owner and attribute.
 
 Values of accountStatus on Account.
 
-Defined inline on `Account`; the API names it by its owner and attribute.
+Defined inline on `Account`; the API names it by its owner and attribute. The UML model names it `AccountAccountStatusEnum`.
+
+Extension level: C.
 
 *Table A.65 -- Values contained in the enumeration "Account.accountStatus"*
 
@@ -2677,7 +2694,9 @@ Defined inline on `Account`; the API names it by its owner and attribute.
 
 Always `event`: an alert is an event message about its source device, as `GET /v1/devices/{id}/messages` lists it (Part 6 §6.4a, Part 7 §7.1). OPTIONAL.
 
-Defined inline on `Alert`; the API names it by its owner and attribute.
+Defined inline on `Alert`; the API names it by its owner and attribute. The UML model names it `AlertMessageTypeEnum`.
+
+Extension level: C.
 
 *Table A.66 -- Values contained in the enumeration "Alert.messageType"*
 
@@ -2689,7 +2708,9 @@ Defined inline on `Alert`; the API names it by its owner and attribute.
 
 Values of severity on Alert.
 
-Defined inline on `Alert`; the API names it by its owner and attribute.
+Defined inline on `Alert`; the API names it by its owner and attribute. The UML model names it `AlertSeverityEnum`.
+
+Extension level: C.
 
 *Table A.67 -- Values contained in the enumeration "Alert.severity"*
 
@@ -2705,7 +2726,9 @@ Defined inline on `Alert`; the API names it by its owner and attribute.
 
 Lifecycle: raised → acknowledged → resolved | expired.
 
-Defined inline on `Alert`; the API names it by its owner and attribute.
+Defined inline on `Alert`; the API names it by its owner and attribute. The UML model names it `AlertStatusEnum`.
+
+Extension level: C.
 
 *Table A.68 -- Values contained in the enumeration "Alert.status"*
 
@@ -2720,7 +2743,9 @@ Defined inline on `Alert`; the API names it by its owner and attribute.
 
 Values of execution.type on AllowedAction.
 
-Defined inline on `AllowedAction`; the API names it by its owner and attribute.
+Defined inline on `AllowedAction`; the API names it by its owner and attribute. The UML model names it `AllowedActionExecutionTypeEnum`.
+
+Extension level: C.
 
 *Table A.69 -- Values contained in the enumeration "AllowedAction.execution.type"*
 
@@ -2734,7 +2759,9 @@ Defined inline on `AllowedAction`; the API names it by its owner and attribute.
 
 Values of outcome on ApprovalDecision.
 
-Defined inline on `ApprovalDecision`; the API names it by its owner and attribute.
+Defined inline on `ApprovalDecision`; the API names it by its owner and attribute. The UML model names it `ApprovalDecisionOutcomeEnum`.
+
+Extension level: C.
 
 *Table A.70 -- Values contained in the enumeration "ApprovalDecision.outcome"*
 
@@ -2747,7 +2774,9 @@ Defined inline on `ApprovalDecision`; the API names it by its owner and attribut
 
 Values of agentType on ApprovalRequest.
 
-Defined inline on `ApprovalRequest`; the API names it by its owner and attribute.
+Defined inline on `ApprovalRequest`; the API names it by its owner and attribute. The UML model names it `ApprovalRequestAgentTypeEnum`.
+
+Extension level: C.
 
 *Table A.71 -- Values contained in the enumeration "ApprovalRequest.agentType"*
 
@@ -2760,7 +2789,9 @@ Defined inline on `ApprovalRequest`; the API names it by its owner and attribute
 
 Values of status on ApprovalRequest.
 
-Defined inline on `ApprovalRequest`; the API names it by its owner and attribute.
+Defined inline on `ApprovalRequest`; the API names it by its owner and attribute. The UML model names it `ApprovalRequestStatusEnum`.
+
+Extension level: C.
 
 *Table A.72 -- Values contained in the enumeration "ApprovalRequest.status"*
 
@@ -2775,7 +2806,9 @@ Defined inline on `ApprovalRequest`; the API names it by its owner and attribute
 
 `active` delivers; `paused` holds matching events for up to 24 hours and delivers them in order on resume (Part 8 §8.1); `failed` is server-assigned when the retry schedule is exhausted (a client setting it is 400 `invalid-request`). PATCH `status: active` to resume a paused or failed subscription.
 
-Defined inline on `ApxEventSubscription`; the API names it by its owner and attribute.
+Defined inline on `ApxEventSubscription`; the API names it by its owner and attribute. The UML model names it `ApxEventSubscriptionStatusEnum`.
+
+Extension level: C.
 
 *Table A.73 -- Values contained in the enumeration "ApxEventSubscription.status"*
 
@@ -2789,7 +2822,9 @@ Defined inline on `ApxEventSubscription`; the API names it by its owner and attr
 
 Values of transport on ApxEventSubscription.
 
-Defined inline on `ApxEventSubscription`; the API names it by its owner and attribute.
+Defined inline on `ApxEventSubscription`; the API names it by its owner and attribute. The UML model names it `ApxEventSubscriptionTransportEnum`.
+
+Extension level: C.
 
 *Table A.74 -- Values contained in the enumeration "ApxEventSubscription.transport"*
 
@@ -2802,7 +2837,9 @@ Defined inline on `ApxEventSubscription`; the API names it by its owner and attr
 
 `active` or `paused` — the client-settable states. `failed` is server-assigned; a PATCH setting it is 400 `invalid-request`.
 
-Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and attribute.
+Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and attribute. The UML model names it `ApxEventSubscriptionPatchStatusEnum`.
+
+Extension level: C.
 
 *Table A.75 -- Values contained in the enumeration "ApxEventSubscriptionPatch.status"*
 
@@ -2816,7 +2853,9 @@ Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and
 
 Values of transport on ApxEventSubscriptionPatch.
 
-Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and attribute.
+Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and attribute. The UML model names it `ApxEventSubscriptionPatchTransportEnum`.
+
+Extension level: C.
 
 *Table A.76 -- Values contained in the enumeration "ApxEventSubscriptionPatch.transport"*
 
@@ -2829,7 +2868,9 @@ Defined inline on `ApxEventSubscriptionPatch`; the API names it by its owner and
 
 For lanes, plazas and ramps, relative to the facility (Part 13 §13.3a).
 
-Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+Defined inline on `CameraDetail`; the API names it by its owner and attribute. The UML model names it `CameraDetailFacesEnum`.
+
+Extension level: B.
 
 *Table A.77 -- Values contained in the enumeration "CameraDetail.faces"*
 
@@ -2842,7 +2883,9 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
 The light the camera brings for night views, if any.
 
-Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+Defined inline on `CameraDetail`; the API names it by its owner and attribute. The UML model names it `CameraDetailIlluminationEnum`.
+
+Extension level: B.
 
 *Table A.78 -- Values contained in the enumeration "CameraDetail.illumination"*
 
@@ -2857,7 +2900,9 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
 When `builtIn`, EquipmentDetail `builtInto` names the host, for example a pay station's driver camera.
 
-Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+Defined inline on `CameraDetail`; the API names it by its owner and attribute. The UML model names it `CameraDetailMountingEnum`.
+
+Extension level: B.
 
 *Table A.79 -- Values contained in the enumeration "CameraDetail.mounting"*
 
@@ -2874,7 +2919,9 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
 How the camera is powered.
 
-Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+Defined inline on `CameraDetail`; the API names it by its owner and attribute. The UML model names it `CameraDetailPowerSourceEnum`.
+
+Extension level: B.
 
 *Table A.80 -- Values contained in the enumeration "CameraDetail.powerSource"*
 
@@ -2890,7 +2937,9 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
 Values of streams.protocol on CameraDetail.
 
-Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+Defined inline on `CameraDetail`; the API names it by its owner and attribute. The UML model names it `CameraDetailStreamsProtocolEnum`.
+
+Extension level: B.
 
 *Table A.81 -- Values contained in the enumeration "CameraDetail.streams.protocol"*
 
@@ -2906,7 +2955,9 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
 Values of view on CameraDetail.
 
-Defined inline on `CameraDetail`; the API names it by its owner and attribute.
+Defined inline on `CameraDetail`; the API names it by its owner and attribute. The UML model names it `CameraDetailViewEnum`.
+
+Extension level: B.
 
 *Table A.82 -- Values contained in the enumeration "CameraDetail.view"*
 
@@ -2924,7 +2975,9 @@ Defined inline on `CameraDetail`; the API names it by its owner and attribute.
 
 Values of kind on CameraView.
 
-Defined inline on `CameraView`; the API names it by its owner and attribute.
+Defined inline on `CameraView`; the API names it by its owner and attribute. The UML model names it `CameraViewKindEnum`.
+
+Extension level: C.
 
 *Table A.83 -- Values contained in the enumeration "CameraView.kind"*
 
@@ -2938,7 +2991,9 @@ Defined inline on `CameraView`; the API names it by its owner and attribute.
 
 What the link serves (`snapshot` is an image).
 
-Defined inline on `CameraView`; the API names it by its owner and attribute.
+Defined inline on `CameraView`; the API names it by its owner and attribute. The UML model names it `CameraViewProtocolEnum`.
+
+Extension level: C.
 
 *Table A.84 -- Values contained in the enumeration "CameraView.protocol"*
 
@@ -2954,7 +3009,9 @@ Defined inline on `CameraView`; the API names it by its owner and attribute.
 
 Values of agentType on CameraViewRequest.
 
-Defined inline on `CameraViewRequest`; the API names it by its owner and attribute.
+Defined inline on `CameraViewRequest`; the API names it by its owner and attribute. The UML model names it `CameraViewRequestAgentTypeEnum`.
+
+Extension level: C.
 
 *Table A.85 -- Values contained in the enumeration "CameraViewRequest.agentType"*
 
@@ -2967,7 +3024,9 @@ Defined inline on `CameraViewRequest`; the API names it by its owner and attribu
 
 Values of kind on CameraViewRequest.
 
-Defined inline on `CameraViewRequest`; the API names it by its owner and attribute.
+Defined inline on `CameraViewRequest`; the API names it by its owner and attribute. The UML model names it `CameraViewRequestKindEnum`.
+
+Extension level: C.
 
 *Table A.86 -- Values contained in the enumeration "CameraViewRequest.kind"*
 
@@ -2981,7 +3040,9 @@ Defined inline on `CameraViewRequest`; the API names it by its owner and attribu
 
 `empty` — nothing in the bay; `vehiclePluggedIn` — a vehicle is present and the charger reports a connected cable; `vehicleNotPluggedIn` — a vehicle is present and no cable is connected (ICE-ing, or an EV not charging); `blocked` — the bay is obstructed by something other than a parked vehicle (cones, debris, a vehicle straddling); `unknown`.
 
-Defined inline on `ChargingBayPresence`; the API names it by its owner and attribute.
+Defined inline on `ChargingBayPresence`; the API names it by its owner and attribute. The UML model names it `ChargingBayPresencePresenceEnum`.
+
+Extension level: C.
 
 *Table A.87 -- Values contained in the enumeration "ChargingBayPresence.presence"*
 
@@ -2997,7 +3058,9 @@ Defined inline on `ChargingBayPresence`; the API names it by its owner and attri
 
 The evidence source this presence state was derived from (the strongest one, when fused).
 
-Defined inline on `ChargingBayPresence`; the API names it by its owner and attribute.
+Defined inline on `ChargingBayPresence`; the API names it by its owner and attribute. The UML model names it `ChargingBayPresenceSourceEnum`.
+
+Extension level: C.
 
 *Table A.88 -- Values contained in the enumeration "ChargingBayPresence.source"*
 
@@ -3013,7 +3076,9 @@ Defined inline on `ChargingBayPresence`; the API names it by its owner and attri
 
 Values of eventType on ChargingEvent.
 
-Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
+Defined inline on `ChargingEvent`; the API names it by its owner and attribute. The UML model names it `ChargingEventEventTypeEnum`.
+
+Extension level: C.
 
 *Table A.89 -- Values contained in the enumeration "ChargingEvent.eventType"*
 
@@ -3033,7 +3098,9 @@ Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 
 With `chargingEnded`.
 
-Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
+Defined inline on `ChargingEvent`; the API names it by its owner and attribute. The UML model names it `ChargingEventStopReasonEnum`.
+
+Extension level: C.
 
 *Table A.90 -- Values contained in the enumeration "ChargingEvent.stopReason"*
 
@@ -3055,7 +3122,9 @@ Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 
 With `suspended`.
 
-Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
+Defined inline on `ChargingEvent`; the API names it by its owner and attribute. The UML model names it `ChargingEventSuspendedByEnum`.
+
+Extension level: C.
 
 *Table A.91 -- Values contained in the enumeration "ChargingEvent.suspendedBy"*
 
@@ -3068,7 +3137,9 @@ Defined inline on `ChargingEvent`; the API names it by its owner and attribute.
 
 Point-level availability (the busiest connector wins): `available`; `occupied` — a cable is connected but no energy is flowing (plugged in, suspended, complete, or idle); `charging`; `reserved` (Part 14 AssignedRight in force); `blocked` — the bay is occupied or obstructed without a connected cable (from `bay.presence`); `inoperative` (planned: maintenance, closed hours); `outOfOrder` (fault); `unknown`. Aligned with the OCPI EVSE status vocabulary.
 
-Defined inline on `ChargingPointStatus`; the API names it by its owner and attribute.
+Defined inline on `ChargingPointStatus`; the API names it by its owner and attribute. The UML model names it `ChargingPointStatusAvailabilityEnum`.
+
+Extension level: C.
 
 *Table A.92 -- Values contained in the enumeration "ChargingPointStatus.availability"*
 
@@ -3087,7 +3158,9 @@ Defined inline on `ChargingPointStatus`; the API names it by its owner and attri
 
 Values of connectors.availability on ChargingPointStatus.
 
-Defined inline on `ChargingPointStatus`; the API names it by its owner and attribute.
+Defined inline on `ChargingPointStatus`; the API names it by its owner and attribute. The UML model names it `ChargingPointStatusConnectorsAvailabilityEnum`.
+
+Extension level: C.
 
 *Table A.93 -- Values contained in the enumeration "ChargingPointStatus.connectors.availability"*
 
@@ -3106,7 +3179,9 @@ Defined inline on `ChargingPointStatus`; the API names it by its owner and attri
 
 Mapping to OCPP 2.0.1 `chargingState`: `pluggedIn` = EVConnected; `charging` = Charging; `suspended` = SuspendedEV | SuspendedEVSE (see `suspendedBy`); `complete` and `idle` = EVConnected after energy delivery ended; `unplugged` = Idle (no EV).
 
-Defined inline on `ChargingSession`; the API names it by its owner and attribute.
+Defined inline on `ChargingSession`; the API names it by its owner and attribute. The UML model names it `ChargingSessionChargingStatusEnum`.
+
+Extension level: C.
 
 *Table A.94 -- Values contained in the enumeration "ChargingSession.chargingStatus"*
 
@@ -3127,7 +3202,9 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 
 Values of idlePolicy.idleRatePer on ChargingSession.
 
-Defined inline on `ChargingSession`; the API names it by its owner and attribute.
+Defined inline on `ChargingSession`; the API names it by its owner and attribute. The UML model names it `ChargingSessionIdlePolicyIdleRatePerEnum`.
+
+Extension level: C.
 
 *Table A.95 -- Values contained in the enumeration "ChargingSession.idlePolicy.idleRatePer"*
 
@@ -3140,7 +3217,9 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 
 `parkingSession` — the cost becomes a line on the APDS Session and is paid with the parking (one bill at exit); `directPayment` — settled by a Part 13 payment referenced in `payment`; `chargingNetwork` — billed by the charging network or roaming partner; the parking side records energy and idle but not money.
 
-Defined inline on `ChargingSession`; the API names it by its owner and attribute.
+Defined inline on `ChargingSession`; the API names it by its owner and attribute. The UML model names it `ChargingSessionSettlementModeEnum`.
+
+Extension level: C.
 
 *Table A.96 -- Values contained in the enumeration "ChargingSession.settlement.mode"*
 
@@ -3154,7 +3233,9 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 
 Why energy delivery ended (OCPP 2.0.1 stopped-reason subset plus `targetReached`).
 
-Defined inline on `ChargingSession`; the API names it by its owner and attribute.
+Defined inline on `ChargingSession`; the API names it by its owner and attribute. The UML model names it `ChargingSessionStopReasonEnum`.
+
+Extension level: C.
 
 *Table A.97 -- Values contained in the enumeration "ChargingSession.stopReason"*
 
@@ -3176,7 +3257,9 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 
 While `suspended`: whether the vehicle or the charger paused delivery.
 
-Defined inline on `ChargingSession`; the API names it by its owner and attribute.
+Defined inline on `ChargingSession`; the API names it by its owner and attribute. The UML model names it `ChargingSessionSuspendedByEnum`.
+
+Extension level: C.
 
 *Table A.98 -- Values contained in the enumeration "ChargingSession.suspendedBy"*
 
@@ -3189,7 +3272,9 @@ Defined inline on `ChargingSession`; the API names it by its owner and attribute
 
 Whether `agent` is a person or an AI agent (mirrors SupportInteraction.agentType).
 
-Defined inline on `Command`; the API names it by its owner and attribute.
+Defined inline on `Command`; the API names it by its owner and attribute. The UML model names it `CommandAgentTypeEnum`.
+
+Extension level: C.
 
 *Table A.99 -- Values contained in the enumeration "Command.agentType"*
 
@@ -3202,7 +3287,9 @@ Defined inline on `Command`; the API names it by its owner and attribute.
 
 How far success is actually confirmed (Part 6 §6.1): the command was accepted; the device acknowledged it; or the physical outcome was verified (e.g. gate-state sensor). Consumers — AI agents especially — MUST NOT claim a physical outcome ("the gate is open") beyond this level ("the open command was accepted").
 
-Defined inline on `Command`; the API names it by its owner and attribute.
+Defined inline on `Command`; the API names it by its owner and attribute. The UML model names it `CommandConfirmationLevelEnum`.
+
+Extension level: C.
 
 *Table A.100 -- Values contained in the enumeration "Command.confirmationLevel"*
 
@@ -3216,7 +3303,9 @@ Defined inline on `Command`; the API names it by its owner and attribute.
 
 Values of priority on Command.
 
-Defined inline on `Command`; the API names it by its owner and attribute.
+Defined inline on `Command`; the API names it by its owner and attribute. The UML model names it `CommandPriorityEnum`.
+
+Extension level: C.
 
 *Table A.101 -- Values contained in the enumeration "Command.priority"*
 
@@ -3229,7 +3318,9 @@ Defined inline on `Command`; the API names it by its owner and attribute.
 
 Values of status on Command.
 
-Defined inline on `Command`; the API names it by its owner and attribute.
+Defined inline on `Command`; the API names it by its owner and attribute. The UML model names it `CommandStatusEnum`.
+
+Extension level: C.
 
 *Table A.102 -- Values contained in the enumeration "Command.status"*
 
@@ -3249,7 +3340,9 @@ Defined inline on `Command`; the API names it by its owner and attribute.
 
 Values of damage.severity on ConditionReport.
 
-Defined inline on `ConditionReport`; the API names it by its owner and attribute.
+Defined inline on `ConditionReport`; the API names it by its owner and attribute. The UML model names it `ConditionReportDamageSeverityEnum`.
+
+Extension level: C.
 
 *Table A.103 -- Values contained in the enumeration "ConditionReport.damage.severity"*
 
@@ -3263,7 +3356,9 @@ Defined inline on `ConditionReport`; the API names it by its owner and attribute
 
 Values of direction on CredentialAccessEvent.
 
-Defined inline on `CredentialAccessEvent`; the API names it by its owner and attribute.
+Defined inline on `CredentialAccessEvent`; the API names it by its owner and attribute. The UML model names it `CredentialAccessEventDirectionEnum`.
+
+Extension level: C.
 
 *Table A.104 -- Values contained in the enumeration "CredentialAccessEvent.direction"*
 
@@ -3276,7 +3371,9 @@ Defined inline on `CredentialAccessEvent`; the API names it by its owner and att
 
 Values of outcome on CredentialAccessEvent.
 
-Defined inline on `CredentialAccessEvent`; the API names it by its owner and attribute.
+Defined inline on `CredentialAccessEvent`; the API names it by its owner and attribute. The UML model names it `CredentialAccessEventOutcomeEnum`.
+
+Extension level: C.
 
 *Table A.105 -- Values contained in the enumeration "CredentialAccessEvent.outcome"*
 
@@ -3289,7 +3386,9 @@ Defined inline on `CredentialAccessEvent`; the API names it by its owner and att
 
 Values of alg on CredentialDigest.
 
-Defined inline on `CredentialDigest`; the API names it by its owner and attribute.
+Defined inline on `CredentialDigest`; the API names it by its owner and attribute. The UML model names it `CredentialDigestAlgEnum`.
+
+Extension level: B.
 
 *Table A.106 -- Values contained in the enumeration "CredentialDigest.alg"*
 
@@ -3301,7 +3400,9 @@ Defined inline on `CredentialDigest`; the API names it by its owner and attribut
 
 APDS CredentialAssignedTypeEnum — what the credential identifies.
 
-Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
+Defined inline on `CredentialRecord`; the API names it by its owner and attribute. The UML model names it `CredentialRecordCredentialAssignedTypeEnum`.
+
+Extension level: C.
 
 *Table A.107 -- Values contained in the enumeration "CredentialRecord.credentialAssignedType"*
 
@@ -3315,7 +3416,9 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 
 Values of credentialStatus on CredentialRecord.
 
-Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
+Defined inline on `CredentialRecord`; the API names it by its owner and attribute. The UML model names it `CredentialRecordCredentialStatusEnum`.
+
+Extension level: C.
 
 *Table A.108 -- Values contained in the enumeration "CredentialRecord.credentialStatus"*
 
@@ -3333,7 +3436,9 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 
 Values of media.depositStatus on CredentialRecord.
 
-Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
+Defined inline on `CredentialRecord`; the API names it by its owner and attribute. The UML model names it `CredentialRecordMediaDepositStatusEnum`.
+
+Extension level: C.
 
 *Table A.109 -- Values contained in the enumeration "CredentialRecord.media.depositStatus"*
 
@@ -3347,7 +3452,9 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 
 Values of media.form on CredentialRecord.
 
-Defined inline on `CredentialRecord`; the API names it by its owner and attribute.
+Defined inline on `CredentialRecord`; the API names it by its owner and attribute. The UML model names it `CredentialRecordMediaFormEnum`.
+
+Extension level: C.
 
 *Table A.110 -- Values contained in the enumeration "CredentialRecord.media.form"*
 
@@ -3366,7 +3473,9 @@ Defined inline on `CredentialRecord`; the API names it by its owner and attribut
 
 Values of media.form on CredentialReplaceRequest.
 
-Defined inline on `CredentialReplaceRequest`; the API names it by its owner and attribute.
+Defined inline on `CredentialReplaceRequest`; the API names it by its owner and attribute. The UML model names it `CredentialReplaceRequestMediaFormEnum`.
+
+Extension level: C.
 
 *Table A.111 -- Values contained in the enumeration "CredentialReplaceRequest.media.form"*
 
@@ -3385,7 +3494,9 @@ Defined inline on `CredentialReplaceRequest`; the API names it by its owner and 
 
 What happens to the old record's deposit.
 
-Defined inline on `CredentialReplaceRequest`; the API names it by its owner and attribute.
+Defined inline on `CredentialReplaceRequest`; the API names it by its owner and attribute. The UML model names it `CredentialReplaceRequestOldDepositStatusEnum`.
+
+Extension level: C.
 
 *Table A.112 -- Values contained in the enumeration "CredentialReplaceRequest.oldDepositStatus"*
 
@@ -3399,7 +3510,9 @@ Defined inline on `CredentialReplaceRequest`; the API names it by its owner and 
 
 Values of status on DeliveryRecord.
 
-Defined inline on `DeliveryRecord`; the API names it by its owner and attribute.
+Defined inline on `DeliveryRecord`; the API names it by its owner and attribute. The UML model names it `DeliveryRecordStatusEnum`.
+
+Extension level: C.
 
 *Table A.113 -- Values contained in the enumeration "DeliveryRecord.status"*
 
@@ -3413,7 +3526,9 @@ Defined inline on `DeliveryRecord`; the API names it by its owner and attribute.
 
 Values of consumables.kind on Device.
 
-Defined inline on `Device`; the API names it by its owner and attribute.
+Defined inline on `Device`; the API names it by its owner and attribute. The UML model names it `DeviceConsumablesKindEnum`.
+
+Extension level: C.
 
 *Table A.114 -- Values contained in the enumeration "Device.consumables.kind"*
 
@@ -3428,7 +3543,9 @@ Defined inline on `Device`; the API names it by its owner and attribute.
 
 Values of consumables.level on Device.
 
-Defined inline on `Device`; the API names it by its owner and attribute.
+Defined inline on `Device`; the API names it by its owner and attribute. The UML model names it `DeviceConsumablesLevelEnum`.
+
+Extension level: C.
 
 *Table A.115 -- Values contained in the enumeration "Device.consumables.level"*
 
@@ -3443,7 +3560,9 @@ Defined inline on `Device`; the API names it by its owner and attribute.
 
 How a partner that has been granted access reaches the device or its controlling system, as agreed outside APX (Part 6 §6.9 rule 7). It names the method only; APDS defines no security model and APX carries no secret.
 
-Defined inline on `DeviceDescription`; the API names it by its owner and attribute.
+Defined inline on `DeviceDescription`; the API names it by its owner and attribute. The UML model names it `DeviceDescriptionAccessMethodEnum`.
+
+Extension level: B.
 
 *Table A.116 -- Values contained in the enumeration "DeviceDescription.accessMethod"*
 
@@ -3460,7 +3579,9 @@ Defined inline on `DeviceDescription`; the API names it by its owner and attribu
 
 Values of log.level on DeviceMessage.
 
-Defined inline on `DeviceMessage`; the API names it by its owner and attribute.
+Defined inline on `DeviceMessage`; the API names it by its owner and attribute. The UML model names it `DeviceMessageLogLevelEnum`.
+
+Extension level: C.
 
 *Table A.117 -- Values contained in the enumeration "DeviceMessage.log.level"*
 
@@ -3475,7 +3596,9 @@ Defined inline on `DeviceMessage`; the API names it by its owner and attribute.
 
 Values of messageType on DeviceMessage.
 
-Defined inline on `DeviceMessage`; the API names it by its owner and attribute.
+Defined inline on `DeviceMessage`; the API names it by its owner and attribute. The UML model names it `DeviceMessageMessageTypeEnum`.
+
+Extension level: C.
 
 *Table A.118 -- Values contained in the enumeration "DeviceMessage.messageType"*
 
@@ -3490,7 +3613,9 @@ Defined inline on `DeviceMessage`; the API names it by its owner and attribute.
 
 Values of consumables.kind on DeviceStatus.
 
-Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
+Defined inline on `DeviceStatus`; the API names it by its owner and attribute. The UML model names it `DeviceStatusConsumablesKindEnum`.
+
+Extension level: B.
 
 *Table A.119 -- Values contained in the enumeration "DeviceStatus.consumables.kind"*
 
@@ -3505,7 +3630,9 @@ Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
 
 Values of consumables.level on DeviceStatus.
 
-Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
+Defined inline on `DeviceStatus`; the API names it by its owner and attribute. The UML model names it `DeviceStatusConsumablesLevelEnum`.
+
+Extension level: B.
 
 *Table A.120 -- Values contained in the enumeration "DeviceStatus.consumables.level"*
 
@@ -3520,7 +3647,9 @@ Defined inline on `DeviceStatus`; the API names it by its owner and attribute.
 
 Values of replication.authority on DiscoveryDocument.
 
-Defined inline on `DiscoveryDocument`; the API names it by its owner and attribute.
+Defined inline on `DiscoveryDocument`; the API names it by its owner and attribute. The UML model names it `DiscoveryDocumentReplicationAuthorityEnum`.
+
+Extension level: C.
 
 *Table A.121 -- Values contained in the enumeration "DiscoveryDocument.replication.authority"*
 
@@ -3533,7 +3662,9 @@ Defined inline on `DiscoveryDocument`; the API names it by its owner and attribu
 
 Values of acknowledgedBy on DisplayProof.
 
-Defined inline on `DisplayProof`; the API names it by its owner and attribute.
+Defined inline on `DisplayProof`; the API names it by its owner and attribute. The UML model names it `DisplayProofAcknowledgedByEnum`.
+
+Extension level: C.
 
 *Table A.122 -- Values contained in the enumeration "DisplayProof.acknowledgedBy"*
 
@@ -3547,7 +3678,9 @@ Defined inline on `DisplayProof`; the API names it by its owner and attribute.
 
 Why this basis does or does not entitle the vehicle here, now.
 
-Defined inline on `EligibilityResult`; the API names it by its owner and attribute.
+Defined inline on `EligibilityResult`; the API names it by its owner and attribute. The UML model names it `EligibilityResultBasisStatusEnum`.
+
+Extension level: C.
 
 *Table A.123 -- Values contained in the enumeration "EligibilityResult.basis.status"*
 
@@ -3564,7 +3697,9 @@ Defined inline on `EligibilityResult`; the API names it by its owner and attribu
 
 Values of deliveryRules.detectionModes on EnforcementPolicy.
 
-Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute.
+Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute. The UML model names it `EnforcementPolicyDeliveryRulesDetectionModesEnum`.
+
+Extension level: C.
 
 *Table A.124 -- Values contained in the enumeration "EnforcementPolicy.deliveryRules.detectionModes"*
 
@@ -3578,7 +3713,9 @@ Defined inline on `EnforcementPolicy`; the API names it by its owner and attribu
 
 `refuse` → 422 `penalty-exceeds-cap`; `clamp` → issue at the cap and record `reason: cap` in amountHistory.
 
-Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute.
+Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute. The UML model names it `EnforcementPolicyPenaltyCapOnExceedEnum`.
+
+Extension level: C.
 
 *Table A.125 -- Values contained in the enumeration "EnforcementPolicy.penaltyCap.onExceed"*
 
@@ -3591,7 +3728,9 @@ Defined inline on `EnforcementPolicy`; the API names it by its owner and attribu
 
 Values of policyStatus on EnforcementPolicy.
 
-Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute.
+Defined inline on `EnforcementPolicy`; the API names it by its owner and attribute. The UML model names it `EnforcementPolicyPolicyStatusEnum`.
+
+Extension level: C.
 
 *Table A.126 -- Values contained in the enumeration "EnforcementPolicy.policyStatus"*
 
@@ -3605,7 +3744,9 @@ Defined inline on `EnforcementPolicy`; the API names it by its owner and attribu
 
 For an event about a device, which kind of device message it is (Part 6 §6.4a, Part 8 §8.2): `status` for `apx.control.device.state.v1`, `event` for an alert or any other event about the device. OPTIONAL; absent on events about no device.
 
-Defined inline on `EventEnvelope`; the API names it by its owner and attribute.
+Defined inline on `EventEnvelope`; the API names it by its owner and attribute. The UML model names it `EventEnvelopeMessageTypeEnum`.
+
+Extension level: C.
 
 *Table A.127 -- Values contained in the enumeration "EventEnvelope.messageType"*
 
@@ -3620,7 +3761,9 @@ Defined inline on `EventEnvelope`; the API names it by its owner and attribute.
 
 How the intercom carries audio.
 
-Defined inline on `IntercomAttributes`; the API names it by its owner and attribute.
+Defined inline on `IntercomAttributes`; the API names it by its owner and attribute. The UML model names it `IntercomAttributesAudioProtocolEnum`.
+
+Extension level: B.
 
 *Table A.128 -- Values contained in the enumeration "IntercomAttributes.audioProtocol"*
 
@@ -3635,7 +3778,9 @@ Defined inline on `IntercomAttributes`; the API names it by its owner and attrib
 
 `inward` — looking into the facility, the way entering traffic travels (reads the rear plates of entering vehicles); `outward` — looking out of it, the way exiting traffic travels (reads the rear plates of exiting vehicles).
 
-Defined inline on `LaneCameras`; the API names it by its owner and attribute.
+Defined inline on `LaneCameras`; the API names it by its owner and attribute. The UML model names it `LaneCamerasCamerasFacesEnum`.
+
+Extension level: B.
 
 *Table A.129 -- Values contained in the enumeration "LaneCameras.cameras.faces"*
 
@@ -3648,7 +3793,9 @@ Defined inline on `LaneCameras`; the API names it by its owner and attribute.
 
 DEPRECATED since 0.12.0, removed at 1.0. APX no longer derives direction; use `detail.accessEvent` (entry | exit), which the LPR system reports (Part 13 §13.3a(4)). Servers SHOULD return `unknown`.
 
-Defined inline on `LprRead`; the API names it by its owner and attribute.
+Defined inline on `LprRead`; the API names it by its owner and attribute. The UML model names it `LprReadLaneTravelEnum`.
+
+Extension level: C.
 
 *Table A.130 -- Values contained in the enumeration "LprRead.laneTravel"*
 
@@ -3662,7 +3809,9 @@ Defined inline on `LprRead`; the API names it by its owner and attribute.
 
 Whether this read was a vehicle entering or leaving the facility, as reported by the LPR system — not the lane's configured purpose (the lane's APDS `accessType`), and never inferred by the APX server. Absent means `unknown`. The LPR system MAY revise it through `PUT /v1/lpr/reads/{observation}/access-event` (Part 13 §13.3a(4)).
 
-Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
+Defined inline on `LprReadDetail`; the API names it by its owner and attribute. The UML model names it `LprReadDetailAccessEventEnum`.
+
+Extension level: B.
 
 *Table A.131 -- Values contained in the enumeration "LprReadDetail.accessEvent"*
 
@@ -3676,7 +3825,9 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
 The vehicle's motion relative to the camera: toward it, away from it, or stopped. A camera fact, not a statement about the facility. `approaching` and `receding` are deprecated synonyms of `toward` and `away` — accepted until 1.0; writers SHOULD send the new values (Part 13 §13.3a(3)).
 
-Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
+Defined inline on `LprReadDetail`; the API names it by its owner and attribute. The UML model names it `LprReadDetailMovementEnum`.
+
+Extension level: B.
 
 *Table A.132 -- Values contained in the enumeration "LprReadDetail.movement"*
 
@@ -3693,7 +3844,9 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
 How the observation was made (Part 13 §13.3a(9)): `video` for a camera read, which is every LPR read; a detector type for an observation made by a sensor; `manual` for one a person entered. Absent means the producer did not say.
 
-Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
+Defined inline on `LprReadDetail`; the API names it by its owner and attribute. The UML model names it `LprReadDetailObservationMethodEnum`.
+
+Extension level: B.
 
 *Table A.133 -- Values contained in the enumeration "LprReadDetail.observationMethod"*
 
@@ -3712,7 +3865,9 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
 Which plate of the vehicle was read, for engines that can tell.
 
-Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
+Defined inline on `LprReadDetail`; the API names it by its owner and attribute. The UML model names it `LprReadDetailPlateFaceEnum`.
+
+Extension level: B.
 
 *Table A.134 -- Values contained in the enumeration "LprReadDetail.plateFace"*
 
@@ -3726,7 +3881,9 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
 Values of review.state on LprReadDetail.
 
-Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
+Defined inline on `LprReadDetail`; the API names it by its owner and attribute. The UML model names it `LprReadDetailReviewStateEnum`.
+
+Extension level: B.
 
 *Table A.135 -- Values contained in the enumeration "LprReadDetail.review.state"*
 
@@ -3742,7 +3899,9 @@ Defined inline on `LprReadDetail`; the API names it by its owner and attribute.
 
 How this candidate was found: the lane's LPR read against the entry read (plateRead); a credential presented at the lane (credential); the account registry by plate or phone (account); a checked-in reservation carrying the plate (reservation).
 
-Defined inline on `MatchCandidate`; the API names it by its owner and attribute.
+Defined inline on `MatchCandidate`; the API names it by its owner and attribute. The UML model names it `MatchCandidateMatchedByEnum`.
+
+Extension level: C.
 
 *Table A.136 -- Values contained in the enumeration "MatchCandidate.matchedBy"*
 
@@ -3757,7 +3916,9 @@ Defined inline on `MatchCandidate`; the API names it by its owner and attribute.
 
 Whether software or a person made the link. A `matchTicket` that binds a lane-inquiry candidate SHOULD be recorded as `person` (Part 5 §5.8 rule 5).
 
-Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
+Defined inline on `MatchEvidence`; the API names it by its owner and attribute. The UML model names it `MatchEvidenceDecidedByEnum`.
+
+Extension level: B.
 
 *Table A.137 -- Values contained in the enumeration "MatchEvidence.decidedBy"*
 
@@ -3770,7 +3931,9 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
 The kind of link: `right` — an AssignedRight covers the stay; `valet` — a ValetTicket's stay; `violation` — a Violation's stay; `list` — a plate-list entry matched the vehicle (Part 24); `exitPairing` — an exit read paired to the Session's entry; `sweep` — the vehicle seen during an inventory or patrol sweep tied to the Session; `other` — anything else.
 
-Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
+Defined inline on `MatchEvidence`; the API names it by its owner and attribute. The UML model names it `MatchEvidenceMatchTypeEnum`.
+
+Extension level: B.
 
 *Table A.138 -- Values contained in the enumeration "MatchEvidence.matchType"*
 
@@ -3788,7 +3951,9 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
 Values of plate.jurisdiction on MatchEvidence.
 
-Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
+Defined inline on `MatchEvidence`; the API names it by its owner and attribute. The UML model names it `MatchEvidencePlateJurisdictionEnum`.
+
+Extension level: B.
 
 *Table A.139 -- Values contained in the enumeration "MatchEvidence.plate.jurisdiction"*
 
@@ -3802,7 +3967,9 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
 `exact` — the same characters; `alias` — a plate the right or account lists for the same vehicle; `fold` — equal after folding look-alike characters (O/0, I/1, B/8); `fuzzy` — within the implementation's edit-cost threshold; `lenient` — accepted under a relaxed rule that may excuse a stay but never accuse one; `reviewer` — a person judged the plates to match where no automatic method did.
 
-Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
+Defined inline on `MatchEvidence`; the API names it by its owner and attribute. The UML model names it `MatchEvidencePlateMethodEnum`.
+
+Extension level: B.
 
 *Table A.140 -- Values contained in the enumeration "MatchEvidence.plate.method"*
 
@@ -3819,7 +3986,9 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
 `unknown` — not compared; `mismatch` — the attributes contradict the match; `inconclusive` — compared, no signal; `weak`, `good`, `strong` — increasing support.
 
-Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
+Defined inline on `MatchEvidence`; the API names it by its owner and attribute. The UML model names it `MatchEvidenceVehicleLevelEnum`.
+
+Extension level: B.
 
 *Table A.141 -- Values contained in the enumeration "MatchEvidence.vehicle.level"*
 
@@ -3836,7 +4005,9 @@ Defined inline on `MatchEvidence`; the API names it by its owner and attribute.
 
 Copied from the summarized Command's `agentType`.
 
-Defined inline on `OverrideRecord`; the API names it by its owner and attribute.
+Defined inline on `OverrideRecord`; the API names it by its owner and attribute. The UML model names it `OverrideRecordAgentTypeEnum`.
+
+Extension level: C.
 
 *Table A.142 -- Values contained in the enumeration "OverrideRecord.agentType"*
 
@@ -3849,7 +4020,9 @@ Defined inline on `OverrideRecord`; the API names it by its owner and attribute.
 
 Values of expectedPresence on PassbackStatus.
 
-Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
+Defined inline on `PassbackStatus`; the API names it by its owner and attribute. The UML model names it `PassbackStatusExpectedPresenceEnum`.
+
+Extension level: C.
 
 *Table A.143 -- Values contained in the enumeration "PassbackStatus.expectedPresence"*
 
@@ -3863,7 +4036,9 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
 Values of lastAccess.direction on PassbackStatus.
 
-Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
+Defined inline on `PassbackStatus`; the API names it by its owner and attribute. The UML model names it `PassbackStatusLastAccessDirectionEnum`.
+
+Extension level: C.
 
 *Table A.144 -- Values contained in the enumeration "PassbackStatus.lastAccess.direction"*
 
@@ -3876,7 +4051,9 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
 Values of recordedPresence on PassbackStatus.
 
-Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
+Defined inline on `PassbackStatus`; the API names it by its owner and attribute. The UML model names it `PassbackStatusRecordedPresenceEnum`.
+
+Extension level: C.
 
 *Table A.145 -- Values contained in the enumeration "PassbackStatus.recordedPresence"*
 
@@ -3890,7 +4067,9 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
 Values of state on PassbackStatus.
 
-Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
+Defined inline on `PassbackStatus`; the API names it by its owner and attribute. The UML model names it `PassbackStatusStateEnum`.
+
+Extension level: C.
 
 *Table A.146 -- Values contained in the enumeration "PassbackStatus.state"*
 
@@ -3904,7 +4083,9 @@ Defined inline on `PassbackStatus`; the API names it by its owner and attribute.
 
 Values of rateSold.class on PaymentDetail.
 
-Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
+Defined inline on `PaymentDetail`; the API names it by its owner and attribute. The UML model names it `PaymentDetailRateSoldClassEnum`.
+
+Extension level: B.
 
 *Table A.147 -- Values contained in the enumeration "PaymentDetail.rateSold.class"*
 
@@ -3920,7 +4101,9 @@ Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
 
 Values of rateSold.product on PaymentDetail.
 
-Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
+Defined inline on `PaymentDetail`; the API names it by its owner and attribute. The UML model names it `PaymentDetailRateSoldProductEnum`.
+
+Extension level: B.
 
 *Table A.148 -- Values contained in the enumeration "PaymentDetail.rateSold.product"*
 
@@ -3934,7 +4117,9 @@ Defined inline on `PaymentDetail`; the API names it by its owner and attribute.
 
 Values of status on PaymentLink.
 
-Defined inline on `PaymentLink`; the API names it by its owner and attribute.
+Defined inline on `PaymentLink`; the API names it by its owner and attribute. The UML model names it `PaymentLinkStatusEnum`.
+
+Extension level: C.
 
 *Table A.149 -- Values contained in the enumeration "PaymentLink.status"*
 
@@ -3950,7 +4135,9 @@ Defined inline on `PaymentLink`; the API names it by its owner and attribute.
 
 Whether an approved payment's funds have been collected (Part 13 §13.1a). `authorized` = a hold: the payment layer approved an authorization-only request (`captureLater: true`), funds are held, nothing is collected yet; settled by `POST /v1/payments/{id}/capture` or released by `…/void`. `captured` = collected. Absent = `captured` (a sale). A hold is returned to the caller that created it, but is not listed by `GET /v1/payments` unless asked for, is not published on `apx.accounts.payment.recorded.v1`, and is not materialized as an APDS Payment until captured.
 
-Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
+Defined inline on `PaymentRecord`; the API names it by its owner and attribute. The UML model names it `PaymentRecordCaptureStatusEnum`.
+
+Extension level: C.
 
 *Table A.150 -- Values contained in the enumeration "PaymentRecord.captureStatus"*
 
@@ -3963,7 +4150,9 @@ Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 
 Where the payment was captured. `lane` = a lane device; `payStation` = a pay-on-foot or pay station; `agent` = a person on the implementer's own PCI-scoped terminal; `autoAttendant` = a PCI-compliant IVR that captures the card out of band; `online` = web or mobile app. APX never carries PANs, whichever channel is used.
 
-Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
+Defined inline on `PaymentRecord`; the API names it by its owner and attribute. The UML model names it `PaymentRecordChannelEnum`.
+
+Extension level: C.
 
 *Table A.151 -- Values contained in the enumeration "PaymentRecord.channel"*
 
@@ -3980,7 +4169,9 @@ Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 
 The payment layer's answer. `approved` = approved (for a hold, see `captureStatus`); `declined` = refused by the payment layer; `reversed` = a hold voided, or a payment refunded in full. Transitions per Part 13 §13.1a.
 
-Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
+Defined inline on `PaymentRecord`; the API names it by its owner and attribute. The UML model names it `PaymentRecordPaymentStatusEnum`.
+
+Extension level: C.
 
 *Table A.152 -- Values contained in the enumeration "PaymentRecord.paymentStatus"*
 
@@ -3994,7 +4185,9 @@ Defined inline on `PaymentRecord`; the API names it by its owner and attribute.
 
 Values of captureStatus on PaymentSearch.
 
-Defined inline on `PaymentSearch`; the API names it by its owner and attribute.
+Defined inline on `PaymentSearch`; the API names it by its owner and attribute. The UML model names it `PaymentSearchCaptureStatusEnum`.
+
+Extension level: C.
 
 *Table A.153 -- Values contained in the enumeration "PaymentSearch.captureStatus"*
 
@@ -4007,7 +4200,9 @@ Defined inline on `PaymentSearch`; the API names it by its owner and attribute.
 
 `rack` — the place's transient rate deck; `dayRate` — the flat `dayRate`; `none` — recorded, not billed.
 
-Defined inline on `PermitExtension`; the API names it by its owner and attribute.
+Defined inline on `PermitExtension`; the API names it by its owner and attribute. The UML model names it `PermitExtensionOverageBillingModeEnum`.
+
+Extension level: B.
 
 *Table A.154 -- Values contained in the enumeration "PermitExtension.overageBilling.mode"*
 
@@ -4021,7 +4216,9 @@ Defined inline on `PermitExtension`; the API names it by its owner and attribute
 
 Values of decision on PlateCorrection.
 
-Defined inline on `PlateCorrection`; the API names it by its owner and attribute.
+Defined inline on `PlateCorrection`; the API names it by its owner and attribute. The UML model names it `PlateCorrectionDecisionEnum`.
+
+Extension level: C.
 
 *Table A.155 -- Values contained in the enumeration "PlateCorrection.decision"*
 
@@ -4035,7 +4232,9 @@ Defined inline on `PlateCorrection`; the API names it by its owner and attribute
 
 Values of status on PlateList.
 
-Defined inline on `PlateList`; the API names it by its owner and attribute.
+Defined inline on `PlateList`; the API names it by its owner and attribute. The UML model names it `PlateListStatusEnum`.
+
+Extension level: C.
 
 *Table A.156 -- Values contained in the enumeration "PlateList.status"*
 
@@ -4049,7 +4248,9 @@ Defined inline on `PlateList`; the API names it by its owner and attribute.
 
 Values of channel on ReceiptDelivery.
 
-Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute.
+Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute. The UML model names it `ReceiptDeliveryChannelEnum`.
+
+Extension level: C.
 
 *Table A.157 -- Values contained in the enumeration "ReceiptDelivery.channel"*
 
@@ -4064,7 +4265,9 @@ Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute
 
 Values of status on ReceiptDelivery.
 
-Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute.
+Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute. The UML model names it `ReceiptDeliveryStatusEnum`.
+
+Extension level: C.
 
 *Table A.158 -- Values contained in the enumeration "ReceiptDelivery.status"*
 
@@ -4078,7 +4281,9 @@ Defined inline on `ReceiptDelivery`; the API names it by its owner and attribute
 
 `print` re-prints at the device the payment was taken on; `link` returns a short-lived URL for the agent to read out or forward.
 
-Defined inline on `ReceiptRequest`; the API names it by its owner and attribute.
+Defined inline on `ReceiptRequest`; the API names it by its owner and attribute. The UML model names it `ReceiptRequestChannelEnum`.
+
+Extension level: C.
 
 *Table A.159 -- Values contained in the enumeration "ReceiptRequest.channel"*
 
@@ -4093,7 +4298,9 @@ Defined inline on `ReceiptRequest`; the API names it by its owner and attribute.
 
 Values of reservationState on ReservationExtension.
 
-Defined inline on `ReservationExtension`; the API names it by its owner and attribute.
+Defined inline on `ReservationExtension`; the API names it by its owner and attribute. The UML model names it `ReservationExtensionReservationStateEnum`.
+
+Extension level: B.
 
 *Table A.160 -- Values contained in the enumeration "ReservationExtension.reservationState"*
 
@@ -4109,7 +4316,9 @@ Defined inline on `ReservationExtension`; the API names it by its owner and attr
 
 Values of reservationState on ReservationSummary.
 
-Defined inline on `ReservationSummary`; the API names it by its owner and attribute.
+Defined inline on `ReservationSummary`; the API names it by its owner and attribute. The UML model names it `ReservationSummaryReservationStateEnum`.
+
+Extension level: C.
 
 *Table A.161 -- Values contained in the enumeration "ReservationSummary.reservationState"*
 
@@ -4125,7 +4334,9 @@ Defined inline on `ReservationSummary`; the API names it by its owner and attrib
 
 Values of accessDecision.status on ResolutionContext.
 
-Defined inline on `ResolutionContext`; the API names it by its owner and attribute.
+Defined inline on `ResolutionContext`; the API names it by its owner and attribute. The UML model names it `ResolutionContextAccessDecisionStatusEnum`.
+
+Extension level: C.
 
 *Table A.162 -- Values contained in the enumeration "ResolutionContext.accessDecision.status"*
 
@@ -4140,7 +4351,9 @@ Defined inline on `ResolutionContext`; the API names it by its owner and attribu
 
 partial = at least one source has not answered yet; re-read to refresh.
 
-Defined inline on `ResolutionContext`; the API names it by its owner and attribute.
+Defined inline on `ResolutionContext`; the API names it by its owner and attribute. The UML model names it `ResolutionContextStatusEnum`.
+
+Extension level: C.
 
 *Table A.163 -- Values contained in the enumeration "ResolutionContext.status"*
 
@@ -4153,7 +4366,9 @@ Defined inline on `ResolutionContext`; the API names it by its owner and attribu
 
 Values of guestReference.kind on ResolutionResolveRequest.
 
-Defined inline on `ResolutionResolveRequest`; the API names it by its owner and attribute.
+Defined inline on `ResolutionResolveRequest`; the API names it by its owner and attribute. The UML model names it `ResolutionResolveRequestGuestReferenceKindEnum`.
+
+Extension level: C.
 
 *Table A.164 -- Values contained in the enumeration "ResolutionResolveRequest.guestReference.kind"*
 
@@ -4169,7 +4384,9 @@ Defined inline on `ResolutionResolveRequest`; the API names it by its owner and 
 
 `open` — a vehicle is in the facility, no `actualEnd` yet; `ended` — closed, may still be revised; `final` — no further revision expected; `disputed` — under review. Every state but `open` requires `actualEnd`, and `open` forbids it (422 `request-unprocessable` otherwise). `final` is the writer's statement, never a lock: a server MUST NOT refuse a later revision on that ground.
 
-Defined inline on `SessionDetail`; the API names it by its owner and attribute.
+Defined inline on `SessionDetail`; the API names it by its owner and attribute. The UML model names it `SessionDetailLifecycleEnum`.
+
+Extension level: B.
 
 *Table A.165 -- Values contained in the enumeration "SessionDetail.lifecycle"*
 
@@ -4184,7 +4401,9 @@ Defined inline on `SessionDetail`; the API names it by its owner and attribute.
 
 `entry` and `exit` are the passages that opened and closed the visit; `duplicate` is the same passage seen by another camera or frame; `activity` is the vehicle seen inside (a sweep, a bay camera).
 
-Defined inline on `SessionReadBinding`; the API names it by its owner and attribute.
+Defined inline on `SessionReadBinding`; the API names it by its owner and attribute. The UML model names it `SessionReadBindingRoleEnum`.
+
+Extension level: B.
 
 *Table A.166 -- Values contained in the enumeration "SessionReadBinding.role"*
 
@@ -4199,7 +4418,9 @@ Defined inline on `SessionReadBinding`; the API names it by its owner and attrib
 
 Values of signageStatus on Signage.
 
-Defined inline on `Signage`; the API names it by its owner and attribute.
+Defined inline on `Signage`; the API names it by its owner and attribute. The UML model names it `SignageSignageStatusEnum`.
+
+Extension level: C.
 
 *Table A.167 -- Values contained in the enumeration "Signage.signageStatus"*
 
@@ -4213,7 +4434,9 @@ Defined inline on `Signage`; the API names it by its owner and attribute.
 
 The family of the status. For a registry status it MUST be the family the registry gives (422 `request-unprocessable`). `compliant` — rights or an exemption covered the stay `violation` — the stay was not covered as the policy requires `withheld` — not scored, or held back for review `other` — an outcome none of the other families fits, for example paid after exit
 
-Defined inline on `StayCompliance`; the API names it by its owner and attribute.
+Defined inline on `StayCompliance`; the API names it by its owner and attribute. The UML model names it `StayComplianceFamilyEnum`.
+
+Extension level: B.
 
 *Table A.168 -- Values contained in the enumeration "StayCompliance.family"*
 
@@ -4228,7 +4451,9 @@ Defined inline on `StayCompliance`; the API names it by its owner and attribute.
 
 For alert topics — minimum severity delivered.
 
-Defined inline on `SubscriptionFilters`; the API names it by its owner and attribute.
+Defined inline on `SubscriptionFilters`; the API names it by its owner and attribute. The UML model names it `SubscriptionFiltersSeverityFloorEnum`.
+
+Extension level: C.
 
 *Table A.169 -- Values contained in the enumeration "SubscriptionFilters.severityFloor"*
 
@@ -4244,7 +4469,9 @@ Defined inline on `SubscriptionFilters`; the API names it by its owner and attri
 
 Values of agentType on SupportInteraction.
 
-Defined inline on `SupportInteraction`; the API names it by its owner and attribute.
+Defined inline on `SupportInteraction`; the API names it by its owner and attribute. The UML model names it `SupportInteractionAgentTypeEnum`.
+
+Extension level: C.
 
 *Table A.170 -- Values contained in the enumeration "SupportInteraction.agentType"*
 
@@ -4257,7 +4484,9 @@ Defined inline on `SupportInteraction`; the API names it by its owner and attrib
 
 Values of transactionStatus on TollTransaction.
 
-Defined inline on `TollTransaction`; the API names it by its owner and attribute.
+Defined inline on `TollTransaction`; the API names it by its owner and attribute. The UML model names it `TollTransactionTransactionStatusEnum`.
+
+Extension level: C.
 
 *Table A.171 -- Values contained in the enumeration "TollTransaction.transactionStatus"*
 
@@ -4274,7 +4503,9 @@ Defined inline on `TollTransaction`; the API names it by its owner and attribute
 
 Values of outcome on UiActionRecord.
 
-Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
+Defined inline on `UiActionRecord`; the API names it by its owner and attribute. The UML model names it `UiActionRecordOutcomeEnum`.
+
+Extension level: C.
 
 *Table A.172 -- Values contained in the enumeration "UiActionRecord.outcome"*
 
@@ -4288,7 +4519,9 @@ Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
 
 Values of unavailable.reason on UiActionRecord.
 
-Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
+Defined inline on `UiActionRecord`; the API names it by its owner and attribute. The UML model names it `UiActionRecordUnavailableReasonEnum`.
+
+Extension level: C.
 
 *Table A.173 -- Values contained in the enumeration "UiActionRecord.unavailable.reason"*
 
@@ -4301,7 +4534,9 @@ Defined inline on `UiActionRecord`; the API names it by its owner and attribute.
 
 `issued` → `opened` on first use of the url or token (single use) → `closed` when the screen reports it is done, or `expired` when `expiresAt` passes unused. An opened launch not closed within the implementation's limit (RECOMMENDED 1 h) also becomes `expired` (Part 25 §25.3).
 
-Defined inline on `UiLaunch`; the API names it by its owner and attribute.
+Defined inline on `UiLaunch`; the API names it by its owner and attribute. The UML model names it `UiLaunchStatusEnum`.
+
+Extension level: C.
 
 *Table A.174 -- Values contained in the enumeration "UiLaunch.status"*
 
@@ -4316,7 +4551,9 @@ Defined inline on `UiLaunch`; the API names it by its owner and attribute.
 
 Values of agentType on UiLaunchRequest.
 
-Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute.
+Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute. The UML model names it `UiLaunchRequestAgentTypeEnum`.
+
+Extension level: C.
 
 *Table A.175 -- Values contained in the enumeration "UiLaunchRequest.agentType"*
 
@@ -4329,7 +4566,9 @@ Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute
 
 Values of displayMode on UiLaunchRequest.
 
-Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute.
+Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute. The UML model names it `UiLaunchRequestDisplayModeEnum`.
+
+Extension level: C.
 
 *Table A.176 -- Values contained in the enumeration "UiLaunchRequest.displayMode"*
 
@@ -4343,7 +4582,9 @@ Defined inline on `UiLaunchRequest`; the API names it by its owner and attribute
 
 Values of displayModes on UiSurface.
 
-Defined inline on `UiSurface`; the API names it by its owner and attribute.
+Defined inline on `UiSurface`; the API names it by its owner and attribute. The UML model names it `UiSurfaceDisplayModesEnum`.
+
+Extension level: C.
 
 *Table A.177 -- Values contained in the enumeration "UiSurface.displayModes"*
 
@@ -4357,7 +4598,9 @@ Defined inline on `UiSurface`; the API names it by its owner and attribute.
 
 Values of launchModes on UiSurface.
 
-Defined inline on `UiSurface`; the API names it by its owner and attribute.
+Defined inline on `UiSurface`; the API names it by its owner and attribute. The UML model names it `UiSurfaceLaunchModesEnum`.
+
+Extension level: C.
 
 *Table A.178 -- Values contained in the enumeration "UiSurface.launchModes"*
 
@@ -4370,7 +4613,9 @@ Defined inline on `UiSurface`; the API names it by its owner and attribute.
 
 Values of verificationMethod on ValetHandbackRequest.
 
-Defined inline on `ValetHandbackRequest`; the API names it by its owner and attribute.
+Defined inline on `ValetHandbackRequest`; the API names it by its owner and attribute. The UML model names it `ValetHandbackRequestVerificationMethodEnum`.
+
+Extension level: C.
 
 *Table A.179 -- Values contained in the enumeration "ValetHandbackRequest.verificationMethod"*
 
@@ -4386,7 +4631,9 @@ Defined inline on `ValetHandbackRequest`; the API names it by its owner and attr
 
 Values of channel on ValetRetrievalRequest.
 
-Defined inline on `ValetRetrievalRequest`; the API names it by its owner and attribute.
+Defined inline on `ValetRetrievalRequest`; the API names it by its owner and attribute. The UML model names it `ValetRetrievalRequestChannelEnum`.
+
+Extension level: C.
 
 *Table A.180 -- Values contained in the enumeration "ValetRetrievalRequest.channel"*
 
@@ -4404,7 +4651,9 @@ Defined inline on `ValetRetrievalRequest`; the API names it by its owner and att
 
 Values of customer.contactChannel.type on ValetTicket.
 
-Defined inline on `ValetTicket`; the API names it by its owner and attribute.
+Defined inline on `ValetTicket`; the API names it by its owner and attribute. The UML model names it `ValetTicketCustomerContactChannelTypeEnum`.
+
+Extension level: C.
 
 *Table A.181 -- Values contained in the enumeration "ValetTicket.customer.contactChannel.type"*
 
@@ -4421,7 +4670,9 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
 Values of handback.verificationMethod on ValetTicket.
 
-Defined inline on `ValetTicket`; the API names it by its owner and attribute.
+Defined inline on `ValetTicket`; the API names it by its owner and attribute. The UML model names it `ValetTicketHandbackVerificationMethodEnum`.
+
+Extension level: C.
 
 *Table A.182 -- Values contained in the enumeration "ValetTicket.handback.verificationMethod"*
 
@@ -4437,7 +4688,9 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
 Values of retrieval.channel on ValetTicket.
 
-Defined inline on `ValetTicket`; the API names it by its owner and attribute.
+Defined inline on `ValetTicket`; the API names it by its owner and attribute. The UML model names it `ValetTicketRetrievalChannelEnum`.
+
+Extension level: C.
 
 *Table A.183 -- Values contained in the enumeration "ValetTicket.retrieval.channel"*
 
@@ -4455,7 +4708,9 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
 Values of valetStatus on ValetTicket.
 
-Defined inline on `ValetTicket`; the API names it by its owner and attribute.
+Defined inline on `ValetTicket`; the API names it by its owner and attribute. The UML model names it `ValetTicketValetStatusEnum`.
+
+Extension level: C.
 
 *Table A.184 -- Values contained in the enumeration "ValetTicket.valetStatus"*
 
@@ -4474,7 +4729,9 @@ Defined inline on `ValetTicket`; the API names it by its owner and attribute.
 
 Values of instrumentStatus on ValidationInstrument.
 
-Defined inline on `ValidationInstrument`; the API names it by its owner and attribute.
+Defined inline on `ValidationInstrument`; the API names it by its owner and attribute. The UML model names it `ValidationInstrumentInstrumentStatusEnum`.
+
+Extension level: C.
 
 *Table A.185 -- Values contained in the enumeration "ValidationInstrument.instrumentStatus"*
 
@@ -4489,7 +4746,9 @@ Defined inline on `ValidationInstrument`; the API names it by its owner and attr
 
 `void` after `POST …/issuances/{issuanceId}/void` (Part 20 §20.2 rule 5).
 
-Defined inline on `ValidationIssuance`; the API names it by its owner and attribute.
+Defined inline on `ValidationIssuance`; the API names it by its owner and attribute. The UML model names it `ValidationIssuanceIssuanceStatusEnum`.
+
+Extension level: C.
 
 *Table A.186 -- Values contained in the enumeration "ValidationIssuance.issuanceStatus"*
 
@@ -4502,7 +4761,9 @@ Defined inline on `ValidationIssuance`; the API names it by its owner and attrib
 
 Values of method on ValidationIssuance.
 
-Defined inline on `ValidationIssuance`; the API names it by its owner and attribute.
+Defined inline on `ValidationIssuance`; the API names it by its owner and attribute. The UML model names it `ValidationIssuanceMethodEnum`.
+
+Extension level: C.
 
 *Table A.187 -- Values contained in the enumeration "ValidationIssuance.method"*
 
@@ -4518,7 +4779,9 @@ Defined inline on `ValidationIssuance`; the API names it by its owner and attrib
 
 Values of issuanceStatus on ValidationIssuanceRequest.
 
-Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and attribute.
+Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and attribute. The UML model names it `ValidationIssuanceRequestIssuanceStatusEnum`.
+
+Extension level: C.
 
 *Table A.188 -- Values contained in the enumeration "ValidationIssuanceRequest.issuanceStatus"*
 
@@ -4531,7 +4794,9 @@ Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and
 
 Values of method on ValidationIssuanceRequest.
 
-Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and attribute.
+Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and attribute. The UML model names it `ValidationIssuanceRequestMethodEnum`.
+
+Extension level: C.
 
 *Table A.189 -- Values contained in the enumeration "ValidationIssuanceRequest.method"*
 
@@ -4547,7 +4812,9 @@ Defined inline on `ValidationIssuanceRequest`; the API names it by its owner and
 
 Values of billing.billingCycle on ValidationProgram.
 
-Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
+Defined inline on `ValidationProgram`; the API names it by its owner and attribute. The UML model names it `ValidationProgramBillingBillingCycleEnum`.
+
+Extension level: C.
 
 *Table A.190 -- Values contained in the enumeration "ValidationProgram.billing.billingCycle"*
 
@@ -4561,7 +4828,9 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 
 Values of billing.model on ValidationProgram.
 
-Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
+Defined inline on `ValidationProgram`; the API names it by its owner and attribute. The UML model names it `ValidationProgramBillingModelEnum`.
+
+Extension level: C.
 
 *Table A.191 -- Values contained in the enumeration "ValidationProgram.billing.model"*
 
@@ -4575,7 +4844,9 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 
 Values of issuanceMethods on ValidationProgram.
 
-Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
+Defined inline on `ValidationProgram`; the API names it by its owner and attribute. The UML model names it `ValidationProgramIssuanceMethodsEnum`.
+
+Extension level: C.
 
 *Table A.192 -- Values contained in the enumeration "ValidationProgram.issuanceMethods"*
 
@@ -4591,7 +4862,9 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 
 Values of programStatus on ValidationProgram.
 
-Defined inline on `ValidationProgram`; the API names it by its owner and attribute.
+Defined inline on `ValidationProgram`; the API names it by its owner and attribute. The UML model names it `ValidationProgramProgramStatusEnum`.
+
+Extension level: C.
 
 *Table A.193 -- Values contained in the enumeration "ValidationProgram.programStatus"*
 
@@ -4605,7 +4878,9 @@ Defined inline on `ValidationProgram`; the API names it by its owner and attribu
 
 Values of channel on ValidationRedemption.
 
-Defined inline on `ValidationRedemption`; the API names it by its owner and attribute.
+Defined inline on `ValidationRedemption`; the API names it by its owner and attribute. The UML model names it `ValidationRedemptionChannelEnum`.
+
+Extension level: C.
 
 *Table A.194 -- Values contained in the enumeration "ValidationRedemption.channel"*
 
@@ -4621,7 +4896,9 @@ Defined inline on `ValidationRedemption`; the API names it by its owner and attr
 
 Values of redemptionStatus on ValidationRedemption.
 
-Defined inline on `ValidationRedemption`; the API names it by its owner and attribute.
+Defined inline on `ValidationRedemption`; the API names it by its owner and attribute. The UML model names it `ValidationRedemptionRedemptionStatusEnum`.
+
+Extension level: C.
 
 *Table A.195 -- Values contained in the enumeration "ValidationRedemption.redemptionStatus"*
 
@@ -4634,7 +4911,9 @@ Defined inline on `ValidationRedemption`; the API names it by its owner and attr
 
 Values of billingModel on ValidationStatement.
 
-Defined inline on `ValidationStatement`; the API names it by its owner and attribute.
+Defined inline on `ValidationStatement`; the API names it by its owner and attribute. The UML model names it `ValidationStatementBillingModelEnum`.
+
+Extension level: C.
 
 *Table A.196 -- Values contained in the enumeration "ValidationStatement.billingModel"*
 
@@ -4648,7 +4927,9 @@ Defined inline on `ValidationStatement`; the API names it by its owner and attri
 
 `redemption` (default when absent) — a redemption applied in the period. `credit` — a redemption billed on an earlier closed statement and reversed since; `billable` is negative.
 
-Defined inline on `ValidationStatement`; the API names it by its owner and attribute.
+Defined inline on `ValidationStatement`; the API names it by its owner and attribute. The UML model names it `ValidationStatementLinesLineKindEnum`.
+
+Extension level: C.
 
 *Table A.197 -- Values contained in the enumeration "ValidationStatement.lines.lineKind"*
 
@@ -4661,7 +4942,9 @@ Defined inline on `ValidationStatement`; the API names it by its owner and attri
 
 Values of statementStatus on ValidationStatement.
 
-Defined inline on `ValidationStatement`; the API names it by its owner and attribute.
+Defined inline on `ValidationStatement`; the API names it by its owner and attribute. The UML model names it `ValidationStatementStatementStatusEnum`.
+
+Extension level: C.
 
 *Table A.198 -- Values contained in the enumeration "ValidationStatement.statementStatus"*
 
@@ -4674,7 +4957,9 @@ Defined inline on `ValidationStatement`; the API names it by its owner and attri
 
 Values of amountHistory.reason on Violation.
 
-Defined inline on `Violation`; the API names it by its owner and attribute.
+Defined inline on `Violation`; the API names it by its owner and attribute. The UML model names it `ViolationAmountHistoryReasonEnum`.
+
+Extension level: C.
 
 *Table A.199 -- Values contained in the enumeration "Violation.amountHistory.reason"*
 
@@ -4689,7 +4974,9 @@ Defined inline on `Violation`; the API names it by its owner and attribute.
 
 The state the appeal was opened from; `paid` is a pay-then-appeal (Part 19 §19.6). `upheld` and `reduced` return the violation to this state.
 
-Defined inline on `Violation`; the API names it by its owner and attribute.
+Defined inline on `Violation`; the API names it by its owner and attribute. The UML model names it `ViolationAppealOpenedFromEnum`.
+
+Extension level: C.
 
 *Table A.200 -- Values contained in the enumeration "Violation.appeal.openedFrom"*
 
@@ -4702,7 +4989,9 @@ Defined inline on `Violation`; the API names it by its owner and attribute.
 
 Current lifecycle state (see schema description for transitions).
 
-Defined inline on `Violation`; the API names it by its owner and attribute.
+Defined inline on `Violation`; the API names it by its owner and attribute. The UML model names it `ViolationViolationStatusEnum`.
+
+Extension level: C.
 
 *Table A.201 -- Values contained in the enumeration "Violation.violationStatus"*
 
@@ -4721,7 +5010,9 @@ Defined inline on `Violation`; the API names it by its owner and attribute.
 
 `automated` — a camera/sensor pipeline created the violation with no human in the loop. `guided` — the system surfaced a candidate (typically to a handheld) and an officer confirms on site. `manual` — an officer created the violation directly.
 
-Defined inline on `ViolationDetection`; the API names it by its owner and attribute.
+Defined inline on `ViolationDetection`; the API names it by its owner and attribute. The UML model names it `ViolationDetectionModeEnum`.
+
+Extension level: C.
 
 *Table A.202 -- Values contained in the enumeration "ViolationDetection.mode"*
 
@@ -4735,7 +5026,9 @@ Defined inline on `ViolationDetection`; the API names it by its owner and attrib
 
 The APX state the source's status maps to. `paid` requires `amountPaid` at least `amount`; a part-paid violation is `issued` (Part 19 §19.6a). The source's own wording goes in the decoration's `sourceStatus`.
 
-Defined inline on `ViolationImport`; the API names it by its owner and attribute.
+Defined inline on `ViolationImport`; the API names it by its owner and attribute. The UML model names it `ViolationImportViolationStatusEnum`.
+
+Extension level: C.
 
 *Table A.203 -- Values contained in the enumeration "ViolationImport.violationStatus"*
 
@@ -4754,7 +5047,9 @@ Defined inline on `ViolationImport`; the API names it by its owner and attribute
 
 Values of decision on ViolationReview.
 
-Defined inline on `ViolationReview`; the API names it by its owner and attribute.
+Defined inline on `ViolationReview`; the API names it by its owner and attribute. The UML model names it `ViolationReviewDecisionEnum`.
+
+Extension level: C.
 
 *Table A.204 -- Values contained in the enumeration "ViolationReview.decision"*
 
@@ -4770,6 +5065,8 @@ These lists extend APX string members without changing the schema, in the same w
 ### A.4.1 External code list "apx-access-denial-reasons"
 
 Used by: `LaneStatus.monthlyCredential.denialReason`, `CredentialAccessEvent.denialReason`, `AccessEvent.denialReason`. Seeds the APDS proposal AccessDenialReasonEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-access-denial-reasons.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `AccessDenialReasonEnum` (Part 11 §11.5).
 
 *Table A.205 -- Entries in the code list "apx-access-denial-reasons"*
 
@@ -4789,7 +5086,9 @@ Used by: `LaneStatus.monthlyCredential.denialReason`, `CredentialAccessEvent.den
 
 ### A.4.2 External code list "apx-alert-types"
 
-Used by: `SubscriptionFilters.alertTypes`. Seeds the APDS proposal AlertTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-alert-types.json` (Part 11).
+Used by: `Alert.alertType`, `SubscriptionFilters.alertTypes`. Seeds the APDS proposal AlertTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-alert-types.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `AlertTypeEnum` (Part 11 §11.5).
 
 *Table A.206 -- Entries in the code list "apx-alert-types"*
 
@@ -4822,7 +5121,9 @@ Used by: `SubscriptionFilters.alertTypes`. Seeds the APDS proposal AlertTypeEnum
 
 ### A.4.3 External code list "apx-area-types"
 
-Used by: Not referenced by a schema description. Seeds the APDS proposal AreaTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-area-types.json` (Part 11).
+Used by: `DeviceDescription.area`, `EquipmentDetail.area`. Seeds the APDS proposal AreaTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-area-types.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `AreaTypeEnum` (Part 11 §11.5).
 
 *Table A.207 -- Entries in the code list "apx-area-types"*
 
@@ -4850,7 +5151,9 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal AreaTyp
 
 ### A.4.4 External code list "apx-command-types"
 
-Used by: `Device.acceptedCommands`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-command-types.json` (Part 11).
+Used by: `Command.commandType`, `Device.acceptedCommands`, `AllowedAction.action`, `AllowedAction.execution.command`, `OverrideRecord.commandType`, `ApprovalRequest.action`, `UiSurface.actions`, `UiActionRecord.action`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-command-types.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `CommandTypeEnum` (Part 11 §11.5).
 
 *Table A.208 -- Entries in the code list "apx-command-types"*
 
@@ -4886,7 +5189,9 @@ Used by: `Device.acceptedCommands`. Published as an APDS `UserDefinedCodeList` a
 
 ### A.4.5 External code list "apx-comms-point-types"
 
-Used by: Not referenced by a schema description. Seeds the APDS proposal CommsPointTypeEnum (Tier 3). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-comms-point-types.json` (Part 11).
+Used by: `CommsPoint.type`. Seeds the APDS proposal CommsPointTypeEnum (Tier 3). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-comms-point-types.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `CommsPointTypeEnum` (Part 11 §11.5).
 
 *Table A.209 -- Entries in the code list "apx-comms-point-types"*
 
@@ -4903,6 +5208,8 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal CommsPo
 ### A.4.6 External code list "apx-conformance-classes"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-conformance-classes.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `ConformanceClassEnum` (Part 11 §11.5).
 
 *Table A.210 -- Entries in the code list "apx-conformance-classes"*
 
@@ -4933,7 +5240,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.7 External code list "apx-device-capabilities"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-capabilities.json` (Part 11).
+Used by: `DeviceDescription.capabilities`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-capabilities.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `DeviceCapabilityEnum` (Part 11 §11.5).
 
 *Table A.211 -- Entries in the code list "apx-device-capabilities"*
 
@@ -4963,7 +5272,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.8 External code list "apx-device-metrics"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-metrics.json` (Part 11).
+Used by: `DeviceMetric.name`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-metrics.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `DeviceMetricEnum` (Part 11 §11.5).
 
 *Table A.212 -- Entries in the code list "apx-device-metrics"*
 
@@ -4982,7 +5293,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.9 External code list "apx-device-states"
 
-Used by: Not referenced by a schema description. Seeds the APDS proposal EquipmentStatusEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-states.json` (Part 11).
+Used by: `DeviceStatus.deviceState`, `Device.deviceState`, `DeviceStatusPeriod.deviceState`. Seeds the APDS proposal EquipmentStatusEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-states.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `DeviceStateEnum` (Part 11 §11.5).
 
 *Table A.213 -- Entries in the code list "apx-device-states"*
 
@@ -4997,7 +5310,9 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal Equipme
 
 ### A.4.10 External code list "apx-device-types"
 
-Used by: `DeviceDescription.customType`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-types.json` (Part 11).
+Used by: `DeviceDescription.deviceType`, `DeviceDescription.customType`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-device-types.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `DeviceTypeEnum` (Part 11 §11.5).
 
 *Table A.214 -- Entries in the code list "apx-device-types"*
 
@@ -5031,7 +5346,9 @@ Used by: `DeviceDescription.customType`. Published as an APDS `UserDefinedCodeLi
 
 ### A.4.11 External code list "apx-display-message-kinds"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-display-message-kinds.json` (Part 11).
+Used by: `DisplayRecord.messageKind`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-display-message-kinds.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `DisplayMessageKindEnum` (Part 11 §11.5).
 
 *Table A.215 -- Entries in the code list "apx-display-message-kinds"*
 
@@ -5049,7 +5366,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.12 External code list "apx-equipment-roles"
 
-Used by: `DeviceDescription.role`. Seeds the APDS proposal EquipmentTypeEnum (Tier 1), EquipmentRoleEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-equipment-roles.json` (Part 11).
+Used by: `DeviceDescription.role`, `EquipmentDetail.role`. Seeds the APDS proposal EquipmentTypeEnum (Tier 1), EquipmentRoleEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-equipment-roles.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `EquipmentRoleEnum` (Part 11 §11.5).
 
 *Table A.216 -- Entries in the code list "apx-equipment-roles"*
 
@@ -5088,7 +5407,9 @@ Used by: `DeviceDescription.role`. Seeds the APDS proposal EquipmentTypeEnum (Ti
 
 ### A.4.13 External code list "apx-escalation-roles"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-escalation-roles.json` (Part 11).
+Used by: `ApprovalRequest.role`, `PlaceOperations.escalationContacts.role`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-escalation-roles.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `EscalationRoleEnum` (Part 11 §11.5).
 
 *Table A.217 -- Entries in the code list "apx-escalation-roles"*
 
@@ -5105,6 +5426,8 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 Used by: `DiscoveryDocument.features`, `ApxConfiguration.features`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-features.json` (Part 11).
 
+Extension level: C. DATEX II form: the extensible enumeration `FeatureEnum` (Part 11 §11.5).
+
 *Table A.218 -- Entries in the code list "apx-features"*
 
 | definedValue | Description |
@@ -5118,7 +5441,9 @@ Used by: `DiscoveryDocument.features`, `ApxConfiguration.features`. Published as
 
 ### A.4.15 External code list "apx-interaction-outcomes"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-interaction-outcomes.json` (Part 11).
+Used by: `SupportInteraction.resolution.code`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-interaction-outcomes.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `InteractionOutcomeEnum` (Part 11 §11.5).
 
 *Table A.219 -- Entries in the code list "apx-interaction-outcomes"*
 
@@ -5134,7 +5459,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.16 External code list "apx-issue-types"
 
-Used by: Not referenced by a schema description. Seeds the APDS proposal SupportIssueTypeEnum (Tier 3). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-issue-types.json` (Part 11).
+Used by: `ResolutionIssue.code`. Seeds the APDS proposal SupportIssueTypeEnum (Tier 3). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-issue-types.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `IssueTypeEnum` (Part 11 §11.5).
 
 *Table A.220 -- Entries in the code list "apx-issue-types"*
 
@@ -5179,6 +5506,8 @@ Used by: Not referenced by a schema description. Seeds the APDS proposal Support
 
 Used by: `PaymentDetail.lines`. Seeds the APDS proposal PaymentTypeEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-payment-line-codes.json` (Part 11).
 
+Extension level: B. DATEX II form: the extensible enumeration `PaymentLineCodeEnum` (Part 11 §11.5).
+
 *Table A.221 -- Entries in the code list "apx-payment-line-codes"*
 
 | definedValue | Description |
@@ -5196,6 +5525,8 @@ Used by: `PaymentDetail.lines`. Seeds the APDS proposal PaymentTypeEnum (Tier 2)
 
 Used by: `PlateList.category`. Seeds the APDS proposal PlateListCategoryEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-plate-list-categories.json` (Part 11).
 
+Extension level: C. DATEX II form: the extensible enumeration `PlateListCategoryEnum` (Part 11 §11.5).
+
 *Table A.222 -- Entries in the code list "apx-plate-list-categories"*
 
 | definedValue | Description |
@@ -5208,6 +5539,8 @@ Used by: `PlateList.category`. Seeds the APDS proposal PlateListCategoryEnum (Ti
 ### A.4.19 External code list "apx-read-review-reasons"
 
 Used by: `LprReadDetail.review.reasons`. Seeds the APDS proposal ReadReviewReasonEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-read-review-reasons.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `ReadReviewReasonEnum` (Part 11 §11.5).
 
 *Table A.223 -- Entries in the code list "apx-read-review-reasons"*
 
@@ -5224,6 +5557,8 @@ Used by: `LprReadDetail.review.reasons`. Seeds the APDS proposal ReadReviewReaso
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-refund-reasons.json` (Part 11).
 
+Extension level: C. DATEX II form: the extensible enumeration `RefundReasonEnum` (Part 11 §11.5).
+
 *Table A.224 -- Entries in the code list "apx-refund-reasons"*
 
 | definedValue | Description |
@@ -5237,6 +5572,8 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 ### A.4.21 External code list "apx-session-end-reasons"
 
 Used by: `SessionClosure.endReason`. Seeds the APDS proposal SessionEndReasonEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-session-end-reasons.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `SessionEndReasonEnum` (Part 11 §11.5).
 
 *Table A.225 -- Entries in the code list "apx-session-end-reasons"*
 
@@ -5255,7 +5592,9 @@ Used by: `SessionClosure.endReason`. Seeds the APDS proposal SessionEndReasonEnu
 
 ### A.4.22 External code list "apx-stay-compliance-flags"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-stay-compliance-flags.json` (Part 11).
+Used by: `StayCompliance.flags`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-stay-compliance-flags.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `StayComplianceFlagEnum` (Part 11 §11.5).
 
 *Table A.226 -- Entries in the code list "apx-stay-compliance-flags"*
 
@@ -5269,7 +5608,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.23 External code list "apx-stay-compliance-statuses"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-stay-compliance-statuses.json` (Part 11).
+Used by: `StayCompliance.status`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-stay-compliance-statuses.json` (Part 11).
+
+Extension level: B. DATEX II form: the extensible enumeration `StayComplianceStatusEnum` (Part 11 §11.5).
 
 *Table A.227 -- Entries in the code list "apx-stay-compliance-statuses"*
 
@@ -5296,6 +5637,8 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 Used by: `TollTransaction.dispute.reason`, `TollDisputeOpen.reason`. Seeds the APDS proposal TollDisputeReasonEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-toll-dispute-reasons.json` (Part 11).
 
+Extension level: C. DATEX II form: the extensible enumeration `TollDisputeReasonEnum` (Part 11 §11.5).
+
 *Table A.228 -- Entries in the code list "apx-toll-dispute-reasons"*
 
 | definedValue | Description |
@@ -5310,6 +5653,8 @@ Used by: `TollTransaction.dispute.reason`, `TollDisputeOpen.reason`. Seeds the A
 
 Used by: `TollTransaction.dispute.resolution`, `TollDisputeResolution.resolution`. Seeds the APDS proposal TollDisputeResolutionEnum (Tier 2). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-toll-dispute-resolutions.json` (Part 11).
 
+Extension level: C. DATEX II form: the extensible enumeration `TollDisputeResolutionEnum` (Part 11 §11.5).
+
 *Table A.229 -- Entries in the code list "apx-toll-dispute-resolutions"*
 
 | definedValue | Description |
@@ -5322,6 +5667,8 @@ Used by: `TollTransaction.dispute.resolution`, `TollDisputeResolution.resolution
 ### A.4.26 External code list "apx-topics"
 
 Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-topics.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `TopicEnum` (Part 11 §11.5).
 
 *Table A.230 -- Entries in the code list "apx-topics"*
 
@@ -5365,7 +5712,9 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 ### A.4.27 External code list "apx-ui-surfaces"
 
-Used by: Not referenced by a schema description. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-ui-surfaces.json` (Part 11).
+Used by: `DiscoveryDocument.placeCapabilities.uiSurfaces`, `AllowedAction.execution.surface`, `UiSurface.surface`, `UiLaunchRequest.surface`. Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-ui-surfaces.json` (Part 11).
+
+Extension level: C. DATEX II form: the extensible enumeration `UiSurfaceEnum` (Part 11 §11.5).
 
 *Table A.231 -- Entries in the code list "apx-ui-surfaces"*
 
@@ -5391,6 +5740,8 @@ Used by: Not referenced by a schema description. Published as an APDS `UserDefin
 
 Used by: `Violation.violationType`, `EligibilityResult.suggestedViolationType`, `ViolationSource.violationCode`, `ViolationImport.violationType`. Seeds the APDS proposal ViolationTypeEnum (Tier 1). Published as an APDS `UserDefinedCodeList` at `spec/registries/apx-violation-types.json` (Part 11).
 
+Extension level: B. DATEX II form: the extensible enumeration `ViolationTypeEnum` (Part 11 §11.5).
+
 *Table A.232 -- Entries in the code list "apx-violation-types"*
 
 | definedValue | Description |
@@ -5411,212 +5762,212 @@ Used by: `Violation.violationType`, `EligibilityResult.suggestedViolationType`, 
 
 APX carries 204 classes, datatypes and enumerations from the APDS 4.1 API document unchanged in meaning. Their definitions are in the APDS 4.1 Data Dictionary and are not repeated here. Where the APX overlay changes the published schema, the change is named. Additions are optional extension points (Part 10). Corrections work around the errata in 06, Part A.
 
-| APDS name | APDS domain | How APX uses it |
-| --- | --- | --- |
-| AccessAndEgress | PkCommon | Used as published |
-| AccessAndEgressPeriods | PkCommon | Used as published |
-| AccessAndEgressTypeEnum | PkCommon | Used as published |
-| AccessAndEgressValidity | PkCommon | Used as published |
-| AccessibilityTypeEnum | Place | Used as published |
-| Address | Place | Used as published |
-| AddressLine | Place | Used as published |
-| AddressLineTypeEnum | Place | Used as published |
-| AmountInCurrency | Rates | Used as published |
-| AreaDimension | Place | Used as published |
-| AssignRightTime | Rates | Used as published |
-| AssignedRight | Right | APX overlay adds `extensions` |
-| AssignedRightHolder | Right | Used as published |
-| AssignedRightList | Right | Used as published |
-| AssignedRightTimeRelative | Rates | Used as published |
-| AuthenticationAndIdentificationEnum | EnergyInfrastructure | Used as published |
-| BrandsAcceptedCodeList | Rates | Used as published |
-| BrandsAcceptedText | Rates | Used as published |
-| CalculationTypeEnum | Occupancy | Used as published |
-| Campus | Place | Used as published |
-| CharacterConfidence | Observation | Used as published |
-| ComparisonOperatorEnum | PkCommon | Used as published |
-| Confidence | Observation | Used as published |
-| ConnectorTypeEnum | EnergyInfrastructure | Used as published |
-| Contact | PkCommon | Used as published |
-| ContactByReference | PkCommon | Used as published |
-| ContactDetails | PkCommon | Used as published |
-| ContactPoint | PkCommon | APX overlay adds `extensions` |
-| ContactPointTypeEnum | PkCommon | Used as published |
-| ContactTypeEnum | PkCommon | Used as published |
-| CountryCode | PkCommon | Used as published |
-| CoveredTypeEnum | Place | Used as published |
-| Credential | Right | Used as published |
-| CredentialAssigned | Right | Used as published |
-| CredentialAssignedTypeEnum | Right | Used as published |
-| CredentialTypeEnum | Right | Used as published |
-| CurrencyCode | PkCommon | Used as published |
-| CustomerCredential | Right | Used as published |
-| DateTime | PkCommon | Used as published |
-| DayEnum | PkCommon | Used as published |
-| DayWeekMonth | PkCommon | Used as published |
-| DeletedReference | PkCommon | Used as published |
-| DeliveryUnitEnum | EnergyInfrastructure | Used as published |
-| DemandSpaceType | Occupancy | Used as published |
-| DemandTable | Occupancy | Used as published |
-| DemandType | Occupancy | Used as published |
-| Duration | PkCommon | Used as published |
-| EMail | PkCommon | Used as published |
-| EMailCommonData | PkCommon | Used as published |
-| Eligibility | Rates | Used as published |
-| EmailTypeEnum | PkCommon | Used as published |
-| Emissions | Rates | Used as published |
-| EntranceOpenTime | PkCommon | Used as published |
-| EquipmentTypeEnum | EnergyInfrastructure | Used as published |
-| EventData | PkCommon | Used as published |
-| EventTypeEnum | PkCommon | Used as published |
-| ExitOpenTime | PkCommon | Used as published |
-| FinancialQuote | Quote | Used as published |
-| FuelTypeEnum | Rates | Used as published |
-| GeoJsonObject | PkCommon | APX overlay adds `coordinates` |
-| GrossWeightCharacteristic | Rates | Used as published |
-| HeightCharacteristic | Rates | Used as published |
-| HierarchyElement | Place | APX overlay adds `extensions` |
-| HierarchyElementList | Place | Used as published |
-| HierarchyElementRecord | Place | Used as published |
-| HierarchyElementReference | Place | Used as published |
-| HierarchyElementTypeEnum | Place | Used as published |
-| IdentifiedArea | Place | Corrected by the APX overlay (see 06, Part A) |
-| Identifiers | Quote | APX overlay adds `rateTableId` |
-| Image | Observation | Used as published |
-| ImageAlbum | PkCommon | Used as published |
-| ImageTypeEnum | Observation | Used as published |
-| IssueMethodTypeEnum | Right | Used as published |
-| LanguageCode | PkCommon | Used as published |
-| LengthCharacteristic | Rates | Used as published |
-| LinearDimension | Place | Used as published |
-| LinkedRightSpecification | Rates | Used as published |
-| Location | Observation | Corrected by the APX overlay (see 06, Part A) |
-| LowEmissionLevelEnum | Rates | Used as published |
-| Marketing | PkCommon | Used as published |
-| MaximumDimensions | Place | Used as published |
-| MeansOfPaymentEnum | Rates | Used as published |
-| MonetaryValue | Rates | Used as published |
-| MonthEnum | PkCommon | Used as published |
-| MultilingualString | PkCommon | Used as published |
-| ObservationDataType | Observation | Used as published |
-| ObservationElement | Observation | APX overlay adds `extensions` |
-| ObservationSet | Observation | APX overlay adds `extensions` |
-| ObservationTypeEnum | Observation | Used as published |
-| OccupancyLevel | Occupancy | Used as published |
-| OperatingModeTypeEnum | Place | Used as published |
-| OperatingRestrictionTypeEnum | Place | Used as published |
-| OperatingRestrictions | Place | Used as published |
-| OperatingTime | PkCommon | Used as published |
-| Option | Quote | Used as published |
-| OtherCredential | Right | Used as published |
-| OtherSpecialDay | PkCommon | Used as published |
-| OverallPeriod | PkCommon | Used as published |
-| OverpaymentPolicyTypeEnum | Right | Used as published |
-| PaginatedList | PkCommon | Used as published |
-| PaginatedListMeta | PkCommon | Used as published |
-| ParkingSpaceOccupancyDetectionEnum | Occupancy | Used as published |
-| Payment | Rates | APX overlay adds `extensions` |
-| PaymentLine | Rates | Used as published |
-| PaymentMethod | Rates | Used as published |
-| PaymentTimingEnum | Rates | Used as published |
-| PaymentTypeEnum | Rates | Used as published |
-| Period | PkCommon | Used as published |
-| PeriodsAlias | PkCommon | Used as published |
-| PeriodsOrValidity | PkCommon | Used as published |
-| PeriodsOrValidityTypeEnum | PkCommon | Used as published |
-| Place | Place | Corrected by the APX overlay (see 06, Part A) |
-| PlaceCharacteristics | Place | Used as published |
-| PlaceInformation | Place | Used as published |
-| PlannedUse | Right | Used as published |
-| PublicHoliday | PkCommon | Used as published |
-| Qualification | Rates | Used as published |
-| QuoteExpiration | Quote | Used as published |
-| QuoteRightRequest | Quote | Used as published |
-| QuoteRightResponse | Quote | Used as published |
-| QuoteRightResponseExtensionReasonEnum | Quote | Used as published |
-| QuoteSessionExtensionRequest | Quote | Used as published |
-| QuoteSessionExtensionResponse | Quote | Used as published |
-| RGBColour | PkCommon | Used as published |
-| RateAvailabilityTypeEnum | Rates | Used as published |
-| RateDiscount | Rates | Used as published |
-| RateEligibility | Rates | Used as published |
-| RateLine | Rates | Used as published |
-| RateLineCollection | Rates | Used as published |
-| RateLineTax | Rates | Used as published |
-| RateLineTypeEnum | Rates | Used as published |
-| RateTable | Rates | APX overlay adds `extensions` |
-| RateTableList | Rates | Used as published |
-| RateTransition | Right | Used as published |
-| RateTypeEnum | Rates | Used as published |
-| RateUsageConditionsTypeEnum | Rates | Used as published |
-| Reference | PkCommon | Used as published |
-| ReferenceQuoteExtension | Quote | Used as published |
-| ReferenceQuoteNew | Quote | Used as published |
-| ReferenceToQuote | Quote | Used as published |
-| ReferencedCodeListEntry | PkCommon | Used as published |
-| ReferencedRightSpecification | Quote | Used as published |
-| RefillPoint | EnergyInfrastructure | Used as published |
-| RelativeOffsets | PkCommon | Used as published |
-| RelativeTimes | PkCommon | Used as published |
-| ReservationTypeEnum | EnergyInfrastructure | Used as published |
-| ResponseReasonEnum | Quote | Used as published |
-| ResponseStatus | PkCommon | Used as published |
-| ResponseStatusEnum | PkCommon | Used as published |
-| ResponsibilityRoleAssignment | PkCommon | Used as published |
-| RightPool | Right | Used as published |
-| RightPoolRelativeValidity | Right | Used as published |
-| RightSpecification | Right | APX overlay adds `extensions` |
-| RightSpecificationList | Right | Used as published |
-| RightSpecificationTypeEnum | Right | Used as published |
-| SafetyStandardClassification | Place | Used as published |
-| Segment | Session | Used as published |
-| ServiceTypeEnum | EnergyInfrastructure | Used as published |
-| Session | Session | APX overlay adds `extensions` |
-| SessionList | Session | Used as published |
-| Space | Place | Corrected by the APX overlay (see 06, Part A) |
-| SpaceDimension | Place | Used as published |
-| SpecialDay | PkCommon | Used as published |
-| SpecialDayTypeEnum | PkCommon | Used as published |
-| SpecificLanguageString | PkCommon | Used as published |
-| StaffEnum | Place | Used as published |
-| StructureGradeEnum | Place | Used as published |
-| StructureTypeEnum | Place | Used as published |
-| SupplementalEquipment | Place | Used as published |
-| SupplementalFacility | Place | Used as published |
-| Supply | Occupancy | Used as published |
-| SupplyViewTypeEnum | Occupancy | Used as published |
-| TelephoneContact | PkCommon | Used as published |
-| Time | PkCommon | Used as published |
-| TimePeriodOfDay | PkCommon | Used as published |
-| TimeUnitRelativeEnum | PkCommon | Used as published |
-| Times | PkCommon | Used as published |
-| TimesOfDay | PkCommon | Used as published |
-| TriggerTypeEnum | Rates | Used as published |
-| UnitOfMeasureAreaEnum | Place | Used as published |
-| UnitOfMeasureDistanceEnum | Place | Used as published |
-| UnitOfMeasureEnum | Rates | Used as published |
-| UnitOfMeasureWeightEnum | Place | Used as published |
-| UnitOfTimeEnum | PkCommon | Used as published |
-| Units | PkCommon | Used as published |
-| Url | PkCommon | Used as published |
-| UserQualification | Rates | Used as published |
-| UserTypeEnum | Place | Used as published |
-| Validity | PkCommon | Used as published |
-| ValidityAlias | PkCommon | Used as published |
-| ValidityStatusEnum | PkCommon | Used as published |
-| ValueRange | PkCommon | Used as published |
-| ValueRangeBoundary | PkCommon | Used as published |
-| ValueRangeClassEnum | Rates | Used as published |
-| VehicleAncillaryIdentification | PkCommon | Used as published |
-| VehicleCredential | Right | Used as published |
-| VehicleLoadTypeEnum | Rates | Used as published |
-| VehicleTypeEnum | Rates | Used as published |
-| VersionedIdentity | PkCommon | Used as published |
-| VersionedReference | PkCommon | Used as published |
-| WeekOfMonthEnum | PkCommon | Used as published |
-| WeightDimension | Place | Used as published |
-| WeightTypeEnum | Rates | Used as published |
-| WidthCharacteristic | Rates | Used as published |
+| APDS name | APDS domain | How APX uses it | Level |
+| --- | --- | --- | --- |
+| AccessAndEgress | PkCommon | Used as published | A |
+| AccessAndEgressPeriods | PkCommon | Used as published | A |
+| AccessAndEgressTypeEnum | PkCommon | Used as published | A |
+| AccessAndEgressValidity | PkCommon | Used as published | A |
+| AccessibilityTypeEnum | Place | Used as published | A |
+| Address | Place | Used as published | A |
+| AddressLine | Place | Used as published | A |
+| AddressLineTypeEnum | Place | Used as published | A |
+| AmountInCurrency | Rates | Used as published | A |
+| AreaDimension | Place | Used as published | A |
+| AssignRightTime | Rates | Used as published | A |
+| AssignedRight | Right | APX overlay adds `extensions` | A (APX adds Level B members) |
+| AssignedRightHolder | Right | Used as published | A |
+| AssignedRightList | Right | Used as published | A |
+| AssignedRightTimeRelative | Rates | Used as published | A |
+| AuthenticationAndIdentificationEnum | EnergyInfrastructure | Used as published | A |
+| BrandsAcceptedCodeList | Rates | Used as published | A |
+| BrandsAcceptedText | Rates | Used as published | A |
+| CalculationTypeEnum | Occupancy | Used as published | A |
+| Campus | Place | Used as published | A |
+| CharacterConfidence | Observation | Used as published | A |
+| ComparisonOperatorEnum | PkCommon | Used as published | A |
+| Confidence | Observation | Used as published | A |
+| ConnectorTypeEnum | EnergyInfrastructure | Used as published | A |
+| Contact | PkCommon | Used as published | A |
+| ContactByReference | PkCommon | Used as published | A |
+| ContactDetails | PkCommon | Used as published | A |
+| ContactPoint | PkCommon | APX overlay adds `extensions` | A (APX adds Level B members) |
+| ContactPointTypeEnum | PkCommon | Used as published | A |
+| ContactTypeEnum | PkCommon | Used as published | A |
+| CountryCode | PkCommon | Used as published | A |
+| CoveredTypeEnum | Place | Used as published | A |
+| Credential | Right | Used as published | A |
+| CredentialAssigned | Right | Used as published | A |
+| CredentialAssignedTypeEnum | Right | Used as published | A |
+| CredentialTypeEnum | Right | Used as published | A |
+| CurrencyCode | PkCommon | Used as published | A |
+| CustomerCredential | Right | Used as published | A |
+| DateTime | PkCommon | Used as published | A |
+| DayEnum | PkCommon | Used as published | A |
+| DayWeekMonth | PkCommon | Used as published | A |
+| DeletedReference | PkCommon | Used as published | A |
+| DeliveryUnitEnum | EnergyInfrastructure | Used as published | A |
+| DemandSpaceType | Occupancy | Used as published | A |
+| DemandTable | Occupancy | Used as published | A |
+| DemandType | Occupancy | Used as published | A |
+| Duration | PkCommon | Used as published | A |
+| EMail | PkCommon | Used as published | A |
+| EMailCommonData | PkCommon | Used as published | A |
+| Eligibility | Rates | Used as published | A |
+| EmailTypeEnum | PkCommon | Used as published | A |
+| Emissions | Rates | Used as published | A |
+| EntranceOpenTime | PkCommon | Used as published | A |
+| EquipmentTypeEnum | EnergyInfrastructure | Used as published | A |
+| EventData | PkCommon | Used as published | A |
+| EventTypeEnum | PkCommon | Used as published | A |
+| ExitOpenTime | PkCommon | Used as published | A |
+| FinancialQuote | Quote | Used as published | A |
+| FuelTypeEnum | Rates | Used as published | A |
+| GeoJsonObject | PkCommon | APX overlay adds `coordinates` | A (APX adds Level B members) |
+| GrossWeightCharacteristic | Rates | Used as published | A |
+| HeightCharacteristic | Rates | Used as published | A |
+| HierarchyElement | Place | APX overlay adds `extensions` | A (APX adds Level B members) |
+| HierarchyElementList | Place | Used as published | A |
+| HierarchyElementRecord | Place | Used as published | A |
+| HierarchyElementReference | Place | Used as published | A |
+| HierarchyElementTypeEnum | Place | Used as published | A |
+| IdentifiedArea | Place | Corrected by the APX overlay (see 06, Part A) | A |
+| Identifiers | Quote | APX overlay adds `rateTableId` | A (APX adds Level B members) |
+| Image | Observation | Used as published | A |
+| ImageAlbum | PkCommon | Used as published | A |
+| ImageTypeEnum | Observation | Used as published | A |
+| IssueMethodTypeEnum | Right | Used as published | A |
+| LanguageCode | PkCommon | Used as published | A |
+| LengthCharacteristic | Rates | Used as published | A |
+| LinearDimension | Place | Used as published | A |
+| LinkedRightSpecification | Rates | Used as published | A |
+| Location | Observation | Corrected by the APX overlay (see 06, Part A) | A |
+| LowEmissionLevelEnum | Rates | Used as published | A |
+| Marketing | PkCommon | Used as published | A |
+| MaximumDimensions | Place | Used as published | A |
+| MeansOfPaymentEnum | Rates | Used as published | A |
+| MonetaryValue | Rates | Used as published | A |
+| MonthEnum | PkCommon | Used as published | A |
+| MultilingualString | PkCommon | Used as published | A |
+| ObservationDataType | Observation | Used as published | A |
+| ObservationElement | Observation | APX overlay adds `extensions` | A (APX adds Level B members) |
+| ObservationSet | Observation | APX overlay adds `extensions` | A (APX adds Level B members) |
+| ObservationTypeEnum | Observation | Used as published | A |
+| OccupancyLevel | Occupancy | Used as published | A |
+| OperatingModeTypeEnum | Place | Used as published | A |
+| OperatingRestrictionTypeEnum | Place | Used as published | A |
+| OperatingRestrictions | Place | Used as published | A |
+| OperatingTime | PkCommon | Used as published | A |
+| Option | Quote | Used as published | A |
+| OtherCredential | Right | Used as published | A |
+| OtherSpecialDay | PkCommon | Used as published | A |
+| OverallPeriod | PkCommon | Used as published | A |
+| OverpaymentPolicyTypeEnum | Right | Used as published | A |
+| PaginatedList | PkCommon | Used as published | A |
+| PaginatedListMeta | PkCommon | Used as published | A |
+| ParkingSpaceOccupancyDetectionEnum | Occupancy | Used as published | A |
+| Payment | Rates | APX overlay adds `extensions` | A (APX adds Level B members) |
+| PaymentLine | Rates | Used as published | A |
+| PaymentMethod | Rates | Used as published | A |
+| PaymentTimingEnum | Rates | Used as published | A |
+| PaymentTypeEnum | Rates | Used as published | A |
+| Period | PkCommon | Used as published | A |
+| PeriodsAlias | PkCommon | Used as published | A |
+| PeriodsOrValidity | PkCommon | Used as published | A |
+| PeriodsOrValidityTypeEnum | PkCommon | Used as published | A |
+| Place | Place | Corrected by the APX overlay (see 06, Part A) | A |
+| PlaceCharacteristics | Place | Used as published | A |
+| PlaceInformation | Place | Used as published | A |
+| PlannedUse | Right | Used as published | A |
+| PublicHoliday | PkCommon | Used as published | A |
+| Qualification | Rates | Used as published | A |
+| QuoteExpiration | Quote | Used as published | A |
+| QuoteRightRequest | Quote | Used as published | A |
+| QuoteRightResponse | Quote | Used as published | A |
+| QuoteRightResponseExtensionReasonEnum | Quote | Used as published | A |
+| QuoteSessionExtensionRequest | Quote | Used as published | A |
+| QuoteSessionExtensionResponse | Quote | Used as published | A |
+| RGBColour | PkCommon | Used as published | A |
+| RateAvailabilityTypeEnum | Rates | Used as published | A |
+| RateDiscount | Rates | Used as published | A |
+| RateEligibility | Rates | Used as published | A |
+| RateLine | Rates | Used as published | A |
+| RateLineCollection | Rates | Used as published | A |
+| RateLineTax | Rates | Used as published | A |
+| RateLineTypeEnum | Rates | Used as published | A |
+| RateTable | Rates | APX overlay adds `extensions` | A (APX adds Level B members) |
+| RateTableList | Rates | Used as published | A |
+| RateTransition | Right | Used as published | A |
+| RateTypeEnum | Rates | Used as published | A |
+| RateUsageConditionsTypeEnum | Rates | Used as published | A |
+| Reference | PkCommon | Used as published | A |
+| ReferenceQuoteExtension | Quote | Used as published | A |
+| ReferenceQuoteNew | Quote | Used as published | A |
+| ReferenceToQuote | Quote | Used as published | A |
+| ReferencedCodeListEntry | PkCommon | Used as published | A |
+| ReferencedRightSpecification | Quote | Used as published | A |
+| RefillPoint | EnergyInfrastructure | Used as published | A |
+| RelativeOffsets | PkCommon | Used as published | A |
+| RelativeTimes | PkCommon | Used as published | A |
+| ReservationTypeEnum | EnergyInfrastructure | Used as published | A |
+| ResponseReasonEnum | Quote | Used as published | A |
+| ResponseStatus | PkCommon | Used as published | A |
+| ResponseStatusEnum | PkCommon | Used as published | A |
+| ResponsibilityRoleAssignment | PkCommon | Used as published | A |
+| RightPool | Right | Used as published | A |
+| RightPoolRelativeValidity | Right | Used as published | A |
+| RightSpecification | Right | APX overlay adds `extensions` | A (APX adds Level B members) |
+| RightSpecificationList | Right | Used as published | A |
+| RightSpecificationTypeEnum | Right | Used as published | A |
+| SafetyStandardClassification | Place | Used as published | A |
+| Segment | Session | Used as published | A |
+| ServiceTypeEnum | EnergyInfrastructure | Used as published | A |
+| Session | Session | APX overlay adds `extensions` | A (APX adds Level B members) |
+| SessionList | Session | Used as published | A |
+| Space | Place | Corrected by the APX overlay (see 06, Part A) | A |
+| SpaceDimension | Place | Used as published | A |
+| SpecialDay | PkCommon | Used as published | A |
+| SpecialDayTypeEnum | PkCommon | Used as published | A |
+| SpecificLanguageString | PkCommon | Used as published | A |
+| StaffEnum | Place | Used as published | A |
+| StructureGradeEnum | Place | Used as published | A |
+| StructureTypeEnum | Place | Used as published | A |
+| SupplementalEquipment | Place | Used as published | A |
+| SupplementalFacility | Place | Used as published | A |
+| Supply | Occupancy | Used as published | A |
+| SupplyViewTypeEnum | Occupancy | Used as published | A |
+| TelephoneContact | PkCommon | Used as published | A |
+| Time | PkCommon | Used as published | A |
+| TimePeriodOfDay | PkCommon | Used as published | A |
+| TimeUnitRelativeEnum | PkCommon | Used as published | A |
+| Times | PkCommon | Used as published | A |
+| TimesOfDay | PkCommon | Used as published | A |
+| TriggerTypeEnum | Rates | Used as published | A |
+| UnitOfMeasureAreaEnum | Place | Used as published | A |
+| UnitOfMeasureDistanceEnum | Place | Used as published | A |
+| UnitOfMeasureEnum | Rates | Used as published | A |
+| UnitOfMeasureWeightEnum | Place | Used as published | A |
+| UnitOfTimeEnum | PkCommon | Used as published | A |
+| Units | PkCommon | Used as published | A |
+| Url | PkCommon | Used as published | A |
+| UserQualification | Rates | Used as published | A |
+| UserTypeEnum | Place | Used as published | A |
+| Validity | PkCommon | Used as published | A |
+| ValidityAlias | PkCommon | Used as published | A |
+| ValidityStatusEnum | PkCommon | Used as published | A |
+| ValueRange | PkCommon | Used as published | A |
+| ValueRangeBoundary | PkCommon | Used as published | A |
+| ValueRangeClassEnum | Rates | Used as published | A |
+| VehicleAncillaryIdentification | PkCommon | Used as published | A |
+| VehicleCredential | Right | Used as published | A |
+| VehicleLoadTypeEnum | Rates | Used as published | A |
+| VehicleTypeEnum | Rates | Used as published | A |
+| VersionedIdentity | PkCommon | Used as published | A |
+| VersionedReference | PkCommon | Used as published | A |
+| WeekOfMonthEnum | PkCommon | Used as published | A |
+| WeightDimension | Place | Used as published | A |
+| WeightTypeEnum | Rates | Used as published | A |
+| WidthCharacteristic | Rates | Used as published | A |
 
 ## Annex C (informative) APX elements offered to APDS
 

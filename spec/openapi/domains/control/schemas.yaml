@@ -307,6 +307,15 @@ Device:
       format: uuid
       readOnly: true
       description: The device's APDS element id; equal to `device.id`.
+    version:
+      type: integer
+      minimum: 1
+      readOnly: true
+      description: |-
+        The version of the device's APDS element, as its `id` is that
+        element's id, so a Device can be the target of a VersionedReference
+        (Part 4 §4.1; DATEX II versioned identity, Part 10 §10.4). Present
+        when the server knows the element's version. Added in 0.18.0.
     device:
       description: Reference to the APDS SupplementalEquipment (or ElectricChargingEquipment), as in `DeviceStatus`.
       $ref: "../../../vendor/apds/4.1/apds-api-4.1.yaml#/components/schemas/Reference"

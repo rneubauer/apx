@@ -16,8 +16,8 @@
   },
   "normativeArtifacts": {
     "bundle": {
-      "spec/dist/apx-v1.yaml": "5e16c86db1e74b6fc1444188f8984cf69e0882e6f4ce9aa29b4de19b186bc577",
-      "spec/dist/apx-v1.json": "2cfb584cbbbbda50a3d5f8c9e5d1789ca495ab6e9c26c13f76c29cf3c2e65b0e"
+      "spec/dist/apx-v1.yaml": "2385b1e504df2670d56322d81197d7295d4f3c5a89ae9edc293b3484b9ad1467",
+      "spec/dist/apx-v1.json": "9ab6e34260a40976085b132d3445112d0e70bd6afe6b9544b7409766b9147ee4"
     },
     "overlays": {
       "spec/openapi/overlays/apx-data-overlay.yaml": "f580f9c474f6e6791695f6ae71858f307241fa14b46ce1216680a977f1db2040",

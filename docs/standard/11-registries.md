@@ -184,3 +184,77 @@ Rules:
    `provider`) is its own, that of one of its own product entries, or
    that of a provider whose data it is entitled to relay (Part 18 §18.2).
 6. The steps to register are in `docs/registering-as-a-provider.md`.
+
+## 11.5 Registries as DATEX II extensible enumerations (normative)
+
+DATEX II has no open code list of the APX kind. It makes every
+enumeration extensible instead (EN 16157-1, public text at
+<https://docs.datex2.eu/levels/expert/modellingmethodology/>):
+
+- every `D2Enumeration` gets a last literal, `_extended`, generated
+  automatically;
+- a value that none of the literals fits is sent as `_extended`, with the
+  value itself in the attribute `_extendedValue`;
+- a Level B extension adds literals in an enumeration of its own, linked
+  to the core one; the literals of every extension are collected into a
+  type that `_extendedValue` then takes, and the order of every literal,
+  core or extension, is unique.
+
+An APX registry maps onto that pattern as follows.
+
+| DATEX II | APX |
+|---|---|
+| A `D2Enumeration`, its name ending in `Enum` | A registry, named as in the table below |
+| Its literals, each with a unique order | The registry's entries: `definedValue`, in `entryIndex` order, which is unique and never reused (§11.1) |
+| A new core literal, in a new version of the model | A new registry entry, at the next `entryIndex`, with a new list `version` (§11.1, §11.3) |
+| A Level B extension enumeration | An implementer's own UserDefinedCodeList (§11.1(4)), or the namespaced form `<vendor-ns>:<name>` where the registry allows it |
+| `_extended` with `_extendedValue` | A value from that list. A receiver that does not know a value treats it as DATEX II treats `_extended`: as a valid value it may not act on |
+| A closed enumeration | A fixed registry, or an `enum` in the schema (§11.1a form 2). Its `other` value, where it has one, plays the part of `_extended` |
+
+Rules:
+
+1. Each registry has one DATEX II form: an extensible enumeration named
+   from the registry (`apx-` dropped, the last word singular,
+   UpperCamelCase, `Enum` added) unless `spec/uml/datex-alignment.yaml`
+   names it otherwise. The UML model (Part 10 §10.6) carries it in the
+   package `CodeLists`, with the tags `codeList` and `extensible`, and
+   types the members that use the registry with it.
+2. The extension level of a registry is B when a Level B member carries
+   it and C otherwise (Part 10 §10.3).
+3. Values whose form is set elsewhere stay as they are: topics (Part 8),
+   conformance class identifiers (Part 3 §3.1) and UI surface names
+   (Part 25). A DATEX II binding of those lists would need literals in
+   lowerCamelCase; `spec/uml/datex-audit.md` §2 lists them.
+4. The APX Data Dictionary (A.4) gives the DATEX II form beside each
+   code list.
+
+| Registry | DATEX II enumeration | Level | How an implementer extends it |
+|---|---|---|---|
+| `apx-access-denial-reasons` | `AccessDenialReasonEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-alert-types` | `AlertTypeEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-area-types` | `AreaTypeEnum` | B | None: request a value (§11.3), use `other` meanwhile |
+| `apx-command-types` | `CommandTypeEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-comms-point-types` | `CommsPointTypeEnum` | C | None: request a value (§11.3), use `other` meanwhile |
+| `apx-conformance-classes` | `ConformanceClassEnum` | C | None: the classes of the standard (Part 3 §3.1) |
+| `apx-device-capabilities` | `DeviceCapabilityEnum` | B | `<vendor-ns>:<name>` |
+| `apx-device-metrics` | `DeviceMetricEnum` | C | `<vendor-ns>:<name>` |
+| `apx-device-states` | `DeviceStateEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-device-types` | `DeviceTypeEnum` | B | `custom` with `customType` |
+| `apx-display-message-kinds` | `DisplayMessageKindEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-equipment-roles` | `EquipmentRoleEnum` | B | None: request a value (§11.3), use `other` meanwhile |
+| `apx-escalation-roles` | `EscalationRoleEnum` | B | None: request a value (§11.3), use `other` meanwhile |
+| `apx-features` | `FeatureEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-interaction-outcomes` | `InteractionOutcomeEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-issue-types` | `IssueTypeEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-payment-line-codes` | `PaymentLineCodeEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-plate-list-categories` | `PlateListCategoryEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-read-review-reasons` | `ReadReviewReasonEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-refund-reasons` | `RefundReasonEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-session-end-reasons` | `SessionEndReasonEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-stay-compliance-flags` | `StayComplianceFlagEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-stay-compliance-statuses` | `StayComplianceStatusEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-toll-dispute-reasons` | `TollDisputeReasonEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-toll-dispute-resolutions` | `TollDisputeResolutionEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-topics` | `TopicEnum` | C | Vendor topics prefixed `<vendor-ns>.` (Part 3 §3.3(4)) |
+| `apx-ui-surfaces` | `UiSurfaceEnum` | C | Implementer UserDefinedCodeList (§11.1(4)) |
+| `apx-violation-types` | `ViolationTypeEnum` | B | Implementer UserDefinedCodeList (§11.1(4)) |

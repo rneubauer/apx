@@ -162,6 +162,7 @@ packages:
     enumerations:
       - name: AlertTypeEnum
         change: new
+        level: C
         designation: Alert type
         definition: The kinds of operational condition that need attention.
         tier: 2
@@ -229,6 +230,7 @@ packages:
             definition: A credential on a list with service refused arrived at a lane and service was refused.
       - name: AlertSeverityEnum
         change: new
+        level: C
         designation: Alert severity
         definition: How serious an operational condition is.
         tier: 2
@@ -252,6 +254,7 @@ packages:
             definition: A condition that stops service or affects safety and needs immediate action.
       - name: AlertStatusEnum
         change: new
+        level: C
         designation: Alert status
         definition: The states of an alert.
         tier: 2
@@ -272,6 +275,7 @@ packages:
             definition: The alert lapsed at its expiry time without being resolved.
       - name: SupportAgentTypeEnum
         change: new
+        level: C
         designation: Support agent type
         definition: Who handled a customer-service contact.
         tier: 3
@@ -286,6 +290,7 @@ packages:
             definition: An automated agent, such as a voice or chat assistant.
       - name: SupportIssueTypeEnum
         change: new
+        level: C
         designation: Support issue type
         definition: The kinds of problem a customer-service contact is about.
         tier: 3

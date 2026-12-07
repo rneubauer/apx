@@ -44,6 +44,8 @@ jobs:
         run: npm run submission:check
       - name: APX Specification documents match the API and their sources
         run: npm run apxdocs:check
+      - name: UML model (XMI) and DATEX II audit match their sources
+        run: npm run uml:check
       - name: Relative links in the Markdown docs resolve
         run: npm run docs:links
       - name: Committed artifacts are fresh (bundle and edition manifest match source)

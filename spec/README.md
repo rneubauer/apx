@@ -12,6 +12,7 @@ is in [`docs/standard/`](../docs/standard/README.md).
 | [`vendor/`](vendor/README.md) | APDS 4.1, copied in unchanged and checksum-guarded. |
 | [`registries/`](registries/README.md) | The code lists (alert types, command types, topics and others). |
 | [`proposals/`](proposals/README.md) | Data elements APX proposes to APDS. |
+| [`uml/`](uml/README.md) | The data elements as a UML model (XMI 2.1, generated) and the audit against the DATEX II modelling rules. |
 | [`oasdiff/`](oasdiff/README.md) | The list of accepted breaking-change findings for the CI gate. |
 
 ## Generated files
@@ -24,3 +25,7 @@ npm run spec:bundle
 ```
 
 CI rebuilds them and fails if the committed copies are different.
+
+`uml/apx-data-elements.xmi` and `uml/datex-audit.md` are generated from the
+bundle, the registries and the proposals. After any of those change, run
+`npm run uml:build`; `npm test` fails if they are stale.

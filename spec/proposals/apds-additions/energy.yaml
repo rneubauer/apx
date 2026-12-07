@@ -398,6 +398,7 @@ packages:
     enumerations:
       - name: BayPresenceEnum
         change: new
+        level: B
         designation: Bay presence
         definition: What a charging bay physically contains.
         tier: 3
@@ -423,6 +424,7 @@ packages:
             definition: What the bay contains is not known.
       - name: BayPresenceSourceEnum
         change: new
+        level: B
         designation: Bay presence source
         definition: The kind of evidence a bay presence was derived from.
         tier: 3
@@ -446,6 +448,7 @@ packages:
             definition: Derived from other data without a direct observation of the bay.
       - name: ChargingSessionStatusEnum
         change: new
+        level: B
         designation: Charging session status
         definition: The states of one charge, from authorization to closure.
         tier: 3
@@ -486,6 +489,7 @@ packages:
             definition: A fault interrupted the charge.
       - name: ChargingStopReasonEnum
         change: new
+        level: B
         designation: Charging stop reason
         definition: Why energy delivery ended.
         tier: 3
@@ -529,6 +533,7 @@ packages:
             definition: Some other reason.
       - name: ChargingSettlementModeEnum
         change: new
+        level: B
         designation: Charging settlement mode
         definition: How the cost of a charge is collected.
         tier: 3

@@ -135,8 +135,10 @@ export default {
     const deviceView = (ctx, d) => {
       const desc = describe(d.id);
       const children = childrenOf(d.id);
+      const version = sim.siteconfig?.equipment().get(d.id)?.version;
       return {
         id: d.id,
+        ...(Number.isInteger(version) ? { version } : {}),
         ...sim.control.deviceStatus(d),
         ...desc,
         ...(children.length ? { childDevices: children } : {}),

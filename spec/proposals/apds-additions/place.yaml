@@ -65,6 +65,7 @@ packages:
     enumerations:
       - name: EquipmentStatusEnum
         change: new
+        level: B
         designation: Equipment status
         definition: The operational state of an item of supplemental equipment.
         tier: 1
@@ -106,6 +107,7 @@ packages:
             definition: Some other state. Use 'otherEquipmentStatus' to specify it.
       - name: EquipmentTypeEnum
         change: extend
+        level: B
         designation: Equipment type
         definition: Types of equipment.
         tier: 1
@@ -195,6 +197,7 @@ packages:
     enumerations:
       - name: CameraFacingEnum
         change: new
+        level: B
         designation: Camera facing
         definition: The direction a lane camera faces relative to the Place it serves.
         tier: 2
@@ -284,6 +287,7 @@ packages:
     enumerations:
       - name: SignTypeEnum
         change: new
+        level: B
         designation: Sign type
         definition: The kind of sign posted at a Place.
         tier: 2
@@ -462,6 +466,7 @@ packages:
     enumerations:
       - name: EquipmentRoleEnum
         change: new
+        level: B
         designation: Equipment role
         definition: >-
           What an item of supplemental equipment does on a lane or in a Place. Offered as an
@@ -566,6 +571,7 @@ packages:
             definition: Hardware nothing above fits.
       - name: AreaTypeEnum
         change: new
+        level: B
         designation: Area type
         definition: The kind of area of a Place something stands in, for equipment, cameras and help points.
         tier: 2
@@ -634,6 +640,7 @@ packages:
             definition: An area nothing above fits.
       - name: CameraMountingEnum
         change: new
+        level: B
         designation: Camera mounting
         definition: How a camera is mounted.
         tier: 2
@@ -660,6 +667,7 @@ packages:
             definition: Mounted in another way.
       - name: CameraViewEnum
         change: new
+        level: B
         designation: Camera view
         definition: What a camera looks at.
         tier: 2
@@ -775,6 +783,7 @@ packages:
     enumerations:
       - name: CommsPointTypeEnum
         change: new
+        level: B
         designation: Comms point type
         definition: The kinds of help point.
         tier: 3

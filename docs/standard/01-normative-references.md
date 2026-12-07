@@ -33,6 +33,16 @@
 - **ISO/TS 5206-1:2023** — Parking — Part 1: Core data model
 - **CloudEvents 1.0** — informative mapping for the APX EventEnvelope
 - **CEN/TS 16157-6 (DATEX II parking)** — related European data exchange
+- **EN 16157-1:2018 (DATEX II context and framework)**, the modelling
+  methodology APX's extension levels, naming rules and extensible
+  enumerations follow (Part 10 §10.3 to §10.6, Part 11 §11.5); public text
+  at <https://docs.datex2.eu/levels/expert/modellingmethodology/>
+- **CEN/TS 16157-13:2025 (DATEX II status, fault and quality)** and
+  **CEN/TS 16157-15:2026 (DATEX II JSON Schema mapping)**, for the device
+  status mapping and the UML model (design note
+  `docs/planning/proposals/APX-datex-alignment-2026-12-07.md`)
+- **CEN/ISO TS 19468 and ISO/TS 14827-4 (DATEX II exchange)**, compared
+  with APX delivery in the same design note
 
 ## 1.3 Known APDS 4.1 errata
 

@@ -379,6 +379,7 @@ packages:
     enumerations:
       - name: CredentialStatusEnum
         change: new
+        level: B
         designation: Credential status
         definition: The lifecycle status of an assigned credential.
         tier: 1
@@ -410,6 +411,7 @@ packages:
             definition: The credential has been succeeded by another credential.
       - name: CredentialMediaFormEnum
         change: new
+        level: B
         designation: Credential media form
         definition: The physical or virtual form of the item a credential was issued on.
         tier: 1
@@ -442,6 +444,7 @@ packages:
             definition: A credential with no physical item, such as an account number.
       - name: DepositStatusEnum
         change: new
+        level: B
         designation: Deposit status
         definition: What has happened to a deposit taken for a physical credential item.
         tier: 1
@@ -459,6 +462,7 @@ packages:
             definition: The deposit has been kept by the issuer.
       - name: ReservationStateEnum
         change: new
+        level: B
         designation: Reservation state
         definition: The state of an AssignedRight that is a reservation.
         tier: 2
@@ -484,6 +488,7 @@ packages:
             definition: The reservation was not used before its no-show time.
       - name: OverageBillingModeEnum
         change: new
+        level: B
         designation: Overage billing mode
         definition: The way a vehicle beyond an AssignedRight's concurrent-vehicle limit is charged.
         tier: 2
@@ -501,6 +506,7 @@ packages:
             definition: Recorded but not charged.
       - name: AccountStatusEnum
         change: new
+        level: B
         designation: Account status
         definition: Whether a RightHolder's account is enabled for use.
         tier: 2
@@ -515,6 +521,7 @@ packages:
             definition: The account may not be used.
       - name: PaymentStatusEnum
         change: new
+        level: B
         designation: Payment status
         definition: The outcome of a payment as reported by the payment layer.
         tier: 2
@@ -532,6 +539,7 @@ packages:
             definition: An authorisation was voided, or the payment was refunded in full.
       - name: CaptureStatusEnum
         change: new
+        level: B
         designation: Capture status
         definition: Whether the funds of an approved payment have been collected.
         tier: 2
@@ -546,6 +554,7 @@ packages:
             definition: Funds have been collected.
       - name: RateProductEnum
         change: new
+        level: B
         designation: Rate product
         definition: The kind of product a rate sold.
         tier: 3
@@ -563,6 +572,7 @@ packages:
             definition: Some other product.
       - name: RateClassEnum
         change: new
+        level: B
         designation: Rate class
         definition: How the price of a sold rate was arrived at.
         tier: 3
@@ -586,6 +596,7 @@ packages:
             definition: Some other pricing.
       - name: RightTypeEnum
         change: extend
+        level: B
         designation: Right type
         definition: >-
           Defines the type of Right Specification (existing APDS enumeration; the value below is a
@@ -601,6 +612,7 @@ packages:
             definition: Intended for a vehicle placed in valet custody, valid from drop-off to handback.
       - name: PaymentTypeEnum
         change: extend
+        level: B
         designation: Payment type
         definition: >-
           Indicates the list of acceptable payment types against an AssignedRight. Values proposed
@@ -877,6 +889,7 @@ packages:
     enumerations:
       - name: ValidationIssuanceMethodEnum
         change: new
+        level: B
         designation: Validation issuance method
         definition: The form of a validation instrument.
         tier: 2
@@ -900,6 +913,7 @@ packages:
             definition: Applied directly by a connected system, with no instrument handed out.
       - name: ValidationIssuanceStatusEnum
         change: new
+        level: B
         designation: Validation issuance status
         definition: Whether a batch of validation instruments is in force.
         tier: 2
@@ -914,6 +928,7 @@ packages:
             definition: The batch has been withdrawn; unredeemed instruments may not be used.
       - name: ValidationInstrumentStatusEnum
         change: new
+        level: B
         designation: Validation instrument status
         definition: The status of one validation instrument. Expiry follows the instrument Validity.
         tier: 2
@@ -931,6 +946,7 @@ packages:
             definition: The instrument has been withdrawn.
       - name: ValidationBillingModelEnum
         change: new
+        level: B
         designation: Validation billing model
         definition: Who bears the cost of validations under a program.
         tier: 3
@@ -948,6 +964,7 @@ packages:
             definition: The provider pays a share of the amount reduced.
       - name: ValidationBillingCycleEnum
         change: new
+        level: B
         designation: Validation billing cycle
         definition: How often a validation provider is billed.
         tier: 3
@@ -1120,6 +1137,7 @@ packages:
     enumerations:
       - name: PlateListCategoryEnum
         change: new
+        level: B
         designation: Plate list category
         definition: >-
           The category of a plate list. Suggested as an extensible code list; the values below are a
